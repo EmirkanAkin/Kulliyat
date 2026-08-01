@@ -1,5 +1,9 @@
 # Külliyat - Real-Time Boss Tracker (Electron & Next.js)
 
+<div align="center">
+  <img src="./public/demo.gif" alt="Külliyat Boss Tracker Demo" />
+</div>
+
 Masaüstü oyunları için arka planda çalışan, gerçek zamanlı veri senkronizasyonu sağlayan, donanım dostu şeffaf overlay (arayüz) mimarisi. Oyun performansını (FPS) hiçbir şekilde etkilemeden boss denemelerini, ölümleri ve süreleri takip etmek için tasarlanmıştır.
 
 ## 🚀 Teknoloji Yığını (Tech Stack)
