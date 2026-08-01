@@ -1,12 +1,15 @@
 {
   "name": "my-project",
   "version": "0.1.0",
+  "description": "Külliyat - Real-Time Boss Tracker (Electron & Next.js)",
+  "author": "Emir",
   "main": "main.js",
   "scripts": {
     "dev": "concurrently \"next dev\" \"wait-on http://localhost:3000 && electron .\"",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "build:portable": "next build && electron-builder --win portable"
   },
   "dependencies": {
     "@vercel/analytics": "1.6.1",
@@ -27,7 +30,9 @@
     "@types/react-dom": "^19",
     "concurrently": "^10.0.4",
     "electron": "^43.2.0",
+    "electron-builder": "^26.15.3",
     "electron-is-dev": "^3.0.1",
+    "png-to-ico": "^3.0.2",
     "postcss": "^8.5",
     "tailwindcss": "^4.3.3",
     "typescript": "5.7.3",
@@ -36,6 +41,31 @@
   "pnpm": {
     "overrides": {
       "hono": "4.12.25"
+    }
+  },
+  "build": {
+    "appId": "com.emir.kulliyat",
+    "productName": "Kulliyat",
+    "asar": true,
+    "compression": "normal",
+    "icon": "build/icon.png",
+    "files": [
+      "out/**/*",
+      "main.js",
+      "preload.js",
+      "package.json",
+      "!node_modules",
+      "!dist",
+      "!.next",
+      "!src"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "Kulliyat-Portable.exe",
+      "unpackDirName": "Kulliyat_Portable_Cache"
     }
   }
 }

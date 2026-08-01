@@ -312,8 +312,6 @@ export function BossOverlay() {
     )
   }
 
-  // Toplam süre (DB'deki + bu oturumdaki)
-  const totalElapsed = (activeBoss?.gecenSure || 0) + sessionElapsed
 
   // =============================================
   // AŞAMA 1: BOSS SEÇİM EKRANI

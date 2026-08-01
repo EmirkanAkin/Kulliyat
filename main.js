@@ -1,9 +1,24 @@
-const { app, BrowserWindow, globalShortcut, ipcMain } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, protocol, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
 let mainWindow;
 let overlayWindow;
+
+// Paketlenmiş modda local dosya erişimi, localStorage ve fontlar için `app://` protokolünü standart yapıyoruz.
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'app',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+      bypassCSP: true
+    }
+  }
+]);
+
 let isOverlayVisible = false;
 let isOverlayEnabled = false;
 
@@ -165,7 +180,11 @@ function createWindow() {
     },
   });
 
-  mainWindow.loadURL('http://localhost:3000');
+  if (app.isPackaged) {
+    mainWindow.loadURL('app://./index.html');
+  } else {
+    mainWindow.loadURL('http://localhost:3000');
+  }
 
   mainWindow.on('closed', () => {
     mainWindow = null;
@@ -243,7 +262,11 @@ function createOverlayWindow() {
   // For overlay we usually want it full screen or positioned properly.
   overlayWindow.maximize();
   
-  overlayWindow.loadURL('http://localhost:3000/overlay');
+  if (app.isPackaged) {
+    overlayWindow.loadURL('app://./overlay.html');
+  } else {
+    overlayWindow.loadURL('http://localhost:3000/overlay');
+  }
   
   overlayWindow.on('closed', () => {
     overlayWindow = null;
@@ -251,10 +274,34 @@ function createOverlayWindow() {
 }
 
 app.whenReady().then(async () => {
+  // Paketlenmiş modda özel protokol tanımla
+  // file:// protokolü Next.js'in /_next/static/ yollarını bulamıyor
+  // app:// protokolü tüm istekleri out/ klasörüne yönlendirir
+  if (app.isPackaged) {
+    protocol.handle('app', (request) => {
+      const url = new URL(request.url);
+      // Pathname'i decode et ve başındaki / karakterini kaldır
+      let filePath = decodeURIComponent(url.pathname);
+      if (filePath.startsWith('/')) filePath = filePath.substring(1);
+      // Boş path = index.html
+      if (!filePath || filePath === '.' || filePath === './') filePath = 'index.html';
+      
+      const fullPath = path.join(__dirname, 'out', filePath);
+      
+      // Dosya var mı kontrol et, yoksa .html ekle
+      if (!fs.existsSync(fullPath) && !path.extname(filePath)) {
+        const htmlPath = fullPath + '.html';
+        if (fs.existsSync(htmlPath)) {
+          return net.fetch('file:///' + htmlPath.replace(/\\/g, '/'));
+        }
+      }
+      
+      return net.fetch('file:///' + fullPath.replace(/\\/g, '/'));
+    });
+  }
+
   createWindow();
   
-  // Need a small timeout to ensure React starts routing before loading overlay sometimes,
-  // but next.js dev server usually handles concurrent requests fine.
   setTimeout(() => {
     createOverlayWindow();
   }, 1000);
