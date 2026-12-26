@@ -1,28 +1,113 @@
-# Düşenlerin Külliyatı - Boss Takipçisi 🗡️
+<div align="center">
 
-Soulslike oyunları (Elden Ring, Sekiro, Bloodborne vb.) için özenle tasarlanmış, görsel olarak çarpıcı bir Boss Takipçisi web uygulaması. Bu proje, oyuncuların en zorlu düşmanlara karşı ilerlemelerini, ölümlerini ve zaferlerini takip etmeleri için dinamik ve etkileşimli bir başvuru kaynağı (külliyat) olarak hizmet vermektedir.
+<img src="apps/desktop/public/icon.png" width="96" alt="Külliyat simgesi">
 
-## ✨ Özellikler
+# Düşenlerin Külliyatı
 
-- **Dinamik Durum (State) Yönetimi:** React'in güçlü state yönetimi sayesinde toplam boss, toplam ölüm ve kesilen düşman sayılarının gerçek zamanlı olarak takip edilmesi.
-- **Özel Temalı Arayüz ve Deneyim (UI/UX):** FromSoftware oyunlarının estetiğinden ilham alan, özel tasarım karanlık fantastik bir arayüz. Tamamen Tailwind CSS ile oluşturulmuş özel açılır menüler (dropdown), karmaşık CSS stilleri ve duyarlı (responsive) tasarımlar içerir.
-- **Koşullu Görselleştirme (Conditional Rendering):** Etkileşimli öğeler (örneğin 'Ekle' butonu), kullanıcı girdisinin geçerliliğine bağlı olarak görsel durumlarını dinamik olarak değiştirir.
-- **Genişletilebilir Oyun Seçimi:** Kullanıcılar önceden tanımlanmış popüler oyunlardan seçim yapabilir veya dinamik form yapısı sayesinde kendi özel oyun isimlerini sorunsuzca ekleyebilirler.
+**Soulslike oyunlarda boss ve ölüm takibi: tarayıcıda, oyunun üstünde ve cebinde.**
 
-## 🛠️ Kullanılan Teknolojiler
+[![İndir](https://img.shields.io/github/v/release/EmirkanAkin/enhanced-boss-tracker?label=indir&color=b8962e)](https://github.com/EmirkanAkin/enhanced-boss-tracker/releases/latest)
+[![Canlı site](https://img.shields.io/badge/site-enhanced--boss--tracker-b8962e?logo=vercel&logoColor=white)](https://enhanced-boss-tracker.vercel.app)
+[![Testler](https://github.com/EmirkanAkin/enhanced-boss-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/EmirkanAkin/enhanced-boss-tracker/actions/workflows/ci.yml)
 
-- **Framework:** [Next.js 15+](https://nextjs.org/) (App Router)
-- **Kütüphane:** [React](https://react.dev/)
-- **Stil (Styling):** [Tailwind CSS v4](https://tailwindcss.com/)
-- **Dil:** JavaScript (ES6+)
+<img src="docs/media/web.webp" width="860" alt="Web sürümünde boss listesi, ölüm sayıları ve oyun sekmeleri">
 
-## 🧠 Neler Öğrendim ve Uyguladım?
+</div>
 
-Bu projeyi geliştirmek, aşağıdaki konuları derinlemesine keşfetmemi ve uygulamamı sağladı:
-- **İleri Seviye Tailwind CSS:** İsteğe bağlı değerler (arbitrary values), özel CSS değişkenleri, katmanlı renk geçişleri (gradient) ve özel kaydırma çubukları (scrollbar) gibi sözde-öğe (pseudo-element) stillerini kullanarak piksellerine kadar mükemmel, son derece spesifik bir tasarım elde etme.
-- **React Hook'ları (useState, useEffect, useRef):** Tarayıcıların varsayılan sınırlamalarını aşmak için sıfırdan tamamen özelleştirilmiş ve erişilebilir arayüz bileşenleri (özel açılır menü vb.) inşa etme.
-- **Türetilmiş Durum (Derived State):** Fazladan state değişkenleri (gereksiz veriler) tutmadan, toplam ölüm ve kesilen boss sayıları gibi istatistikleri anlık ve etkili bir şekilde hesaplama.
+## Neler yapar?
+- **Ölümünü sayar:** Bir düğme ya da kısayolla. Sekiz oyunun 228 bossu hazır gelir, başka oyun ve boss eklenebilir.
+- **Oyunun üstünde çalışır:** Masaüstü sürümü küçük bir panel açar; oyundan çıkmadan ölüm eklersin, savaş süresi de
+  ölçülür.
+- **Üç cihaz, tek liste:** Bir kodla telefonunu, bilgisayarını ya da arkadaşını bağlarsın. Değişiklik ötekilerde anında
+  görünür.
+- **Yoldaş ve gözlemci:** Yoldaş seninle birlikte işaretler, gözlemci yalnız izler. Bağlantıyı istediğin an kaldırırsın.
+- **Hesap istemez:** E-posta ya da parola yok; açar açmaz kullanırsın.
 
-## 📜 Lisans
+Hazır oyunlar: Elden Ring, Sekiro, Bloodborne, Dark Souls I–II–III, Demon's Souls, Lies of P.
 
-Bu proje açık kaynaklıdır ve MIT Lisansı altında kullanılabilir.
+## Kurulum
+| Sürüm | Nasıl başlanır? |
+| --- | --- |
+| **Web** | [enhanced-boss-tracker.vercel.app](https://enhanced-boss-tracker.vercel.app) |
+| **Windows** | [Kulliyat-Portable.exe](https://github.com/EmirkanAkin/enhanced-boss-tracker/releases/latest/download/Kulliyat-Portable.exe): kurulum gerekmez |
+| **Android** | [Kulliyat.apk](https://github.com/EmirkanAkin/enhanced-boss-tracker/releases/latest/download/Kulliyat.apk): "bilinmeyen kaynak" izni ister |
+
+Windows paketi imzalı değildir; ilk açılışta SmartScreen uyarısı çıkabilir. Dosyayı
+[SHA256SUMS.txt](https://github.com/EmirkanAkin/enhanced-boss-tracker/releases/latest/download/SHA256SUMS.txt) ile
+doğrulayabilirsin.
+
+## Görünüm
+| Masaüstü kütüphanesi | İstatistikler |
+| --- | --- |
+| <img src="docs/media/desktop.webp" alt="Masaüstünde oyun kapakları ve boss tablosu"> | <img src="docs/media/stats.webp" alt="Toplamlar ve oyun başına ölüm"> |
+| **Oyun üstü panel** | **Davet kodu** |
+| <img src="docs/media/overlay.webp" alt="Oyun üstünde ölüm sayacı ve süre"> | <img src="docs/media/pairing.webp" alt="Yoldaş davet kodu"> |
+
+<div align="center"><img src="docs/media/mobile.webp" width="760" alt="Android: liste, boss ayrıntısı ve boss ekleme"></div>
+
+## Cihazları bağlama
+1. Kayıtların durduğu cihazda **Ruh çağır → Yoldaş daveti** (ya da **Gözlemci daveti**) seç.
+2. Çıkan 6 karakterli kodu öteki cihazda **Mühre bağlan** bölümüne gir. Kod 15 dakika geçerlidir.
+3. Bağlantı sen kaldırana kadar sürer. Bağlanan cihazın kendi kayıtları silinmez; ayrılınca geri gelir.
+
+## Oyun içi kısayollar
+| Kısayol | İşi |
+| --- | --- |
+| `Shift+Tab` | Paneli göster / gizle |
+| `F7` | +1 ölüm |
+| `F8` | Boss kesildi |
+
+Kısayollar **Yönetim** bölümünden değişir ve yalnız takip açıkken çalışır. Panel tam ekran oyunda görünmüyorsa oyunu
+kenarlıksız pencereye al.
+
+## Nasıl çalışır?
+| Klasör | İçeriği |
+| --- | --- |
+| [`packages/core`](packages/core) | Ortak çekirdek: oyunlar, bosslar, veri düzeni, eşleşme. Bağımlılığı yoktur |
+| [`apps/web`](apps/web) | Next.js 16, React 19, Tailwind CSS 4 |
+| [`apps/desktop`](apps/desktop) | Electron 43 ve Next.js |
+| [`apps/mobile`](apps/mobile) | Expo 54, React Native 0.81 |
+| [`firestore.rules`](firestore.rules) | Kimin neyi okuyup yazabileceği |
+
+Her boss ayrı bir kayıttır ve ölümler toplama işlemiyle yazılır; iki cihaz aynı anda ölüm eklediğinde ikisi de sayılır.
+
+## Güvenlik ve gizlilik
+- Kayıtlarını yalnız sen ve davet ettiğin cihazlar görür. Rolü arayüz değil, sunucu denetler.
+- Uygulama; boss adlarını, sayıları, tarihleri ve cihaz türünü saklar. Ad, e-posta ya da konum istemez.
+- Kimliğin cihazda durur. Tarayıcı verisini ya da uygulamayı silersen kayıtlarına dönemezsin; önce ikinci bir cihaz bağla.
+
+## Geliştirme
+Firebase hesabı gerekmez, emülatörle çalışır. Node.js 22+, Java 25+ ve
+[Firebase CLI](https://firebase.google.com/docs/cli) kur.
+
+```bash
+git clone https://github.com/EmirkanAkin/enhanced-boss-tracker.git
+cd enhanced-boss-tracker
+npm install
+npm run emulators                  # 1. terminal
+
+cd apps/web                        # 2. terminal (ya da apps/desktop)
+npm install
+cp .env.example .env.local         # NEXT_PUBLIC_USE_EMULATORS=1 yap
+npm run dev
+```
+
+Mobil için `apps/mobile` içinde `EXPO_PUBLIC_EMULATOR_HOST` değerine bilgisayarının ağ adresini yaz, `npm start` çalıştır.
+
+| Komut (kökte) | İşi |
+| --- | --- |
+| `npm test` | Çekirdek testleri |
+| `npm run test:emulator` | Güvenlik kuralları ve üç cihazlı eşleşme testleri |
+
+<details>
+<summary>Yeni sürüm yayınlama</summary>
+
+1. `apps/desktop/package.json` ve `apps/mobile/app.json` sürümünü artır, `CHANGELOG.md` dosyasını yaz.
+2. `apps/mobile` içinde `npm run build:apk` çalıştır; çıkan APK adresini `apps/mobile/release.json` dosyasına koy.
+3. `v2.1.0` gibi bir etiket gönder. GitHub Actions Windows paketini derler ve ikisini birlikte yayınlar.
+
+</details>
+
+## Lisans
+[MIT](LICENSE) · Yazar: [EmirkanAkin](https://github.com/EmirkanAkin). Oyun adları ve kapak görselleri sahiplerine aittir;
+bu proje onlarla bağlantılı değildir.

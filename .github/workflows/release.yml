@@ -1,0 +1,41 @@
+# "v2.0.0" gibi bir etiket gönderilince masaüstü paketini derler, EAS'ta hazır olan APK ile birlikte yayınlar.
+name: Yayın
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - name: Masaüstü paketi
+        working-directory: apps/desktop
+        env:
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.FIREBASE_AUTH_DOMAIN }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+        run: |
+          test -n "$NEXT_PUBLIC_FIREBASE_API_KEY" || { echo "FIREBASE_* depo değişkenleri eksik"; exit 1; }
+          npm ci
+          npm run build:portable
+      - name: Android paketi
+        run: curl -fsSL --retry 3 -o Kulliyat.apk "$(jq -r .apk apps/mobile/release.json)"
+      - name: Yayınla
+        run: |
+          mv apps/desktop/dist/Kulliyat-Portable.exe .
+          sha256sum Kulliyat-Portable.exe Kulliyat.apk > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --title "Külliyat ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md \
+            Kulliyat-Portable.exe Kulliyat.apk SHA256SUMS.txt
