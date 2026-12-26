@@ -13,13 +13,12 @@
   --font-sans: var(--font-inter);
 }
 
-/* VS Code'da '@theme' altı sarı çizilirse umursama, sorunsuz çalışacak */
 body {
   background-color: var(--color-souls-bg);
   background-image:
     radial-gradient(88% 78% at 50% 38%, rgba(0, 0, 0, 0.75) 22%, rgba(0, 0, 0, 0.92) 62%, rgba(0, 0, 0, 1) 100%),
     linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.70) 28%, rgba(0, 0, 0, 0.75) 62%, rgba(0, 0, 0, 1) 100%),
-    url('/arkaplan.jpg');
+    url('/arkaplan.webp');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -179,81 +178,17 @@ body {
   animation: summon-sign 0.8s ease-out forwards;
 }
 
-/* 2. Öldün (Blood Shake) Efekti */
-@keyframes blood-shake {
-  0% {
-    transform: translateX(0);
-    background-color: #0c0a07;
-  }
-
-  20% {
-    transform: translateX(-4px);
-    background-color: #2a0f0f;
-  }
-
-  40% {
-    transform: translateX(4px);
-    background-color: #4a1515;
-  }
-
-  60% {
-    transform: translateX(-4px);
-    background-color: #2a0f0f;
-  }
-
-  80% {
-    transform: translateX(4px);
-    background-color: #1a0a0a;
-  }
-
-  100% {
-    transform: translateX(0);
-    background-color: #0c0a07;
-  }
+/* 2. Öldün: satır bir an kızarır */
+@keyframes blood-flash {
+  0%, 60% { opacity: 0.55; }
+  100% { opacity: 0; }
 }
 
-.animate-blood-shake {
-  animation: blood-shake 0.4s ease-in-out;
+.animate-blood-flash {
+  animation: blood-flash 0.4s ease-out forwards;
 }
 
-/* 3. Tab Geçişi (Ash Fade) Efekti */
-@keyframes ash-fade-out {
-  0% {
-    opacity: 1;
-    filter: blur(0px) grayscale(0%);
-    transform: translateY(0);
-  }
-
-  100% {
-    opacity: 0;
-    filter: blur(4px) grayscale(100%);
-    transform: translateY(-10px);
-  }
-}
-
-.animate-ash-fade-out {
-  animation: ash-fade-out 0.3s ease-in forwards;
-}
-
-@keyframes ash-fade-in {
-  0% {
-    opacity: 0;
-    filter: blur(4px) grayscale(100%);
-    transform: translateY(10px);
-  }
-
-  100% {
-    opacity: 1;
-    filter: blur(0px) grayscale(0%);
-    transform: translateY(0);
-  }
-}
-
-.animate-ash-fade-in {
-  animation: ash-fade-in 0.4s ease-out forwards;
-}
-
-/* 4. Silme (Burn Away) Efekti */
+/* 3. Silme (Burn Away) Efekti */
 @keyframes burn-away {
   0% {
     opacity: 1;
@@ -278,7 +213,7 @@ body {
   animation: burn-away 0.5s ease-in forwards;
 }
 
-/* 5. Duplicate Boss Toast Bildirimi */
+/* 4. Bildirim */
 @keyframes toast-slide-up {
   0% {
     opacity: 0;
@@ -309,4 +244,51 @@ body {
 
 .animate-toast-out {
   animation: toast-slide-down 0.3s ease-in forwards;
+}
+
+/* ─────────────────────────────────────────────────────────────── */
+/* ORTAK PARÇALAR                                                   */
+/* ─────────────────────────────────────────────────────────────── */
+@layer components {
+  .header-button {
+    @apply flex min-h-10 cursor-pointer items-center gap-1.5 border px-3 font-serif text-[11px] tracking-[0.12em] uppercase transition-colors;
+  }
+
+  .icon-button {
+    @apply grid size-10 shrink-0 cursor-pointer place-items-center text-[#c4b06e] transition-colors hover:text-[#f1e2ab];
+  }
+
+  .action {
+    @apply flex h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 border px-3 font-serif text-[11px] tracking-[0.12em] uppercase transition-colors disabled:cursor-default disabled:opacity-60 md:w-[104px] md:flex-none;
+  }
+
+  .chamfer {
+    clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+  }
+
+  .menu {
+    @apply absolute inset-x-0 top-full z-50 mt-1 max-h-72 overflow-y-auto border border-[#5a4c30] bg-[#0e0c08];
+    scrollbar-width: thin;
+    scrollbar-color: #5a4c30 #0e0c08;
+  }
+
+  .menu-item {
+    @apply cursor-pointer px-4 py-2.5 font-serif text-[12px] tracking-[0.08em] text-[#cdbb80] transition-colors hover:bg-[#1f190b] hover:text-[#f1e2ab];
+  }
+
+  .menu-item-active {
+    @apply bg-[#1f190b] text-[#f1e2ab];
+  }
+}
+
+:focus-visible {
+  outline: 2px solid #d4af37;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
 }
