@@ -1,3 +1,10 @@
+## 2.1.0
+
+- Masaüstü uygulaması kendini günceller: yeni sürüm çıkınca kenar çubuğunda görünür, "Güncelle" deyince iner ve yeniden açılır.
+- Mobil uygulama yenilikleri kendi içinde alır; her seferinde APK indirmek gerekmez.
+
+> Bu sürümü son kez elle indir. Kayıtların yerinde kalır.
+
 ## 2.0.0
 
 Web, masaüstü ve mobil artık tek depoda ve aynı veri çekirdeğini kullanıyor.

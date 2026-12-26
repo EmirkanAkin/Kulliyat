@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { ActionPanel } from "@/components/action-panel"
 import { AppSidebar, type NavId } from "@/components/app-sidebar"
 import { CoopView } from "@/components/coop-view"
@@ -20,13 +20,18 @@ export function DesktopClient() {
   const [nav, setNav] = useState<NavId>("library")
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const { library, canEdit } = state
+  const { updated } = desktop
+  useEffect(() => {
+    if (updated?.ok) showToast({ type: "info", message: `Külliyat ${updated.version} sürümüne güncellendi.` })
+    else if (updated) showToast({ type: "error", message: "Güncelleme kurulamadı, eski sürümle devam ediyorsun." })
+  }, [updated, showToast])
   const selected = library.find((game) => game.id === selectedId) ?? library.find((game) => game.id === state.activeGame) ?? library[0]
 
   return (
     <div className="flex h-screen flex-col overflow-hidden">
       <WindowTitlebar />
       <div className="flex min-h-0 flex-1">
-        <AppSidebar active={nav} onChange={setNav} role={state.role} version={desktop.version} />
+        <AppSidebar active={nav} onChange={setNav} role={state.role} version={desktop.version} update={desktop.update} />
         <main className="flex min-w-0 flex-1 flex-col">
           {state.status === "error" && (
             <div role="alert" className="flex items-center justify-between gap-4 border-b border-danger/30 bg-danger/10 px-8 py-2.5 text-sm text-danger">

@@ -1,6 +1,6 @@
 {
   "name": "kulliyat",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "Külliyat: Souls oyunları için oyun üstü boss ve ölüm takipçisi",
   "author": "Emirkan Akın",
@@ -11,6 +11,7 @@
     "build": "next build",
     "start": "next build && electron .",
     "lint": "eslint . && tsc --noEmit",
+    "test": "node --test test/*.test.js",
     "build:portable": "next build && electron-builder --win portable --publish never"
   },
   "devDependencies": {
@@ -55,6 +56,7 @@
       "out/**/*",
       "main.js",
       "shortcuts.js",
+      "updater.js",
       "preload.js",
       "package.json",
       "!node_modules"

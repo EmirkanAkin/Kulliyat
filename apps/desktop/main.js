@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { DEFAULTS, parseShortcut } = require('./shortcuts');
+const updater = require('./updater');
 
 const DEV = !app.isPackaged && process.argv.includes('--dev');
 // Testlerde pencereler ekranın dışında, odağı almadan açılır.
@@ -11,6 +12,11 @@ const ORIGIN = DEV ? 'http://localhost:3000' : 'app://.';
 const OUT = path.join(__dirname, 'out');
 const FADE_MS = 300;
 const FLUSH_MS = 400;
+const UPDATE_EVERY = 6 * 60 * 60 * 1000;
+// Taşınabilir exe'nin gerçek yeri; geliştirirken ve paketlenmemiş hâlde boştur, güncelleme kapalı kalır.
+const EXE = process.env.PORTABLE_EXECUTABLE_FILE ?? '';
+// Güncelleme denemesi yalnız bu bilgisayardaki bir sunucuya yönlendirilebilir.
+const UPDATE_TEST = /^http:\/\/127\.0\.0\.1:\d+$/.exec(process.env.KULLIYAT_UPDATE_SERVER ?? '')?.[0];
 
 // 1.x sürümleri verisini "my-project" klasöründe tutuyordu. Kimlik orada olduğu için o klasör kullanılmaya devam eder.
 const OLD_DATA = path.join(app.getPath('appData'), 'my-project');
@@ -43,6 +49,9 @@ let quitting = false;
 let hideTimer = null;
 const overlay = { enabled: false, visible: false };
 let shortcuts = { ...DEFAULTS };
+// status: none | available | downloading | restarting | failed
+let update = { status: 'none' };
+let updated = null;
 
 // — Ayarlar —
 
@@ -207,6 +216,57 @@ function setShortcut(name, value) {
   return free ? { ok: true, value: accelerator } : { ok: false, message: `${accelerator} başka bir program tarafından kullanılıyor.` };
 }
 
+// — Güncelleme —
+
+const updateView = ({ status, version, notes, percent, message }) => ({ status, version, notes, percent, message });
+
+function setUpdate(next) {
+  update = next;
+  mainWindow?.webContents.send('update-state', updateView(update));
+}
+
+async function checkUpdate() {
+  if (!EXE || !['none', 'failed'].includes(update.status)) return;
+  try {
+    const found = await updater.findUpdate(app.getVersion(), { fetch: net.fetch, testServer: UPDATE_TEST });
+    if (found) setUpdate({ status: 'available', ...found });
+  } catch (error) {
+    console.error('Güncelleme denetlenemedi:', error.message); // Bağlantı yoktur; sonra yeniden bakılır.
+  }
+}
+
+async function installUpdate() {
+  if (!['available', 'failed'].includes(update.status) || !update.url) return;
+  const found = { ...update, message: undefined };
+  const newFile = `${EXE}.yeni`;
+  let shown = 0;
+  setUpdate({ ...found, status: 'downloading', percent: 0 });
+  try {
+    await updater.download(found, newFile, {
+      fetch: net.fetch,
+      onProgress: (percent) => {
+        if (percent > shown) setUpdate({ ...found, status: 'downloading', percent: shown = percent });
+      },
+    });
+  } catch (error) {
+    console.error('Güncelleme indirilemedi:', error);
+    const blocked = ['EACCES', 'EPERM', 'EROFS'].includes(error.code);
+    const message = blocked ? 'Bu klasöre yazılamıyor. Exe dosyasını başka bir klasöre taşıyıp yeniden dene.' : 'İndirilemedi. Bağlantını denetleyip yeniden dene.';
+    return setUpdate({ ...found, status: 'failed', message });
+  }
+  setUpdate({ ...found, status: 'restarting' });
+  try {
+    await closeOverlay();
+    await updater.scheduleSwap({ exe: EXE, newFile, dataDir: app.getPath('userData'), version: found.version, waitFor: process.ppid,
+      keepDataDir: app.commandLine.hasSwitch('user-data-dir') });
+    quitting = true;
+    app.quit();
+  } catch (error) {
+    console.error('Güncelleme kurulamadı:', error);
+    setUpdate({ ...found, status: 'failed', message: 'Kurulamadı. Yeniden dene.' });
+  }
+}
+
 // — Pencerelerden gelen istekler —
 
 const trusted = (event) => event.senderFrame?.url.startsWith(`${ORIGIN}/`);
@@ -216,8 +276,9 @@ const handle = (channel, handler) => ipcMain.handle(channel, (event, data) => (t
 on('window-minimize', () => mainWindow?.minimize());
 on('window-close', () => mainWindow?.close());
 on('overlay-toggle', () => setOverlayVisible(!overlay.visible));
+on('update-install', installUpdate);
 on('overlay-idle', () => { if (!overlay.visible) overlayWindow?.hide(); });
-handle('get-state', () => ({ overlay: { ...overlay }, shortcuts: { ...shortcuts }, version: app.getVersion() }));
+handle('get-state', () => ({ overlay: { ...overlay }, shortcuts: { ...shortcuts }, version: app.getVersion(), update: updateView(update), updated }));
 handle('set-overlay', async (enabled) => {
   if (!enabled) await closeOverlay();
   return { failed: enabled ? openOverlay() ?? [] : [] };
@@ -252,7 +313,10 @@ if (!app.requestSingleInstanceLock()) {
     session.defaultSession.setPermissionRequestHandler((_contents, permission, done) => done(allowed.has(permission)));
     session.defaultSession.setPermissionCheckHandler((_contents, permission) => allowed.has(permission));
     loadConfig();
+    if (EXE) updated = updater.takeResult({ exe: EXE, dataDir: app.getPath('userData') });
     createMainWindow();
+    checkUpdate();
+    setInterval(checkUpdate, UPDATE_EVERY);
   });
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', () => globalShortcut.unregisterAll());

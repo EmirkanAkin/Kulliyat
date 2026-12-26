@@ -6,7 +6,8 @@ Expo 54 ve React Native. Veri katmanı [`packages/core`](../../packages/core) i�
 cp .env.example .env.local   # Firebase değerlerini doldur
 npm install
 npm start                    # Expo Go ile aç
-npm run build:apk            # EAS'ta APK derler
+npm run guncelle -- "Not"    # Uygulama içi güncelleme yayınlar
+npm run build:apk            # Yalnız yerel parçalar değişince: EAS'ta APK derler
 ```
 
 `release.json`, son APK'nın adresini tutar; yayın iş akışı paketi oradan alır.

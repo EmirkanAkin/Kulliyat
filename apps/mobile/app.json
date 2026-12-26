@@ -2,7 +2,7 @@
   "expo": {
     "name": "Külliyat",
     "slug": "kulliyat",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
@@ -25,7 +25,7 @@
       },
       "package": "com.emirkulliyat.bosstracker",
       "softwareKeyboardLayoutMode": "pan",
-      "versionCode": 2
+      "versionCode": 3
     },
     "web": {
       "favicon": "./assets/images/icon.png",
@@ -44,6 +44,12 @@
       "eas": {
         "projectId": "2ad2aeb1-c5b4-45b0-830d-11953c18da52"
       }
+    },
+    "runtimeVersion": "1",
+    "updates": {
+      "url": "https://u.expo.dev/2ad2aeb1-c5b4-45b0-830d-11953c18da52",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
     }
   }
 }

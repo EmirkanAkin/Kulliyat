@@ -37,5 +37,6 @@ jobs:
         run: |
           mv apps/desktop/dist/Kulliyat-Portable.exe .
           sha256sum Kulliyat-Portable.exe Kulliyat.apk > SHA256SUMS.txt
+          cp apps/mobile/release.json apk.json # telefondaki uygulama yeni APK gerekip gerekmediğine buradan bakar
           gh release create "$GITHUB_REF_NAME" --title "Külliyat ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md \
-            Kulliyat-Portable.exe Kulliyat.apk SHA256SUMS.txt
+            Kulliyat-Portable.exe Kulliyat.apk apk.json SHA256SUMS.txt

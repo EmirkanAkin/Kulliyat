@@ -1,6 +1,6 @@
 {
   "name": "kulliyat-mobile",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "license": "MIT",
   "main": "expo-router/entry",
@@ -9,7 +9,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "tsc --noEmit",
+    "lint": "tsc --noEmit && node scripts/apk-imza.mjs",
+    "guncelle": "node scripts/guncelle.mjs",
     "build:apk": "eas build --platform android --profile preview"
   },
   "dependencies": {
@@ -24,6 +25,7 @@
     "expo-router": "~6.0.24",
     "expo-status-bar": "~3.0.9",
     "expo-system-ui": "~6.0.9",
+    "expo-updates": "~29.0.20",
     "firebase": "^12.19.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",

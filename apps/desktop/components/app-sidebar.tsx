@@ -2,6 +2,8 @@
 
 import { ChartColumn, Library, Settings, Users } from "lucide-react"
 import type { Role } from "@kulliyat/core"
+import { UpdateCard } from "@/components/update-card"
+import type { UpdateState } from "@/lib/electron"
 
 const NAV = [
   { id: "library", label: "Kütüphane", icon: Library },
@@ -14,9 +16,9 @@ export type NavId = (typeof NAV)[number]["id"]
 
 const ROLE_TEXT = { editor: "Yoldaş olarak birlikte düzenliyorsun.", observer: "Gözlemci olarak yalnız izliyorsun." }
 
-type Props = { active: NavId; onChange: (id: NavId) => void; role: Role; version: string }
+type Props = { active: NavId; onChange: (id: NavId) => void; role: Role; version: string; update: UpdateState }
 
-export function AppSidebar({ active, onChange, role, version }: Props) {
+export function AppSidebar({ active, onChange, role, version, update }: Props) {
   return (
     <aside className="flex w-56 shrink-0 flex-col border-r bg-sidebar">
       <div className="flex items-center gap-3 px-5 py-6">
@@ -47,12 +49,15 @@ export function AppSidebar({ active, onChange, role, version }: Props) {
         ))}
       </nav>
 
-      {role !== "owner" && (
-        <div className="mx-3 mt-auto mb-4 rounded-xl border border-online/25 bg-online/5 p-3 text-xs leading-relaxed">
-          <p className="font-semibold text-online">Başka bir dünyadasın</p>
-          <p className="mt-0.5 text-muted-foreground">{ROLE_TEXT[role]}</p>
-        </div>
-      )}
+      <div className="mt-auto flex flex-col gap-3 px-3 pb-4">
+        {update.status !== "none" && <UpdateCard update={update} />}
+        {role !== "owner" && (
+          <div className="rounded-xl border border-online/25 bg-online/5 p-3 text-xs leading-relaxed">
+            <p className="font-semibold text-online">Başka bir dünyadasın</p>
+            <p className="mt-0.5 text-muted-foreground">{ROLE_TEXT[role]}</p>
+          </div>
+        )}
+      </div>
     </aside>
   )
 }

@@ -32,6 +32,8 @@ Hazır oyunlar: Elden Ring, Sekiro, Bloodborne, Dark Souls I–II–III, Demon's
 | **Windows** | [Kulliyat-Portable.exe](https://github.com/EmirkanAkin/enhanced-boss-tracker/releases/latest/download/Kulliyat-Portable.exe): kurulum gerekmez |
 | **Android** | [Kulliyat.apk](https://github.com/EmirkanAkin/enhanced-boss-tracker/releases/latest/download/Kulliyat.apk): "bilinmeyen kaynak" izni ister |
 
+Bir kez kurman yeter: sonraki sürümler uygulamanın içinden, **Güncelle** düğmesiyle gelir.
+
 Windows paketi imzalı değildir; ilk açılışta SmartScreen uyarısı çıkabilir. Dosyayı
 [SHA256SUMS.txt](https://github.com/EmirkanAkin/enhanced-boss-tracker/releases/latest/download/SHA256SUMS.txt) ile
 doğrulayabilirsin.
@@ -102,9 +104,12 @@ Mobil için `apps/mobile` içinde `EXPO_PUBLIC_EMULATOR_HOST` değerine bilgisay
 <details>
 <summary>Yeni sürüm yayınlama</summary>
 
-1. `apps/desktop/package.json` ve `apps/mobile/app.json` sürümünü artır, `CHANGELOG.md` dosyasını yaz.
-2. `apps/mobile` içinde `npm run build:apk` çalıştır; çıkan APK adresini `apps/mobile/release.json` dosyasına koy.
-3. `v2.1.0` gibi bir etiket gönder. GitHub Actions Windows paketini derler ve ikisini birlikte yayınlar.
+- **Mobil:** commit et, `apps/mobile` içinde `npm run guncelle -- "Ne değişti"` çalıştır. Telefonlar uygulama içinden alır.
+- **Masaüstü:** `apps/desktop/package.json` sürümünü artır, `CHANGELOG.md` başına yeni bölümü yaz, `v2.2.0` gibi bir etiket
+  gönder. GitHub Actions paketi derler; açık uygulamalar yeni sürümü kendisi bulur.
+- **Mobilde yerel bir parça değiştiyse** (`npm run lint` bunu söyler): `app.json` içindeki `runtimeVersion` değerini bir artır,
+  `node scripts/apk-imza.mjs --yaz` ve `npm run build:apk` çalıştır, APK adresini ve aynı `runtime` değerini
+  `release.json` dosyasına yaz, sonra etiketi gönder.
 
 </details>
 

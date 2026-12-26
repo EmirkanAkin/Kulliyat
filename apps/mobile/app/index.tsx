@@ -7,6 +7,7 @@ import { BossCard } from '@/components/boss-card';
 import { confirmRemove } from '@/components/confirm';
 import { Icon } from '@/components/icon';
 import { Body, Button, IconButton, Title } from '@/components/ui';
+import { UpdateCard } from '@/components/update-card';
 import { useTheme, useTracker } from '@/lib/hooks';
 import { TOUCH } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
@@ -45,6 +46,7 @@ export default function HomeScreen() {
         <IconButton icon="users" label="Ruh çağır" active={connected} onPress={() => router.push('/pairing')} />
       </View>
 
+      <UpdateCard />
       {connected && (
         <View style={[styles.world, { backgroundColor: colors.raised, borderColor: colors.gold }]}>
           <Icon name={role === 'observer' ? 'eye' : 'shield'} color={colors.gold} />
