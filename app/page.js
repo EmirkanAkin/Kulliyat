@@ -564,6 +564,7 @@ export default function Home() {
       oyun: eklenecekOyun,
       olumler: 0,
       kesildiMi: false,
+      manuelEklenen: true,
     };
 
     // Firestore'a yaz
@@ -892,7 +893,7 @@ export default function Home() {
             {/* ─────────────────────────────────────────────────────── */}
             <div className={`w-full max-w-5xl mt-6 flex flex-col gap-[4px] md:gap-[2px] transition-opacity ${isTabChanging ? 'animate-ash-fade-out' : 'animate-ash-fade-in'}`}>
               {bosslar
-                .filter(b => !b.kesildiMi)
+                .filter(b => !b.kesildiMi && (b.olumler > 0 || b.isTracking || b.manuelEklenen))
                 .filter(b => displayedTab === "HEPSİ" || b.oyun === displayedTab)
                 .map((boss) => (
                   <div
