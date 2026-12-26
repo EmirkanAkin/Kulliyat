@@ -5,7 +5,7 @@ import { BOSSES } from "../src/bosses.js";
 import { MINOR_BOSSES } from "../src/minor-bosses.js";
 import {
   ACCENTS, GAMES, bossId, buildLibrary, bossesOf, cleanCode, convertLegacy, contrast, createCode, fold, formatDuration, gameArt, gameId, gameInfo, gamePalette, heroPosition, initials,
-  isCompleteCode, normalizeRole, paletteFromPixels, resolveBoss, searchBosses, searchGames, searchSteam, slug, splitName, suggestGame, summary,
+  isCompleteCode, normalizeRole, paletteFromPixels, resolveBoss, searchBosses, searchGames, searchSteam, slug, splitBosses, splitName, suggestGame, summary,
 } from "../src/index.js";
 
 test("oyun adları tek kimliğe iner", () => {
@@ -208,4 +208,15 @@ test("boss adı ve unvanı ayrılır", () => {
   for (const name of ["Fire Giant", "Deacons of the Deep", "Scylla and the Sirens", "Watcher at the Edge", "Şövalye"]) {
     assert.deepEqual(splitName(name), { title: name, epithet: "" });
   }
+});
+
+test("boss listesi: oynananlar ölüme göre, denenmeyenler ayrı", () => {
+  const boss = (id, deaths, slain, createdAt) => ({ id, deaths, slain, createdAt, added: false });
+  const list = [boss("yeni", 0, false), boss("zor", 87, false, 1), boss("kesik", 41, true, 3), boss("son", 5, false, 9)];
+  const { met, waiting, first } = splitBosses(list, null);
+  assert.deepEqual(met.map((b) => b.id), ["zor", "kesik", "son"]);
+  assert.deepEqual(waiting.map((b) => b.id), ["yeni"]);
+  assert.equal(first.id, "son");
+  assert.equal(splitBosses(list, "yeni").met.at(-1).id, "yeni");
+  assert.equal(splitBosses([], null).first, null);
 });

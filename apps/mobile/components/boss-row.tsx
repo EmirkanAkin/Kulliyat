@@ -21,7 +21,7 @@ export const BossRow = memo(function BossRow({ boss, game, selected, canEdit, on
   const target = refOf(boss, game);
   const { title, epithet } = splitName(boss.name);
   const time = boss.seconds >= 60 ? formatDuration(Math.floor(boss.seconds / 60) * 60) : '';
-  const note = boss.slain && boss.slainAt ? [day(boss.slainAt), time].filter(Boolean).join(', ') : epithet || (time && `${time} savaştın`);
+  const note = epithet || (time ? `${time} savaştın` : boss.slainAt ? day(boss.slainAt) : '');
 
   return (
     <Swipeable

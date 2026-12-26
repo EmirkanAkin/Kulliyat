@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Check, Plus, Search, Trash2, Undo2 } from "lucide-react"
+import { Check, ChevronDown, Plus, Search, Trash2, Undo2 } from "lucide-react"
 import { bossId, formatDuration, isCatalogBoss, isKnownGame, resolveBoss, searchBosses, splitName, type LibraryBoss, type LibraryGame } from "@kulliyat/core"
 import { Backdrop, Cover } from "@/components/art"
 import { refOf } from "@/components/use-game"
@@ -17,14 +17,15 @@ type Props = {
   library: LibraryGame[]
   game: LibraryGame
   boss: LibraryBoss | null
-  sorted: LibraryBoss[]
+  met: LibraryBoss[]
+  waiting: LibraryBoss[]
   canEdit: boolean
   onSelect: (gameId: string, bossId?: string | null) => void
   onAddGame: () => void
   onAddBoss: (name: string) => void
 }
 
-export function GameView({ library, game, boss, sorted, canEdit, onSelect, onAddGame, onAddBoss }: Props) {
+export function GameView({ library, game, boss, met, waiting, canEdit, onSelect, onAddGame, onAddBoss }: Props) {
   return (
     <>
       <Backdrop game={game} className="absolute inset-x-0 top-0 h-[540px]" />
@@ -32,7 +33,7 @@ export function GameView({ library, game, boss, sorted, canEdit, onSelect, onAdd
         <Rail library={library} selected={game} canEdit={canEdit} onSelect={onSelect} onAdd={onAddGame} />
         <main key={game.id} className="min-w-0 flex-1 overflow-y-auto pt-6 pr-10 pb-10 pl-5">
           {boss ? <Hero boss={boss} game={game} canEdit={canEdit} /> : <Empty game={game} />}
-          <BossList game={game} sorted={sorted} selected={boss} canEdit={canEdit} onSelect={(id) => onSelect(game.id, id)} onAdd={onAddBoss} />
+          <BossList game={game} met={met} waiting={waiting} selected={boss} canEdit={canEdit} onSelect={(id) => onSelect(game.id, id)} onAdd={onAddBoss} />
         </main>
       </div>
     </>
@@ -73,7 +74,7 @@ function Hero({ boss, game, canEdit }: { boss: LibraryBoss; game: LibraryGame; c
   const { title, epithet } = splitName(boss.name)
   const time = timeOf(boss.seconds)
   return (
-    <section aria-label="Seçili boss" className="flex min-h-[340px] flex-col justify-end">
+    <section aria-label="Seçili boss" className="group/hero flex min-h-[340px] flex-col justify-end">
       <h1 lang={langOf(boss)} className={`title max-w-[820px] text-balance break-words text-shadow-[0_2px_28px_var(--ground)] ${title.length > 22 ? "text-[clamp(48px,5.2vw,72px)]" : "text-[clamp(64px,7.5vw,104px)]"}`}>{title}</h1>
       {epithet && <p lang="en" className="mt-1.5 font-display text-2xl font-semibold text-muted">{epithet}</p>}
       <p className="mt-6 flex items-end gap-4">
@@ -81,7 +82,7 @@ function Hero({ boss, game, canEdit }: { boss: LibraryBoss; game: LibraryGame; c
         <span className="leading-snug">
           <span className="block font-semibold">ölüm</span>
           <span className="block text-muted">
-            {boss.slain ? `Kesildi${boss.slainAt ? `, ${DATE.format(boss.slainAt)}` : ""}${time && `, ${time} sürdü`}` : time ? `${time} savaştın` : "Süre, oyundaki panel açıkken sayılır"}
+            {boss.slain ? `Kesildi${boss.slainAt ? `, ${DATE.format(boss.slainAt)}` : ""}${time && `, ${time} sürdü`}` : time && `${time} savaştın`}
           </span>
         </span>
       </p>
@@ -117,7 +118,7 @@ function RemoveBoss({ boss }: { boss: LibraryBoss }) {
         if (asking) tracker.removeBoss(boss.id)
         setAsking(!asking)
       }}
-      className={asking ? "button-accent min-h-14 px-5" : "grid size-14 place-items-center rounded-xl text-muted hover:text-ink"}
+      className={asking ? "button-accent min-h-14 px-5" : "grid size-14 place-items-center rounded-xl text-muted opacity-0 transition-opacity group-hover/hero:opacity-100 hover:text-ink focus-visible:opacity-100"}
     >
       {asking ? (reset ? "Sıfırlansın mı?" : "Silinsin mi?") : <Trash2 className="size-5" />}
     </button>
@@ -127,19 +128,21 @@ function RemoveBoss({ boss }: { boss: LibraryBoss }) {
 const FILTERS = [["all", "Hepsi"], ["alive", "Kalan"], ["slain", "Kesilen"]] as const
 type Filter = (typeof FILTERS)[number][0]
 
-type ListProps = { game: LibraryGame; sorted: LibraryBoss[]; selected: LibraryBoss | null; canEdit: boolean; onSelect: (id: string) => void; onAdd: (name: string) => void }
+type ListProps = { game: LibraryGame; met: LibraryBoss[]; waiting: LibraryBoss[]; selected: LibraryBoss | null; canEdit: boolean; onSelect: (id: string) => void; onAdd: (name: string) => void }
 
-function BossList({ game, sorted, selected, canEdit, onSelect, onAdd }: ListProps) {
+function BossList({ game, met, waiting, selected, canEdit, onSelect, onAdd }: ListProps) {
   const [filter, setFilter] = useState<Filter>("all")
   const [query, setQuery] = useState("")
+  const [open, setOpen] = useState(!met.length)
   const typed = query.trim()
   const searching = typed.length >= 2
   // Arama, listede görünmeyen küçük bossları da bulur; onlar seçilince eklenir.
-  const found = searching ? searchBosses(typed, { game: game.id, limit: 24 }).map(({ name }) => ({ name, boss: sorted.find((boss) => boss.id === bossId(game.id, name)) ?? null })) : []
-  const own = searching ? sorted.filter((boss) => !isCatalogBoss(boss.game, boss.name) && boss.name.toLocaleLowerCase("tr").includes(typed.toLocaleLowerCase("tr")) && !found.some((item) => item.boss?.id === boss.id)) : []
+  const found = searching ? searchBosses(typed, { game: game.id, limit: 24 }).map(({ name }) => ({ name, boss: game.bosses.find((boss) => boss.id === bossId(game.id, name)) ?? null })) : []
+  const own = searching ? game.bosses.filter((boss) => !isCatalogBoss(boss.game, boss.name) && boss.name.toLocaleLowerCase("tr").includes(typed.toLocaleLowerCase("tr")) && !found.some((item) => item.boss?.id === boss.id)) : []
   const rows = searching
     ? [...own.map((boss) => ({ name: boss.name, boss })), ...found]
-    : sorted.filter((boss) => filter === "all" || boss.slain === (filter === "slain")).map((boss) => ({ name: boss.name, boss }))
+    : met.filter((boss) => filter === "all" || boss.slain === (filter === "slain")).map((boss) => ({ name: boss.name, boss }))
+  const rest = searching || filter === "slain" ? [] : waiting
   const canCreate = canEdit && searching && !rows.some((row) => row.name.toLocaleLowerCase("tr") === typed.toLocaleLowerCase("tr"))
 
   const choose = (row: (typeof rows)[number]) => {
@@ -164,12 +167,12 @@ function BossList({ game, sorted, selected, canEdit, onSelect, onAdd }: ListProp
         <h2 lang={game.custom ? "tr" : "en"} className="title shrink-0 text-[26px]">{game.title}</h2>
         <span aria-hidden className="h-1.5 w-[120px] shrink-0 overflow-hidden rounded-full bg-line"><span className="block h-full rounded-full bg-accent" style={{ width: `${game.progress}%` }} /></span>
         <span className="shrink-0 text-muted">{game.slain} / {game.bosses.length} kesildi, {game.deaths} ölüm</span>
-        <form onSubmit={submit} className="ml-auto flex h-11 w-full max-w-64 min-w-40 items-center gap-2.5 rounded-xl border bg-panel px-3.5 text-muted focus-within:border-accent">
-          <Search className="size-4 shrink-0" aria-hidden />
+        <form onSubmit={submit} title={canEdit ? "Boss ara ya da ekle" : "Boss ara"} className={`relative ml-auto flex h-11 items-center overflow-hidden rounded-xl bg-panel text-muted transition-[width] focus-within:w-64 focus-within:ring-1 focus-within:ring-accent hover:text-ink ${query ? "w-64" : "w-11"}`}>
+          <Search className="pointer-events-none absolute left-3.5 size-4" aria-hidden />
           <input
             type="text" aria-label="Boss ara ya da ekle" placeholder={canEdit ? "Boss ara ya da ekle" : "Boss ara"} maxLength={120} value={query}
             onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === "Escape" && setQuery("")}
-            className="w-full min-w-0 bg-transparent text-ink outline-none placeholder:text-muted"
+            className="h-full w-64 shrink-0 cursor-pointer bg-transparent pr-3 pl-10 text-ink outline-none placeholder:text-transparent focus:cursor-text focus:placeholder:text-muted"
           />
         </form>
         <div role="group" aria-label="Süz" className="flex shrink-0 rounded-xl bg-panel p-1">
@@ -187,7 +190,16 @@ function BossList({ game, sorted, selected, canEdit, onSelect, onAdd }: ListProp
           : canEdit && <AddCard key={row.name} label={row.name} lang="en" onClick={() => choose(row)} />))}
         {canCreate && <AddCard label={`“${typed}” adıyla ekle`} onClick={() => { onAdd(typed); setQuery("") }} />}
       </ul>
-      {!rows.length && !canCreate && <p className="py-6 text-muted">{searching ? "Bu ada uyan boss yok." : filter === "slain" ? "Bu oyunda henüz boss kesmedin." : filter === "alive" ? "Kesilmeyen boss kalmadı." : ""}</p>}
+      {rest.length > 0 && (
+        <>
+          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-5 mb-2 flex min-h-11 items-center gap-2.5 text-left">
+            <span className="title text-[22px]">Sırada bekleyenler</span> <span className="text-muted">{rest.length}</span>
+            <ChevronDown className={`size-4 text-muted transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+          </button>
+          {open && <ul className="grid grid-cols-2 gap-x-4 gap-y-2">{rest.map((boss) => <BossCard key={boss.id} boss={boss} game={game} selected={boss.id === selected?.id} canEdit={canEdit} onSelect={() => onSelect(boss.id)} />)}</ul>}
+        </>
+      )}
+      {!rows.length && !rest.length && !canCreate && <p className="py-6 text-muted">{searching ? "Bu ada uyan boss yok." : filter === "slain" ? "Bu oyunda henüz boss kesmedin." : filter === "alive" ? "Kesilmeyen boss kalmadı." : ""}</p>}
     </section>
   )
 }
@@ -203,7 +215,7 @@ const AddCard = ({ label, lang, onClick }: { label: string; lang?: string; onCli
 function BossCard({ boss, game, selected, canEdit, onSelect }: { boss: LibraryBoss; game: LibraryGame; selected: boolean; canEdit: boolean; onSelect: () => void }) {
   const { title, epithet } = splitName(boss.name)
   const time = timeOf(boss.seconds)
-  const note = boss.slain && boss.slainAt ? [DATE.format(boss.slainAt), time].filter(Boolean).join(", ") : epithet || (time && `${time} savaştın`)
+  const note = epithet || (time ? `${time} savaştın` : boss.slainAt ? DATE.format(boss.slainAt) : "")
   const target = refOf(boss, game)
   return (
     <li className={`flex h-15 items-center rounded-[14px] border transition-colors ${selected ? "border-accent bg-panel" : "bg-ground/60 hover:border-muted"}`}>

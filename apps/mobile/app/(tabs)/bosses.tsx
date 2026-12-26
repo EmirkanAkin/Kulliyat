@@ -25,8 +25,12 @@ function Bosses({ game }: { game: LibraryGame }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const colors = useTheme();
-  const { boss: selected, sorted, canEdit, select } = useList();
+  const { boss: selected, met, waiting, canEdit, select } = useList();
   const [filter, setFilter] = useState<Filter>('all');
+  // Henüz denenmeyen bosslar isteyince açılır; hiç oynanmamış oyunda baştan görünür.
+  const [opened, setOpened] = useState<string | null>(null);
+  const rest = filter === 'slain' ? [] : waiting;
+  const shown = opened === game.id || !met.length;
   const open = useCallback((boss: LibraryBoss) => {
     select(boss.game, boss.id);
     router.navigate('/');
@@ -37,7 +41,7 @@ function Bosses({ game }: { game: LibraryGame }) {
       <Backdrop game={game} height={insets.top + 230} fade="list" />
       <GameStrip />
       <FlatList
-        data={sorted.filter((boss) => filter === 'all' || boss.slain === (filter === 'slain'))}
+        data={[...met.filter((boss) => filter === 'all' || boss.slain === (filter === 'slain')), ...(shown ? rest : [])]}
         keyExtractor={(boss) => boss.id}
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + BAR_SPACE }]}
         renderItem={({ item }) => <BossRow boss={item} game={game} selected={item.id === selected?.id} canEdit={canEdit} onOpen={open} />}
@@ -57,8 +61,13 @@ function Bosses({ game }: { game: LibraryGame }) {
             </View>
           </>
         }
-        ListEmptyComponent={<Body tone="muted" style={styles.empty}>{EMPTY[filter]}</Body>}
-        ListFooterComponent={canEdit ? <Button label="Oyunu listeden kaldır" onPress={() => confirmGame(game)} style={styles.remove} /> : null}
+        ListEmptyComponent={rest.length ? null : <Body tone="muted" style={styles.empty}>{EMPTY[filter]}</Body>}
+        ListFooterComponent={
+          <View style={styles.foot}>
+            {rest.length > 0 && !shown && <Button label={`Sırada bekleyen ${rest.length} boss`} onPress={() => setOpened(game.id)} />}
+            {canEdit && <Button label="Oyunu listeden kaldır" onPress={() => confirmGame(game)} style={styles.remove} />}
+          </View>
+        }
       />
     </View>
   );
@@ -72,5 +81,6 @@ const styles = StyleSheet.create({
   filters: { flexDirection: 'row', borderRadius: 14, padding: 4, marginBottom: 4 },
   filter: { flex: 1, minHeight: TOUCH - 4, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
   empty: { paddingVertical: 20 },
-  remove: { marginTop: 16, borderColor: 'transparent' },
+  foot: { gap: 8, marginTop: 4 },
+  remove: { borderColor: 'transparent' },
 });

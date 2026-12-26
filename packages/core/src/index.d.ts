@@ -80,6 +80,7 @@ export function isCompleteCode(code: string): boolean;
 export function normalizeRole(role: unknown): Role;
 
 export function isActive(boss: Boss, tracked: string | null): boolean;
+export function splitBosses(bosses: LibraryBoss[], tracked: string | null): { met: LibraryBoss[]; waiting: LibraryBoss[]; first: LibraryBoss | null };
 export function summary(bosses: Boss[]): { total: number; slain: number; deaths: number; seconds: number };
 export function ownGames(state: Pick<TrackerState, "activeGame" | "tracked" | "bosses" | "games">): string[];
 export function buildLibrary(games: AddedGame[], bosses: Boss[]): LibraryGame[];

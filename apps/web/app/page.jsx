@@ -89,6 +89,7 @@ export default function Home() {
         onView={setView}
         onHome={() => { setView("bosses"); scrollTo({ top: 0 }); }}
         connected={connected}
+        role={status === "ready" ? state.role : null}
         onPair={() => setDialog("pair")}
         onLeave={async () => {
           await tracker.disconnect();
@@ -98,7 +99,7 @@ export default function Home() {
         kindled={kindled}
         onKindle={() => setKindled(!kindled)}
       />
-      {connected && status === "ready" && <p role="status" className="relative mx-auto max-w-[1200px] px-5 text-accent md:px-6">{ROLE_TEXT[state.role]}</p>}
+      {connected && status === "ready" && <p role="status" className="relative mx-auto max-w-[1200px] px-5 text-muted md:hidden">{ROLE_TEXT[state.role]}</p>}
 
       {landing ? (
         <Landing onPick={({ title }) => addGame(title)} onAdd={() => setDialog("add")} />

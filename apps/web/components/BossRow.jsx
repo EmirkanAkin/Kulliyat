@@ -24,7 +24,7 @@ export default function BossRow({ boss, canEdit, actions }) {
   };
 
   return (
-    <li className={`flex animate-rise flex-wrap items-center gap-x-4.5 gap-y-2.5 border-t py-3.5 transition-opacity duration-300 ${slaying && !slain ? "opacity-40" : ""}`}>
+    <li className={`group flex animate-rise flex-wrap items-center gap-x-4.5 gap-y-2.5 border-t py-3.5 transition-opacity duration-300 ${slaying && !slain ? "opacity-40" : ""}`}>
       <span aria-label={`${deaths} ölüm`} className={`title min-w-[74px] text-5xl leading-[0.9] ${slain ? "text-muted" : "text-accent"}`}>
         <span key={deaths} className={`inline-block ${deaths ? "animate-pop" : ""}`}>{deaths}</span>
       </span>
@@ -37,7 +37,7 @@ export default function BossRow({ boss, canEdit, actions }) {
       </span>
       {canEdit && (
         <span className="flex w-full items-center gap-2 md:w-auto">
-          <button type="button" disabled={slain || deaths === 0} onClick={() => actions.undoDeath(boss)} aria-label={`${title}: son ölümü geri al`} title="Son ölümü geri al" className={`icon-button order-last md:order-none ${slain ? "md:invisible max-md:hidden" : ""}`}>
+          <button type="button" disabled={slain || deaths === 0} onClick={() => actions.undoDeath(boss)} aria-label={`${title}: son ölümü geri al`} title="Son ölümü geri al" className={`icon-button quiet order-last md:order-none ${slain ? "md:invisible max-md:hidden" : ""}`}>
             <UndoIcon />
           </button>
           <button
@@ -46,7 +46,7 @@ export default function BossRow({ boss, canEdit, actions }) {
             onBlur={() => setAsking(false)}
             aria-label={asking ? `${title} silinsin, onayla` : `${title} kaydını sil`}
             title={asking ? "Onayla" : "Sil"}
-            className={`icon-button order-last md:order-none ${asking ? "w-auto bg-accent px-3 font-semibold text-on-accent" : ""}`}
+            className={`icon-button order-last md:order-none ${asking ? "w-auto bg-accent px-3 font-semibold text-on-accent" : "quiet"}`}
           >
             {asking ? "Silinsin mi?" : <TrashIcon />}
           </button>

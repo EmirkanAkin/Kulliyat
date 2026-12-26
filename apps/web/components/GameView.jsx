@@ -79,7 +79,7 @@ function RemoveGame({ game, onRemove }) {
 export default function GameView({ state, game, prefer, onSelect, onAddGame, onAddBoss, onRemoveGame, actions }) {
   const { library, canEdit, status, tracked } = state;
   const active = game.bosses.filter((boss) => boss.recorded && isActive(boss, tracked)).sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
-  const slain = game.bosses.filter((boss) => boss.slain).sort((a, b) => (b.slainAt ?? 0) - (a.slainAt ?? 0));
+  const slain = game.bosses.filter((boss) => boss.slain).sort((a, b) => b.deaths - a.deaths);
   const waiting = game.bosses.filter((boss) => !boss.slain && !active.includes(boss));
   const rows = (bosses) => <ul>{bosses.map((boss) => <BossRow key={boss.id} boss={boss} canEdit={canEdit} actions={actions} />)}</ul>;
 

@@ -2,8 +2,8 @@
 
 import { useState } from "react"
 import { Search, Undo2 } from "lucide-react"
-import { bossId, isCatalogBoss, searchBosses, splitName, type Boss, type LibraryGame } from "@kulliyat/core"
-import { refOf, sortBosses } from "@/components/use-game"
+import { bossId, isCatalogBoss, searchBosses, splitBosses, splitName, type Boss, type LibraryGame } from "@kulliyat/core"
+import { refOf } from "@/components/use-game"
 import { tracker } from "@/lib/tracker"
 import { PanelFrame } from "./panel-frame"
 
@@ -22,7 +22,8 @@ export function BossPicker({ game, canEdit, loading, undoable, onUndo }: Props) 
   }
 
   const typed = query.trim()
-  const alive = sortBosses(game.bosses, null).filter((boss) => !boss.slain)
+  const { met, waiting } = splitBosses(game.bosses, null)
+  const alive = [...met.filter((boss) => !boss.slain), ...waiting]
   const matching = new Set(searchBosses(typed, { game: game.id, limit: 30 }).map(({ name }) => bossId(game.id, name)))
   const folded = typed.toLocaleLowerCase("tr")
   const found = typed.length < 2 ? alive : alive.filter((boss) => matching.has(boss.id) || (!isCatalogBoss(boss.game, boss.name) && boss.name.toLocaleLowerCase("tr").includes(folded)))

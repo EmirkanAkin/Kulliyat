@@ -25,8 +25,8 @@ function Now({ game }: { game: LibraryGame }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const { boss, sorted, canEdit, select } = useList();
-  const others = sorted.filter((item) => !item.slain && item.id !== boss?.id).slice(0, height < TALL ? 1 : 2);
+  const { boss, met, waiting, canEdit, select } = useList();
+  const others = [...met, ...waiting].filter((item) => !item.slain && item.id !== boss?.id).slice(0, height < TALL ? 1 : 2);
   return (
     <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + BAR_SPACE }}>
       <Backdrop game={game} height={Math.round(Math.min(620, height * 0.66))} fade="now" />

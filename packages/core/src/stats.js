@@ -6,6 +6,18 @@ const sum = (list, pick) => list.reduce((total, item) => total + pick(item), 0);
 /** Aktif listede görünecek boss: üzerinde ölünmüş, takip edilen ya da elle eklenmiş. */
 export const isActive = (boss, tracked) => !boss.slain && (boss.deaths > 0 || boss.added || boss.id === tracked);
 
+/**
+ * Oyunun boss listesi: oynananlar en çok öldürenden başlar, kesilenler aralarında durur. Henüz denenmeyenler ayrı
+ * verilir ki uzun oyunlarda listeyi sıfırlarla doldurmasın. `first`, seçim yapılmadıysa açılacak bosstur.
+ */
+export function splitBosses(bosses, tracked) {
+  const isMet = (boss) => boss.slain || isActive(boss, tracked);
+  const met = bosses.filter(isMet).sort((a, b) => b.deaths - a.deaths || (b.createdAt ?? 0) - (a.createdAt ?? 0));
+  const waiting = bosses.filter((boss) => !isMet(boss));
+  const alive = met.filter((boss) => !boss.slain).sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+  return { met, waiting, first: alive[0] ?? waiting[0] ?? met[0] ?? null };
+}
+
 export function summary(bosses) {
   return {
     total: bosses.length,

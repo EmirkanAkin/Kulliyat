@@ -16,7 +16,7 @@ import { attempt, useToast, useTracker } from "@/lib/hooks"
 import { paletteStyle } from "@/lib/look"
 import { tracker } from "@/lib/tracker"
 
-const ROLE_TEXT = { editor: "Yoldaşının listesindesin, birlikte ekleyip sayıyorsunuz.", observer: "Yoldaşının listesini canlı izliyorsun." }
+const ROLE_TEXT = { owner: "", editor: "Birlikte sayıyorsunuz", observer: "Canlı izliyorsun" }
 
 export function DesktopClient() {
   const state = useTracker()
@@ -25,7 +25,7 @@ export function DesktopClient() {
   const [nav, setNav] = useState<NavId>("bosses")
   const [adding, setAdding] = useState(false)
   const [opening, setOpening] = useState(false)
-  const { game, boss, sorted, select } = useSelection(state)
+  const { game, boss, met, waiting, select } = useSelection(state)
   const { library, canEdit, status, role } = state
   const { updated, overlay } = desktop
 
@@ -73,6 +73,7 @@ export function DesktopClient() {
   return (
     <div style={paletteStyle(game ?? GAMES[0])} className="relative flex h-screen flex-col overflow-hidden bg-ground text-ink transition-colors duration-300">
       <TopBar
+        note={status === "ready" ? ROLE_TEXT[role] : ""}
         active={nav} onChange={setNav} update={desktop.update}
         overlayOpen={overlay.enabled} overlayDisabled={opening || status !== "ready" || (!game && !overlay.enabled)} onOverlay={toggleOverlay}
       />
@@ -80,9 +81,7 @@ export function DesktopClient() {
         <div role="alert" className="relative z-10 mx-8 flex items-center justify-between gap-4 rounded-xl bg-panel py-2 pr-2 pl-5">
           {state.error} <button type="button" onClick={tracker.start} className="button-line min-h-11">Şimdi dene</button>
         </div>
-      ) : (
-        status === "ready" && role !== "owner" && <p role="status" className="relative z-10 px-8 text-accent">{ROLE_TEXT[role]}</p>
-      )}
+      ) : null}
 
       {nav === "stats" ? (
         <StatsView library={library} bosses={state.bosses} onSelect={(id, wanted) => { pick(id, wanted); setNav("bosses") }} />
@@ -91,7 +90,7 @@ export function DesktopClient() {
       ) : nav === "settings" ? (
         <SettingsView library={library} canEdit={canEdit} desktop={desktop} showToast={showToast} onAddGame={() => setAdding(true)} />
       ) : game ? (
-        <GameView library={library} game={game} boss={boss} sorted={sorted} canEdit={canEdit} onSelect={pick} onAddGame={() => setAdding(true)} onAddBoss={addBoss} />
+        <GameView library={library} game={game} boss={boss} met={met} waiting={waiting} canEdit={canEdit} onSelect={pick} onAddGame={() => setAdding(true)} onAddBoss={addBoss} />
       ) : status === "ready" ? (
         <Welcome canEdit={canEdit} onPick={addGame} onAdd={() => setAdding(true)} />
       ) : (

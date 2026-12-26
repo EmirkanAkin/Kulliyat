@@ -15,12 +15,14 @@ const NAV = [
 export type NavId = (typeof NAV)[number]["id"]
 
 type Props = {
+  /** Yoldaşın listesindeyken kısa not. */
+  note: string
   active: NavId; onChange: (id: NavId) => void; update: UpdateState
   overlayOpen: boolean; overlayDisabled: boolean; onOverlay: () => void
 }
 
 /** Pencerenin başlık çubuğu da burasıdır: boş yerinden tutulup taşınır. */
-export function TopBar({ active, onChange, update, overlayOpen, overlayDisabled, onOverlay }: Props) {
+export function TopBar({ note, active, onChange, update, overlayOpen, overlayDisabled, onOverlay }: Props) {
   const [notes, setNotes] = useState(false)
   return (
     <header className="drag-region relative z-20 flex h-[72px] shrink-0 items-center gap-2 pr-3 pl-8">
@@ -38,6 +40,7 @@ export function TopBar({ active, onChange, update, overlayOpen, overlayDisabled,
           </button>
         ))}
       </nav>
+      {note && <span role="status" className="px-2 text-muted">{note}</span>}
       {update.status !== "none" && (
         <div className="no-drag-region relative">
           <button type="button" aria-expanded={notes} onClick={() => setNotes(!notes)} className="button-accent min-h-11 px-4">

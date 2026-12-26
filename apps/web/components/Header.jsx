@@ -19,7 +19,7 @@ function Sound({ sound }) {
 }
 
 /** `view` boşsa tanıtım sayfasıdır; menü görünmez. */
-export default function Header({ view, onView, onHome, connected, onPair, onLeave, sound, kindled, onKindle }) {
+export default function Header({ view, onView, onHome, connected, role, onPair, onLeave, sound, kindled, onKindle }) {
   return (
     <header className="relative z-10 mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-2.5 gap-y-1 px-5 py-4 md:px-6">
       <button type="button" onClick={onHome} className="title mr-auto text-[30px] font-bold md:mr-3.5">Külliyat</button>
@@ -37,6 +37,7 @@ export default function Header({ view, onView, onHome, connected, onPair, onLeav
       <button type="button" onClick={onKindle} aria-pressed={kindled} aria-label="Ateşi harlat, ekranı aydınlat" title={kindled ? "Ateşi söndür" : "Ateşi harlat"} className={`icon-button bg-ground/85 ${kindled ? "text-accent" : ""}`}>
         <FlameIcon />
       </button>
+      {connected && role && <span role="status" className="hidden px-1.5 text-[15px] text-muted md:block">{role === "observer" ? "Canlı izliyorsun" : "Birlikte sayıyorsunuz"}</span>}
       {connected ? (
         <button type="button" onClick={onLeave} className="button-line min-h-11 bg-ground/85 px-4">Bağlantıyı kes</button>
       ) : (

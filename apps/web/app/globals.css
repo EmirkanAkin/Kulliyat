@@ -66,6 +66,12 @@
 @utility icon-button {
   @apply grid size-11 shrink-0 place-items-center rounded-xl text-muted transition-colors not-disabled:hover:bg-panel not-disabled:hover:text-ink disabled:opacity-35;
 }
+/* Satırın üstüne gelince görünür; dokunmatik ekranda hep durur. */
+@utility quiet {
+  @media (hover: hover) {
+    @apply opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 disabled:opacity-0;
+  }
+}
 @utility field {
   @apply h-13 w-full min-w-0 rounded-xl border border-line bg-panel px-4 text-[17px] text-ink placeholder:text-muted focus:border-accent focus:outline-none;
 }
