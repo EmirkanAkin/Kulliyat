@@ -147,7 +147,7 @@ test("bağlantı uygulama kapanınca sürer; sahip kaldırınca biter", async ()
     await web.store.removeMember(mobile.store.getState().uid);
     await until(mobile.store, (current) => current.worldId === current.ownId && current.status === "ready");
   });
-  assert.match(mobile.notices.at(-1), /sona ermiş/);
+  assert.match(mobile.notices.at(-1), /bağlantın kesildi/);
   assert.equal(mobile.store.getState().role, "owner");
   assert.equal(await mobile.storage.get("paired_hunter_id"), null);
   await assert.rejects(hidden(() => fs.getDocs(fs.collection(mobile.db, "hunters", web.store.getState().ownId, "bosses"))), { code: "permission-denied" });
