@@ -3,7 +3,7 @@ const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { test } = require('node:test');
+const { after, test } = require('node:test');
 const { ASSET, download, findUpdate, isNewer, readNotes, scheduleSwap, takeResult } = require('../updater');
 
 const content = Buffer.from('yeni sürüm');
@@ -14,7 +14,9 @@ const release = (asset = {}) => ({
   assets: [{ name: ASSET, size: content.length, digest: `sha256:${sha256}`, browser_download_url: `${URL_BASE}/v2.1.0/${ASSET}`, ...asset }],
 });
 const answer = (body) => async () => Response.json(body);
-const folder = () => fs.mkdtempSync(path.join(os.tmpdir(), 'külliyat güncelleme '));
+const folders = [];
+const folder = () => folders[folders.push(fs.mkdtempSync(path.join(os.tmpdir(), 'külliyat güncelleme '))) - 1];
+after(() => folders.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })));
 
 test('sürümler sayı olarak karşılaştırılır', () => {
   assert.ok(isNewer('v2.10.0', '2.9.9'));
