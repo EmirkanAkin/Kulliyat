@@ -1,0 +1,100 @@
+import { readFile } from "node:fs/promises";
+import { after, before, beforeEach, test } from "node:test";
+import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
+import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, setLogLevel, updateDoc } from "firebase/firestore";
+
+let env;
+const as = (uid) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
+const world = { version: 2, games: {}, activeGame: null, tracked: null, createdAt: 1 };
+const record = { name: "Owl", game: "sekiro", gameTitle: null, deaths: 1, slain: false, slainAt: null, seconds: 0, added: true, history: [], createdAt: 1 };
+const invite = (extra) => ({ hunterId: "sahip", owner: "sahip", role: "editor", createdAt: serverTimestamp(), ...extra });
+const member = (extra) => ({ role: "editor", code: "ABCDEF", device: "web", joinedAt: 1, ...extra });
+
+before(async () => {
+  setLogLevel("silent");
+  env = await initializeTestEnvironment({ projectId: "demo-kulliyat", firestore: { rules: await readFile("firestore.rules", "utf8"), host: "127.0.0.1", port: 8080 } });
+});
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "hunters/sahip"), { ...world, owner: "sahip" });
+    await setDoc(doc(db, "hunters/sahip/bosses/sekiro__owl"), record);
+    await setDoc(doc(db, "hunters/sahip/members/yoldas"), member());
+    await setDoc(doc(db, "hunters/sahip/members/gozcu"), member({ role: "observer", code: "GGGGGG" }));
+    await setDoc(doc(db, "hunters/HUNTER-ESKI"), { bosslar: [] });
+    await setDoc(doc(db, "pairing_sessions/ABCDEF"), invite({ createdAt: new Date() }));
+    await setDoc(doc(db, "pairing_sessions/GGGGGG"), invite({ role: "observer", createdAt: new Date() }));
+    await setDoc(doc(db, "pairing_sessions/EEEEEE"), invite({ createdAt: new Date(Date.now() - 16 * 60_000) }));
+    await setDoc(doc(db, "pairing_sessions/7392"), { hunterId: "sahip", role: "editor" });
+  });
+});
+after(() => env.cleanup());
+
+test("dünyayı yalnız sahibi ve bağlı cihazlar okur; kimse listeleyemez", async () => {
+  for (const uid of ["sahip", "yoldas", "gozcu"]) {
+    await assertSucceeds(getDoc(doc(as(uid), "hunters/sahip")));
+    await assertSucceeds(getDocs(collection(as(uid), "hunters/sahip/bosses")));
+  }
+  for (const uid of ["yabanci", null]) {
+    await assertFails(getDoc(doc(as(uid), "hunters/sahip")));
+    await assertFails(getDocs(collection(as(uid), "hunters/sahip/bosses")));
+  }
+  await assertFails(getDocs(collection(as("sahip"), "hunters")));
+  await assertFails(getDocs(collection(as("sahip"), "pairing_sessions")));
+});
+
+test("gözlemci ve yabancı yazamaz; yoldaş sahipliği değiştiremez", async () => {
+  for (const uid of ["gozcu", "yabanci"]) {
+    await assertFails(updateDoc(doc(as(uid), "hunters/sahip/bosses/sekiro__owl"), { deaths: 9 }));
+    await assertFails(deleteDoc(doc(as(uid), "hunters/sahip/bosses/sekiro__owl")));
+    await assertFails(updateDoc(doc(as(uid), "hunters/sahip"), { tracked: null, activeGame: "x" }));
+  }
+  await assertSucceeds(updateDoc(doc(as("yoldas"), "hunters/sahip/bosses/sekiro__owl"), { deaths: 2 }));
+  await assertSucceeds(updateDoc(doc(as("yoldas"), "hunters/sahip"), { activeGame: "sekiro" }));
+  await assertFails(updateDoc(doc(as("yoldas"), "hunters/sahip"), { owner: "yoldas" }));
+  await assertFails(deleteDoc(doc(as("sahip"), "hunters/sahip")));
+});
+
+test("geçersiz boss kaydı reddedilir", async () => {
+  const target = doc(as("sahip"), "hunters/sahip/bosses/sekiro__owl");
+  for (const bad of [{ deaths: -1 }, { deaths: "5" }, { name: "" }, { name: "x".repeat(121) }, { fazla: 1 }, { history: "x" }]) await assertFails(updateDoc(target, bad));
+});
+
+test("üyelik yalnız geçerli kodla ve kodun rolüyle açılır", async () => {
+  const path = (uid) => doc(as(uid), `hunters/sahip/members/${uid}`);
+  await assertFails(setDoc(path("yeni"), member({ code: "ZZZZZZ" })));
+  await assertFails(setDoc(path("yeni"), member({ code: "EEEEEE" })));
+  await assertFails(setDoc(path("yeni"), member({ code: "7392" })));
+  await assertFails(setDoc(path("yeni"), member({ code: "GGGGGG", role: "editor" })));
+  await assertFails(setDoc(path("yeni"), member({ role: "owner" })));
+  await assertFails(setDoc(doc(as("yeni"), "hunters/sahip/members/baskasi"), member()));
+  await assertFails(updateDoc(path("gozcu"), { role: "editor" }));
+  await assertSucceeds(setDoc(path("yeni"), member()));
+  await assertFails(getDocs(collection(as("yoldas"), "hunters/sahip/members")));
+  await assertSucceeds(getDocs(collection(as("sahip"), "hunters/sahip/members")));
+  await assertFails(deleteDoc(doc(as("yoldas"), "hunters/sahip/members/gozcu")));
+  await assertSucceeds(deleteDoc(doc(as("sahip"), "hunters/sahip/members/gozcu")));
+  await assertSucceeds(deleteDoc(path("yoldas")));
+});
+
+test("davet kodunu yalnız dünyanın sahibi üretir; geçerli kodun üzerine yazılamaz", async () => {
+  await assertSucceeds(setDoc(doc(as("sahip"), "pairing_sessions/HHHHHH"), invite()));
+  await assertFails(setDoc(doc(as("sahip"), "pairing_sessions/ABCDEF"), invite({ role: "observer" })));
+  await assertSucceeds(setDoc(doc(as("sahip"), "pairing_sessions/EEEEEE"), invite()));
+  await assertFails(setDoc(doc(as("yabanci"), "pairing_sessions/JJJJJJ"), invite({ owner: "yabanci" })));
+  await assertFails(setDoc(doc(as("sahip"), "pairing_sessions/1234"), invite()));
+  await assertFails(setDoc(doc(as("sahip"), "pairing_sessions/KKKKKK"), invite({ role: "owner" })));
+  await assertFails(setDoc(doc(as("sahip"), "pairing_sessions/KKKKKK"), invite({ createdAt: new Date(Date.now() + 9e8) })));
+  await assertFails(getDoc(doc(as("yabanci"), "pairing_sessions/7392")));
+});
+
+test("sahipsiz eski dünya bir kez sahiplenilir, içeriği sahiplenmeden değişmez", async () => {
+  await assertFails(getDoc(doc(as(null), "hunters/HUNTER-ESKI")));
+  await assertSucceeds(getDoc(doc(as("a"), "hunters/HUNTER-ESKI")));
+  await assertFails(updateDoc(doc(as("a"), "hunters/HUNTER-ESKI"), { bosslar: [1] }));
+  await assertFails(updateDoc(doc(as("a"), "hunters/HUNTER-ESKI"), { owner: "b" }));
+  await assertSucceeds(updateDoc(doc(as("a"), "hunters/HUNTER-ESKI"), { owner: "a" }));
+  await assertFails(updateDoc(doc(as("b"), "hunters/HUNTER-ESKI"), { owner: "b" }));
+  await assertFails(setDoc(doc(as("a"), "hunters/HUNTER-YENI"), { ...world, owner: "a" }));
+});

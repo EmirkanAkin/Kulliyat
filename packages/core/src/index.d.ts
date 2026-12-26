@@ -1,0 +1,123 @@
+export type Role = "owner" | "editor" | "observer";
+export type HistoryEvent = { kind: "died" | "slain" | "restored"; at?: number; label?: string };
+export type BossRef = { id: string; name: string; game: string; gameTitle?: string | null };
+export type Boss = BossRef & {
+  deaths: number;
+  slain: boolean;
+  slainAt: number | null;
+  seconds: number;
+  added: boolean;
+  history: HistoryEvent[];
+  createdAt?: number;
+};
+export type AddedGame = { id: string; title: string; cover: string | null; addedAt: number };
+export type Member = { uid: string; role: "editor" | "observer"; device: string; joinedAt: number };
+export type TrackerState = {
+  status: "loading" | "ready" | "error";
+  error: string | null;
+  uid: string | null;
+  ownId: string | null;
+  worldId: string | null;
+  role: Role;
+  bosses: Boss[];
+  games: AddedGame[];
+  activeGame: string | null;
+  tracked: string | null;
+  members: Member[];
+};
+export type Notice = { type: "error" | "info"; message: string };
+
+export type GameInfo = { id: string; title: string; fullTitle: string; studio: string; color: string };
+export type LibraryBoss = Boss & { recorded: boolean };
+export type LibraryGame = GameInfo & {
+  custom: boolean;
+  cover?: string | null;
+  bosses: LibraryBoss[];
+  slain: number;
+  deaths: number;
+  progress: number;
+};
+
+export const GAMES: GameInfo[];
+export const OTHER_GAME: string;
+export function gameId(value: unknown): string;
+export function isKnownGame(id: string): boolean;
+export function gameInfo(id: string, customTitle?: string | null): GameInfo;
+export function searchGames(query: string): GameInfo[];
+
+export function bossId(game: string, name: string): string;
+export function bossesOf(game: string): string[];
+export function searchBosses(query: string, options?: { game?: string; limit?: number }): { name: string; game: string }[];
+export function resolveBoss(query: string, game?: string): { name: string; game: string } | null;
+export function suggestGame(query: string): string | null;
+export function isCatalogBoss(game: string, name: string): boolean;
+
+export const CODE_LENGTH: number;
+export const CODE_MINUTES: number;
+export function createCode(random?: (length: number) => Uint8Array): string;
+export function cleanCode(input: string): string;
+export function isCompleteCode(code: string): boolean;
+export function normalizeRole(role: unknown): Role;
+
+export function isActive(boss: Boss, tracked: string | null): boolean;
+export function summary(bosses: Boss[]): { total: number; slain: number; deaths: number; seconds: number };
+export function buildLibrary(games: AddedGame[], bosses: Boss[]): LibraryGame[];
+export function formatDuration(seconds: number): string;
+
+export function fold(value: unknown): string;
+export function slug(value: unknown): string;
+export function convertLegacy(data: object, now: number): {
+  bosses: (Boss & { createdAt: number })[];
+  games: Record<string, { title: string | null; cover: string | null; addedAt: number }>;
+  activeGame: string | null;
+  tracked: string | null;
+};
+
+export class TrackerError extends Error {
+  constructor(code: string, message: string);
+  code: string;
+}
+
+export type TrackerOptions = {
+  /** "firebase/firestore" modülü */
+  fs: object;
+  db: object;
+  /** Anonim oturumu açar ve kullanıcı kimliğini döndürür. */
+  signIn: () => Promise<string>;
+  storage: {
+    get(key: string): string | null | Promise<string | null>;
+    set(key: string, value: string): void | Promise<void>;
+    remove(key: string): void | Promise<void>;
+  };
+  device: "web" | "desktop" | "mobile";
+  random?: (length: number) => Uint8Array;
+  now?: () => number;
+};
+
+export class TrackerStore {
+  constructor(options: TrackerOptions);
+  getState: () => TrackerState;
+  subscribe: (listener: () => void) => () => void;
+  onNotice: (listener: (notice: Notice) => void) => () => void;
+  get canEdit(): boolean;
+  get isOwnWorld(): boolean;
+  start: () => Promise<void>;
+  stop: () => void;
+  syncWorld: () => Promise<void>;
+  share: (role: "editor" | "observer") => Promise<{ code: string; role: "editor" | "observer"; expiresAt: number }>;
+  connect: (code: string) => Promise<{ role: Role }>;
+  disconnect: () => Promise<void>;
+  removeMember: (uid: string) => Promise<boolean>;
+  addBoss: (name: string, game?: string | null, options?: { exact?: boolean }) => BossRef;
+  addDeath: (boss: BossRef) => void;
+  correctDeaths: (boss: BossRef, delta: number) => void;
+  slay: (boss: BossRef) => void;
+  restore: (boss: BossRef) => void;
+  addSeconds: (boss: BossRef, seconds: number) => void;
+  removeBoss: (id: string) => Promise<boolean>;
+  addGame: (title: string, cover?: string | null) => string;
+  removeGame: (id: string) => Promise<boolean>;
+  reset: () => Promise<boolean>;
+  setActiveGame: (id: string | null) => Promise<boolean>;
+  track: (boss: BossRef | null) => Promise<boolean>;
+}
