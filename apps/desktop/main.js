@@ -1,330 +1,259 @@
-const { app, BrowserWindow, globalShortcut, ipcMain, protocol, net } = require('electron');
-const path = require('path');
-const fs = require('fs');
+const { app, BrowserWindow, globalShortcut, ipcMain, net, protocol, screen, session, shell } = require('electron');
+const fs = require('node:fs');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { DEFAULTS, parseShortcut } = require('./shortcuts');
 
-let mainWindow;
-let overlayWindow;
+const DEV = !app.isPackaged && process.argv.includes('--dev');
+// Testlerde pencereler ekranın dışında, odağı almadan açılır.
+const HIDDEN = process.env.KULLIYAT_HIDDEN === '1';
+const ORIGIN = DEV ? 'http://localhost:3000' : 'app://.';
+const OUT = path.join(__dirname, 'out');
+const FADE_MS = 300;
+const FLUSH_MS = 400;
 
-// Paketlenmiş modda local dosya erişimi, localStorage ve fontlar için `app://` protokolünü standart yapıyoruz.
+// 1.x sürümleri verisini "my-project" klasöründe tutuyordu. Kimlik orada olduğu için o klasör kullanılmaya devam eder.
+const OLD_DATA = path.join(app.getPath('appData'), 'my-project');
+if (!app.commandLine.hasSwitch('user-data-dir') && fs.existsSync(path.join(OLD_DATA, 'Local Storage'))) app.setPath('userData', OLD_DATA);
+
+// `app://` standart ve güvenli kaynak sayılır; localStorage ve IndexedDB bu sayede çalışır.
 protocol.registerSchemesAsPrivileged([
-  {
-    scheme: 'app',
-    privileges: {
-      standard: true,
-      secure: true,
-      supportFetchAPI: true,
-      corsEnabled: true,
-      bypassCSP: true
-    }
-  }
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 
-let isOverlayVisible = false;
-let isOverlayEnabled = false;
+const LOCAL = app.isPackaged ? '' : ' http://127.0.0.1:* ws://127.0.0.1:*';
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  // Kullanıcı kendi oyununa internetten kapak adresi verebilir.
+  "img-src 'self' data: https:",
+  "font-src 'self'",
+  `connect-src 'self' https://*.googleapis.com${LOCAL}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+].join('; ');
 
-// Kısayol Ayarları
-let currentShortcut = 'Shift+Tab';
-let deathShortcut = 'F7';
-let defeatShortcut = 'F8';
+const OFFSCREEN = HIDDEN ? { x: -6000, y: 0, skipTaskbar: true } : {};
+
+let mainWindow = null;
+let overlayWindow = null;
+let quitting = false;
+let hideTimer = null;
+const overlay = { enabled: false, visible: false };
+let shortcuts = { ...DEFAULTS };
+
+// — Ayarlar —
+
+const configPath = () => path.join(app.getPath('userData'), 'config.json');
 
 function loadConfig() {
   try {
-    const configPath = path.join(app.getPath('userData'), 'config.json');
-    if (fs.existsSync(configPath)) {
-      const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-      if (config.shortcut) currentShortcut = config.shortcut;
-      if (config.deathShortcut) deathShortcut = config.deathShortcut;
-      if (config.defeatShortcut) defeatShortcut = config.defeatShortcut;
-    }
-  } catch (e) {
-    console.error("Config yüklenemedi", e);
+    const saved = JSON.parse(fs.readFileSync(configPath(), 'utf8'));
+    shortcuts = {
+      overlay: parseShortcut(saved.shortcut) ?? DEFAULTS.overlay,
+      death: parseShortcut(saved.deathShortcut) ?? DEFAULTS.death,
+      slay: parseShortcut(saved.defeatShortcut) ?? DEFAULTS.slay,
+    };
+  } catch (error) {
+    if (error.code !== 'ENOENT') console.error('Ayarlar okunamadı:', error);
   }
 }
 
 function saveConfig() {
-  try {
-    const configPath = path.join(app.getPath('userData'), 'config.json');
-    fs.writeFileSync(configPath, JSON.stringify({ 
-      shortcut: currentShortcut,
-      deathShortcut,
-      defeatShortcut
-    }));
-  } catch (e) {
-    console.error("Config kaydedilemedi", e);
-  }
+  const data = { shortcut: shortcuts.overlay, deathShortcut: shortcuts.death, defeatShortcut: shortcuts.slay };
+  fs.writeFileSync(configPath(), JSON.stringify(data, null, 2));
 }
 
-function registerOverlayShortcut() {
-  globalShortcut.unregisterAll();
+// — Pencereler —
 
-  // Kısayolu formatla (Boşlukları at, hepsi büyük, tireleri + yap)
-  let accel = currentShortcut.trim().toUpperCase().replace(/[\s-]+/g, '+').replace(/\++/g, '+');
-  if (!accel) accel = 'SHIFT+TAB';
+const send = (channel, data) => {
+  for (const window of [mainWindow, overlayWindow]) window?.webContents.send(channel, data);
+};
 
-  try {
-    const success = globalShortcut.register(accel, () => {
-      if (!isOverlayEnabled) return;
-      if (overlayWindow) {
-        if (isOverlayVisible) {
-          isOverlayVisible = false;
-          overlayWindow.setIgnoreMouseEvents(true, { forward: true });
-          if (mainWindow) mainWindow.webContents.send('overlay-toggled', false);
-          overlayWindow.webContents.send('overlay-toggled', false);
-        } else {
-          isOverlayVisible = true;
-          overlayWindow.setIgnoreMouseEvents(false);
-          if (mainWindow) mainWindow.webContents.send('overlay-toggled', true);
-          overlayWindow.webContents.send('overlay-toggled', true);
-        }
-      }
-    });
-
-    if (!success) {
-      console.error("Arayüz kısayolu kaydedilemedi:", accel);
-      globalShortcut.register('SHIFT+TAB', fallbackToggle);
-    }
-  } catch (err) {
-    console.error("Arayüz kısayolu kaydedilirken hata oluştu:", err);
-    globalShortcut.register('SHIFT+TAB', fallbackToggle);
-  }
-
-  // --- Ölüm Ekleme Kısayolu ---
-  let deathAccel = deathShortcut.trim().toUpperCase().replace(/[\s-]+/g, '+').replace(/\++/g, '+');
-  if (!deathAccel) deathAccel = 'F7';
-  
-  try {
-    globalShortcut.register(deathAccel, () => {
-      if (!isOverlayEnabled) return;
-      if (overlayWindow) overlayWindow.webContents.send('overlay-action', { action: 'add-death' });
-      if (mainWindow) mainWindow.webContents.send('overlay-action', { action: 'add-death' });
-    });
-  } catch (err) {
-    console.error("Ölüm kısayolu kaydedilirken hata:", err);
-  }
-
-  // --- Boss Kesildi Kısayolu ---
-  let defeatAccel = defeatShortcut.trim().toUpperCase().replace(/[\s-]+/g, '+').replace(/\++/g, '+');
-  if (!defeatAccel) defeatAccel = 'F8';
-
-  try {
-    globalShortcut.register(defeatAccel, () => {
-      if (!isOverlayEnabled) return;
-      if (overlayWindow) overlayWindow.webContents.send('overlay-action', { action: 'defeat-boss' });
-      if (mainWindow) mainWindow.webContents.send('overlay-action', { action: 'defeat-boss' });
-    });
-  } catch (err) {
-    console.error("Kesildi kısayolu kaydedilirken hata:", err);
-  }
+function createBrowserWindow(options, page) {
+  const window = new BrowserWindow({
+    show: false,
+    frame: false,
+    ...options,
+    ...OFFSCREEN,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true, nodeIntegration: false },
+  });
+  const { webContents } = window;
+  webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://github.com/')) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  webContents.on('will-navigate', (event, url) => {
+    if (!url.startsWith(`${ORIGIN}/`)) event.preventDefault();
+  });
+  window.loadURL(`${ORIGIN}/${DEV ? page : `${page || 'index'}.html`}`);
+  return window;
 }
 
-function fallbackToggle() {
-  if (!isOverlayEnabled) return;
-  if (overlayWindow) {
-    if (isOverlayVisible) {
-      isOverlayVisible = false;
-      overlayWindow.setIgnoreMouseEvents(true, { forward: true });
-      if (mainWindow) mainWindow.webContents.send('overlay-toggled', false);
-      overlayWindow.webContents.send('overlay-toggled', false);
-    } else {
-      isOverlayVisible = true;
-      overlayWindow.setIgnoreMouseEvents(false);
-      if (mainWindow) mainWindow.webContents.send('overlay-toggled', true);
-      overlayWindow.webContents.send('overlay-toggled', true);
-    }
-  }
-}
-
-ipcMain.handle('get-shortcut', () => {
-  return currentShortcut;
-});
-
-ipcMain.on('set-shortcut', (event, newShortcut) => {
-  currentShortcut = newShortcut;
-  saveConfig();
-  registerOverlayShortcut();
-});
-
-ipcMain.handle('get-death-shortcut', () => {
-  return deathShortcut;
-});
-
-ipcMain.on('set-death-shortcut', (event, newShortcut) => {
-  deathShortcut = newShortcut;
-  saveConfig();
-  registerOverlayShortcut();
-});
-
-ipcMain.handle('get-defeat-shortcut', () => {
-  return defeatShortcut;
-});
-
-ipcMain.on('set-defeat-shortcut', (event, newShortcut) => {
-  defeatShortcut = newShortcut;
-  saveConfig();
-  registerOverlayShortcut();
-});
-function createWindow() {
-  mainWindow = new BrowserWindow({
+function createMainWindow() {
+  mainWindow = createBrowserWindow({
     width: 1280,
     height: 768,
+    minWidth: 1080,
+    minHeight: 640,
     backgroundColor: '#0a0a0a',
-    frame: false,
-    resizable: false,
-    maximizable: false,
-    fullscreenable: false,
-    icon: path.join(__dirname, 'public', 'icon.png'),
-    webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true,
-      preload: path.join(__dirname, 'preload.js')
-    },
+    icon: path.join(__dirname, 'out', 'icon.png'),
+  }, '');
+  mainWindow.once('ready-to-show', () => (HIDDEN ? mainWindow.showInactive() : mainWindow.show()));
+  // Oyun üstündeki süre sayacı kapanmadan önce yazılsın.
+  mainWindow.on('close', (event) => {
+    if (quitting || !overlayWindow) return;
+    event.preventDefault();
+    quitting = true;
+    closeOverlay().then(() => app.quit());
   });
-
-  if (app.isPackaged) {
-    mainWindow.loadURL('app://./index.html');
-  } else {
-    mainWindow.loadURL('http://localhost:3000');
-  }
-
   mainWindow.on('closed', () => {
     mainWindow = null;
     app.quit();
   });
 }
 
-ipcMain.on('window-minimize', (event) => {
-  const win = BrowserWindow.fromWebContents(event.sender);
-  if (win) win.minimize();
-});
-
-ipcMain.on('enable-overlay', () => {
-  isOverlayEnabled = true;
-  if (overlayWindow) {
-    overlayWindow.show();
-    overlayWindow.setIgnoreMouseEvents(false);
-    isOverlayVisible = true;
-    if (mainWindow) mainWindow.webContents.send('overlay-toggled', true);
-    overlayWindow.webContents.send('overlay-toggled', true);
-  }
-});
-
-ipcMain.on('disable-overlay', () => {
-  isOverlayEnabled = false;
-  if (overlayWindow) {
-    overlayWindow.hide();
-    isOverlayVisible = false;
-    if (mainWindow) mainWindow.webContents.send('overlay-toggled', false);
-    overlayWindow.webContents.send('overlay-toggled', false);
-  }
-});
-
-ipcMain.on('window-toggle-overlay', () => {
-  if (!isOverlayEnabled) return; // Butona basılmadıysa hiçbir şey yapma
-  if (overlayWindow) {
-    if (isOverlayVisible) {
-      isOverlayVisible = false;
-      overlayWindow.setIgnoreMouseEvents(true, { forward: true });
-      if (mainWindow) mainWindow.webContents.send('overlay-toggled', false);
-      overlayWindow.webContents.send('overlay-toggled', false);
-    } else {
-      isOverlayVisible = true;
-      overlayWindow.setIgnoreMouseEvents(false);
-      if (mainWindow) mainWindow.webContents.send('overlay-toggled', true);
-      overlayWindow.webContents.send('overlay-toggled', true);
-    }
-  }
-});
-
-ipcMain.on('window-close', (event) => {
-  const win = BrowserWindow.fromWebContents(event.sender);
-  if (win) win.close();
-});
-
-
-function createOverlayWindow() {
-  overlayWindow = new BrowserWindow({
-    width: 1920,
-    height: 1080,
-    transparent: true,
-    frame: false,
-    show: false,
-    alwaysOnTop: true,
-    skipTaskbar: true,
-    hasShadow: false,
-    webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true,
-      preload: path.join(__dirname, 'preload.js')
-    },
-  });
-
-  // By default we can leave it visible or hidden.
-  // For overlay we usually want it full screen or positioned properly.
-  overlayWindow.maximize();
-  
-  if (app.isPackaged) {
-    overlayWindow.loadURL('app://./overlay.html');
-  } else {
-    overlayWindow.loadURL('http://localhost:3000/overlay');
-  }
-  
-  overlayWindow.on('closed', () => {
-    overlayWindow = null;
-  });
+/** Oyun üstü pencere yalnız takip açıkken vardır; kapalıyken ne bellek ne de ekran kartı harcar. */
+function openOverlay() {
+  if (overlayWindow) return;
+  const { bounds } = screen.getDisplayMatching(mainWindow?.getBounds() ?? screen.getPrimaryDisplay().bounds);
+  overlayWindow = createBrowserWindow({ ...bounds, transparent: true, hasShadow: false, resizable: false, skipTaskbar: true, alwaysOnTop: true }, 'overlay');
+  overlayWindow.setAlwaysOnTop(true, 'screen-saver');
+  overlayWindow.on('closed', () => { overlayWindow = null; });
+  overlay.enabled = true;
+  const failed = registerShortcuts();
+  overlayWindow.once('ready-to-show', () => setOverlayVisible(true));
+  sendOverlay();
+  return failed;
 }
 
-app.whenReady().then(async () => {
-  // Paketlenmiş modda özel protokol tanımla
-  // file:// protokolü Next.js'in /_next/static/ yollarını bulamıyor
-  // app:// protokolü tüm istekleri out/ klasörüne yönlendirir
-  if (app.isPackaged) {
-    protocol.handle('app', (request) => {
-      const url = new URL(request.url);
-      // Pathname'i decode et ve başındaki / karakterini kaldır
-      let filePath = decodeURIComponent(url.pathname);
-      if (filePath.startsWith('/')) filePath = filePath.substring(1);
-      // Boş path = index.html
-      if (!filePath || filePath === '.' || filePath === './') filePath = 'index.html';
-      
-      const fullPath = path.join(__dirname, 'out', filePath);
-      
-      // Dosya var mı kontrol et, yoksa .html ekle
-      if (!fs.existsSync(fullPath) && !path.extname(filePath)) {
-        const htmlPath = fullPath + '.html';
-        if (fs.existsSync(htmlPath)) {
-          return net.fetch('file:///' + htmlPath.replace(/\\/g, '/'));
-        }
-      }
-      
-      return net.fetch('file:///' + fullPath.replace(/\\/g, '/'));
-    });
-  }
-
-  createWindow();
-  
-  setTimeout(() => {
-    createOverlayWindow();
-  }, 1000);
-
-  loadConfig();
-  
-  // Register Global Shortcut
-  registerOverlayShortcut();
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
-      createOverlayWindow();
-    }
-  });
-});
-
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
-});
-
-app.on('will-quit', () => {
+async function closeOverlay() {
+  overlay.enabled = false;
+  overlay.visible = false;
   globalShortcut.unregisterAll();
+  clearTimeout(hideTimer);
+  sendOverlay();
+  const closing = overlayWindow;
+  if (!closing) return;
+  closing.hide();
+  closing.webContents.send('overlay-flush');
+  await new Promise((resolve) => setTimeout(resolve, FLUSH_MS));
+  if (!closing.isDestroyed()) closing.destroy();
+}
+
+function setOverlayVisible(visible) {
+  if (!overlayWindow || !overlay.enabled) return;
+  overlay.visible = visible;
+  clearTimeout(hideTimer);
+  overlayWindow.setIgnoreMouseEvents(!visible);
+  if (visible) overlayWindow.showInactive();
+  // Gizliyken pencere tamamen kapanır; oyunun üstünde boş bir katman çizilmez.
+  if (!visible) hideTimer = setTimeout(() => overlayWindow?.hide(), FADE_MS);
+  sendOverlay();
+}
+
+const sendOverlay = () => send('overlay-state', { ...overlay });
+
+// — Kısayollar —
+
+const ACTIONS = {
+  overlay: () => setOverlayVisible(!overlay.visible),
+  death: () => runAction('death'),
+  slay: () => runAction('slay'),
+};
+
+/** Arayüz gizliyse bildirim görünsün diye pencere kısa süreliğine açılır; bildirim bitince `overlay-idle` gelir. */
+function runAction(action) {
+  if (!overlayWindow) return;
+  clearTimeout(hideTimer);
+  if (!overlay.visible) {
+    overlayWindow.setIgnoreMouseEvents(true);
+    overlayWindow.showInactive();
+  }
+  overlayWindow.webContents.send('overlay-action', action);
+}
+
+function register(accelerator, action) {
+  try {
+    return globalShortcut.register(accelerator, action);
+  } catch {
+    return false;
+  }
+}
+
+/** Kısayollar yalnız oyun üstü arayüz açıkken alınır. Alınamayanların adını döndürür. */
+function registerShortcuts() {
+  globalShortcut.unregisterAll();
+  if (!overlay.enabled) return [];
+  return Object.keys(ACTIONS).filter((name) => !register(shortcuts[name], ACTIONS[name])).map((name) => shortcuts[name]);
+}
+
+function setShortcut(name, value) {
+  if (!(name in DEFAULTS)) return { ok: false, message: 'Bilinmeyen kısayol.' };
+  const accelerator = parseShortcut(value);
+  if (!accelerator) return { ok: false, message: 'Geçersiz kısayol. F1–F24 ya da Ctrl/Alt/Shift ile bir tuş kullan (örn. Alt+A).' };
+  if (Object.entries(shortcuts).some(([other, used]) => other !== name && used === accelerator)) {
+    return { ok: false, message: `${accelerator} başka bir işlemde kullanılıyor.` };
+  }
+  globalShortcut.unregisterAll();
+  const free = register(accelerator, () => {});
+  if (free) {
+    shortcuts = { ...shortcuts, [name]: accelerator };
+    saveConfig();
+  }
+  registerShortcuts();
+  return free ? { ok: true, value: accelerator } : { ok: false, message: `${accelerator} başka bir program tarafından kullanılıyor.` };
+}
+
+// — Pencerelerden gelen istekler —
+
+const trusted = (event) => event.senderFrame?.url.startsWith(`${ORIGIN}/`);
+const on = (channel, handler) => ipcMain.on(channel, (event, data) => { if (trusted(event)) handler(data, event); });
+const handle = (channel, handler) => ipcMain.handle(channel, (event, data) => (trusted(event) ? handler(data) : null));
+
+on('window-minimize', () => mainWindow?.minimize());
+on('window-close', () => mainWindow?.close());
+on('overlay-toggle', () => setOverlayVisible(!overlay.visible));
+on('overlay-idle', () => { if (!overlay.visible) overlayWindow?.hide(); });
+handle('get-state', () => ({ overlay: { ...overlay }, shortcuts: { ...shortcuts }, version: app.getVersion() }));
+handle('set-overlay', async (enabled) => {
+  if (!enabled) await closeOverlay();
+  return { failed: enabled ? openOverlay() ?? [] : [] };
 });
+handle('set-shortcut', (data) => setShortcut(data?.name, data?.value));
+
+// — Başlangıç —
+
+/** Paketteki sayfaları sunar; `out` klasörünün dışına çıkan istekleri reddeder. */
+async function serveFile(request) {
+  const wanted = path.normalize(decodeURIComponent(new URL(request.url).pathname)).replace(/^[\\/]+/, '') || 'index.html';
+  const file = path.join(OUT, wanted);
+  if (!file.startsWith(OUT + path.sep) || !fs.existsSync(file)) return new Response('Bulunamadı', { status: 404 });
+  const response = await net.fetch(pathToFileURL(file).toString());
+  const headers = new Headers(response.headers);
+  headers.set('Content-Security-Policy', CSP);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  return new Response(response.body, { status: response.status, headers });
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  });
+  app.whenReady().then(() => {
+    if (!DEV) protocol.handle('app', serveFile);
+    const allowed = new Set(['clipboard-sanitized-write']);
+    session.defaultSession.setPermissionRequestHandler((_contents, permission, done) => done(allowed.has(permission)));
+    session.defaultSession.setPermissionCheckHandler((_contents, permission) => allowed.has(permission));
+    loadConfig();
+    createMainWindow();
+  });
+  app.on('window-all-closed', () => app.quit());
+  app.on('will-quit', () => globalShortcut.unregisterAll());
+}

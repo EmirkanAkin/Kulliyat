@@ -1,106 +1,74 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
-import { Play, Zap, Flame } from "lucide-react"
-import type { Game } from "@/lib/games"
-import { getIpcRenderer } from "@/lib/electron"
-import { useFirebase } from "./firebase-provider"
+import { useState } from "react"
+import { Eye, Flame, Play, Square } from "lucide-react"
+import type { LibraryGame } from "@kulliyat/core"
+import { heroOf } from "@/lib/artwork"
+import { bridge, type useDesktop } from "@/lib/electron"
+import type { ShowToast, useTracker } from "@/lib/hooks"
+import { tracker } from "@/lib/tracker"
 
-export function ActionPanel({ game, isTrackingRunning, toggleTracking }: { game: Game, isTrackingRunning?: boolean, toggleTracking?: () => void }) {
-  const { activeRole } = useFirebase()
-  const [launching, setLaunching] = useState(false)
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null)
+type Props = { game: LibraryGame; state: ReturnType<typeof useTracker>; desktop: ReturnType<typeof useDesktop>; showToast: ShowToast }
 
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current)
-    }
-  }, [])
+export function ActionPanel({ game, state, desktop, showToast }: Props) {
+  const [busy, setBusy] = useState(false)
+  const { overlay, shortcuts } = desktop
+  const observer = state.role === "observer"
+  // Gözlemci oyunu seçemez; dünyanın sahibi hangi oyundaysa onu izler.
+  const open = overlay.enabled && (observer || state.activeGame === game.id)
+  const next = game.bosses.find((boss) => !boss.slain)
 
-  function handleLaunch() {
-    setLaunching(true)
-    const ipcRenderer = getIpcRenderer()
-    if (ipcRenderer) {
-      if (isTrackingRunning) {
-        // Durduruluyor
-        ipcRenderer.send("disable-overlay")
-      } else {
-        // Başlatılıyor
-        ipcRenderer.send("enable-overlay")
-      }
-    }
-    if (toggleTracking) {
-      toggleTracking()
-    }
-    timeoutRef.current = setTimeout(() => setLaunching(false), 800)
+  const toggle = async () => {
+    const desktopBridge = bridge()
+    if (!desktopBridge) return showToast({ type: "error", message: "Oyun üstü arayüz yalnız masaüstü uygulamasında açılır." })
+    setBusy(true)
+    if (state.canEdit) tracker.setActiveGame(open ? null : game.id)
+    const { failed } = await desktopBridge.setOverlay(!open)
+    setBusy(false)
+    if (failed.length) showToast({ type: "error", message: `${failed.join(", ")} başka bir programda kullanılıyor. Yönetim bölümünden değiştir.` })
   }
 
-  const active = game.bosses.find((b) => b.status === "active")
-
   return (
-    <aside className="flex w-80 shrink-0 flex-col gap-4 border-l border-border bg-sidebar/70 p-5 backdrop-blur-xl">
-      {/* Selected game card */}
-      <div className="overflow-hidden rounded-2xl border border-border bg-card/60">
+    <aside className="flex w-72 shrink-0 flex-col gap-4 border-l bg-sidebar p-5">
+      <div className="overflow-hidden rounded-2xl border bg-card/60">
         <div className="relative h-28">
-          <img
-            src={game.hero || game.cover || "/placeholder.svg"}
-            alt=""
-            className="h-full w-full object-cover"
-            aria-hidden
-          />
+          <img src={heroOf(game.id)} alt="" className="h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
         </div>
         <div className="p-4">
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-gold">Seçili Oyun</p>
-          <h2 className="mt-1 text-lg font-bold leading-tight text-foreground text-balance">
-            {game.title} Seçildi
-          </h2>
-          {active && (
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Flame className="h-3.5 w-3.5 text-gold" />
-              Sıradaki: <span className="font-medium text-foreground">{active.name}</span>
+          <p className="eyebrow text-gold">Seçili oyun</p>
+          <h2 lang="en" className="mt-1 text-lg leading-tight font-bold text-balance">{game.title}</h2>
+          {next && (
+            <p className="mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
+              <Flame className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden />
+              <span>Sıradaki: <span className="font-medium text-foreground">{next.name}</span></span>
             </p>
           )}
         </div>
       </div>
 
-      {/* Launch button */}
       <button
         type="button"
-        onClick={handleLaunch}
-        disabled={launching || activeRole === "observer"}
-        className="group relative flex w-full items-center justify-center gap-2.5 overflow-hidden rounded-xl bg-gold px-4 py-4 font-semibold tracking-wide text-primary-foreground shadow-lg shadow-gold/20 transition-all hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:brightness-100"
+        onClick={toggle}
+        disabled={busy || state.status !== "ready"}
+        className={`flex items-center justify-center gap-2.5 rounded-xl px-4 py-4 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+          open ? "border border-danger/40 bg-danger/10 text-danger hover:bg-danger/20" : "bg-gold text-neutral-950 hover:brightness-110"
+        }`}
       >
-        {activeRole === "observer" ? (
-          <>
-            <Zap className="h-5 w-5 text-muted-foreground" />
-            <span className="text-muted-foreground">İZLEYİCİ MODU (ARAYÜZ AÇILAMAZ)</span>
-          </>
-        ) : isTrackingRunning ? (
-          <>
-            <Zap className="h-5 w-5 animate-pulse text-red-500" />
-            ARAYÜZÜ KAPAT
-          </>
-        ) : launching ? (
-          <>
-            <Zap className="h-5 w-5 animate-pulse" />
-            BAŞLATILIYOR...
-          </>
-        ) : (
-          <>
-            <Play className="h-5 w-5 fill-current" />
-            TAKİP ARAYÜZÜNÜ AÇ
-          </>
-        )}
+        {open ? <Square className="h-4 w-4 fill-current" aria-hidden /> : observer ? <Eye className="h-5 w-5" aria-hidden /> : <Play className="h-5 w-5 fill-current" aria-hidden />}
+        {open ? "Arayüzü kapat" : observer ? "Yoldaşını izle" : "Takip arayüzünü aç"}
       </button>
-      <p className="-mt-1 px-1 text-center text-xs leading-relaxed text-muted-foreground text-pretty">
-        (Oyuna girdikten sonra <kbd className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-foreground">Shift</kbd>
-        {" + "}
-        <kbd className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-foreground">Tab</kbd> ile arayüzü
-        açabilirsiniz)
+      <dl className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 px-1 text-xs text-muted-foreground">
+        {([["Arayüzü göster / gizle", shortcuts.overlay], ["+1 ölüm", shortcuts.death], ["Boss kesildi", shortcuts.slay]] as const).map(([label, keys]) => (
+          <div key={label} className="contents">
+            <dt>{label}</dt>
+            <dd><kbd className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground">{keys}</kbd></dd>
+          </div>
+        ))}
+      </dl>
+      <p className="px-1 text-xs leading-relaxed text-muted-foreground">
+        Kısayollar yalnız arayüz açıkken çalışır. Oyun tam ekranda arayüzü göstermiyorsa oyunu kenarlıksız pencereye al.
       </p>
-
-
     </aside>
   )
 }

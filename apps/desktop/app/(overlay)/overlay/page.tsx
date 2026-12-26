@@ -1,12 +1,5 @@
-import { BossOverlay } from "@/components/boss-overlay"
-import { FirebaseProvider } from "@/components/firebase-provider"
+import { BossOverlay } from "@/components/overlay/boss-overlay"
 
 export default function OverlayPage() {
-  return (
-    <FirebaseProvider>
-      <main className="relative h-screen w-screen pointer-events-none">
-        <BossOverlay />
-      </main>
-    </FirebaseProvider>
-  )
+  return <BossOverlay />
 }

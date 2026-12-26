@@ -1,0 +1,81 @@
+"use client"
+
+import { useState } from "react"
+import { Check } from "lucide-react"
+import { bridge, type ShortcutName, type useDesktop } from "@/lib/electron"
+
+const ROWS: [ShortcutName, string][] = [
+  ["overlay", "Arayüzü göster / gizle"],
+  ["death", "+1 ölüm"],
+  ["slay", "Boss kesildi"],
+]
+
+export function ShortcutSettings({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
+  const { shortcuts, setShortcuts } = desktop
+  return (
+    <section className="panel space-y-4">
+      <div>
+        <h2 className="font-semibold">Oyun içi kısayollar</h2>
+        <p className="text-sm text-muted-foreground">Kutuya tıkla ve kullanacağın tuşlara bas. Yalnız oyun üstü arayüz açıkken çalışırlar.</p>
+      </div>
+      {ROWS.map(([name, label]) => (
+        <ShortcutField key={`${name}-${shortcuts[name]}`} name={name} label={label} current={shortcuts[name]} onSaved={(value) => setShortcuts({ ...shortcuts, [name]: value })} />
+      ))}
+    </section>
+  )
+}
+
+const MODIFIER_KEYS = ["Control", "Shift", "Alt", "Meta", "AltGraph"]
+const ARROWS: Record<string, string> = { ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right" }
+
+/** Basılan tuşları "Ctrl+Shift+A" biçiminde yazar; yalnız Ctrl/Shift/Alt basılıysa bekler. */
+function readKeys(event: React.KeyboardEvent) {
+  if (MODIFIER_KEYS.includes(event.key)) return null
+  const letter = /^(?:Key|Digit)(\w)$/.exec(event.code)?.[1]
+  const key = letter ?? ARROWS[event.key] ?? (event.code === "Space" ? "Space" : event.key)
+  return [event.ctrlKey && "Ctrl", event.altKey && "Alt", event.shiftKey && "Shift", key].filter(Boolean).join("+")
+}
+
+type FieldProps = { name: ShortcutName; label: string; current: string; onSaved: (value: string) => void }
+
+function ShortcutField({ name, label, current, onSaved }: FieldProps) {
+  const [value, setValue] = useState(current)
+  const [error, setError] = useState("")
+  const changed = value !== current
+
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault()
+    const result = await bridge()?.setShortcut(name, value)
+    if (!result) setError("Kısayollar yalnız masaüstü uygulamasında çalışır.")
+    else if (result.ok) onSaved(result.value)
+    else setError(result.message)
+  }
+
+  return (
+    <form onSubmit={save}>
+      <label htmlFor={`shortcut-${name}`} className="mb-1.5 block text-sm">{label}</label>
+      <div className="flex gap-2">
+        <input
+          id={`shortcut-${name}`}
+          readOnly
+          value={value}
+          aria-invalid={Boolean(error)}
+          aria-describedby={`shortcut-error-${name}`}
+          onKeyDown={(event) => {
+            // Düz Tab ve Enter klavyeyle gezinmek içindir; kısayol olarak alınmaz.
+            if (event.key === "Enter" || (event.key === "Tab" && !event.ctrlKey && !event.altKey && !event.shiftKey)) return
+            event.preventDefault()
+            const keys = readKeys(event)
+            if (keys) {
+              setValue(keys)
+              setError("")
+            }
+          }}
+          className="field font-mono"
+        />
+        <button type="submit" disabled={!changed} className="button-gold w-24">{changed ? "Kaydet" : <Check className="h-4 w-4" aria-label="Kayıtlı" />}</button>
+      </div>
+      <p id={`shortcut-error-${name}`} role="alert" className="mt-1.5 text-xs text-danger empty:hidden">{error}</p>
+    </form>
+  )
+}
