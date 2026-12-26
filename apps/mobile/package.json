@@ -6,8 +6,8 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "tsc --noEmit",
     "build:apk": "eas build --platform android --profile preview"
@@ -45,7 +45,6 @@
     "minimatch@9": "^11.0.27",
     "minimatch@10": "^11.0.27",
     "glob@13": "^15.0.14",
-    "tar@7": "^8.2.1",
     "css-select": "^7.0.0"
   }
 }
