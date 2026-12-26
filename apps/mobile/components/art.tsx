@@ -1,0 +1,77 @@
+import { useId, useState } from 'react';
+import { Image, StyleSheet, View, useWindowDimensions, type ImageStyle, type StyleProp } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { heroPosition, initials } from '@kulliyat/core';
+import { useTheme } from '@/lib/hooks';
+import { artOf, type Look } from '@/lib/look';
+import { Title } from './ui';
+
+/** Açılamayan görselin (bağlantı yokken) yerine baş harfler geçer. */
+function useFailed(key: string | null): [boolean, () => void] {
+  const [failed, setFailed] = useState<string | null>(null);
+  return [key !== null && failed === key, () => setFailed(key)];
+}
+
+export function Cover({ game, width, height, radius = 9 }: { game: Look; width: number; height: number; radius?: number }) {
+  const colors = useTheme();
+  const { cover } = artOf(game);
+  const [failed, onError] = useFailed(typeof cover === 'object' && cover && 'uri' in cover ? (cover.uri ?? null) : null);
+  const box = { width, height, borderRadius: radius };
+  if (cover && !failed) return <Image source={cover} onError={onError} resizeMode="cover" style={box} />;
+  return (
+    <View style={[box, styles.letters, { backgroundColor: colors.panel }]}>
+      <Title size={width * 0.46} style={{ color: colors.accent }}>{initials(game.title)}</Title>
+    </View>
+  );
+}
+
+// Steam'in geniş görselleri hep bu orandadır; oyuncunun kendi görseli ortadan kırpılır.
+const STEAM_HERO = /\/library_hero[^/]*$/;
+const STEAM_RATIO = 1920 / 620;
+
+/** `now`: ekranı dolduran görsel, `list`: başlığın arkasındaki şerit. Her durak: yer, zeminin yoğunluğu. */
+const FADES = {
+  now: [[0, 0.84], [0.24, 0], [0.36, 0], [0.66, 0.84], [0.92, 1], [1, 1]],
+  list: [[0, 0.84], [0.4, 0.1], [0.7, 0.62], [0.98, 1], [1, 1]],
+};
+
+/** Ekranın üstündeki oyun görseli: yoksa kapağın bulanık hâli, o da yoksa büyük baş harfler. */
+export function Backdrop({ game, height, fade }: { game: Look; height: number; fade: keyof typeof FADES }) {
+  const colors = useTheme();
+  const { width } = useWindowDimensions();
+  const { hero, cover, focus } = artOf(game);
+  const [failed, onError] = useFailed(hero);
+  const id = useId().replace(/\W/g, '');
+
+  let place: StyleProp<ImageStyle> = { width, height };
+  if (hero && STEAM_HERO.test(hero)) {
+    const wide = Math.max(width, height * STEAM_RATIO);
+    place = { width: wide, height, left: ((width - wide) * heroPosition(focus, 'tall')) / 100 };
+  }
+  return (
+    <View pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants" style={[styles.backdrop, { height }]}>
+      {hero && !failed ? (
+        <Image key={hero} source={{ uri: hero }} onError={onError} resizeMode="cover" style={place} />
+      ) : cover ? (
+        <Image source={cover} resizeMode="cover" blurRadius={18} style={[{ width, height }, styles.blurred]} />
+      ) : (
+        <Title size={250} style={[styles.big, { color: colors.line }]}>{initials(game.title)}</Title>
+      )}
+      <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+            {FADES[fade].map(([offset, opacity]) => <Stop key={offset} offset={offset} stopColor={colors.ground} stopOpacity={opacity} />)}
+          </LinearGradient>
+        </Defs>
+        <Rect width={width} height={height} fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  letters: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
+  blurred: { opacity: 0.6 },
+  big: { position: 'absolute', top: 120, right: 6, opacity: 0.8 },
+});

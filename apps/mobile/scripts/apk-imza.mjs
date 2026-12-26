@@ -14,7 +14,8 @@ const { versionCode: _c, ...android } = yapi.android;
 const parcalar = Object.entries(oku("package-lock.json").packages)
   .filter(([yol]) => yol.startsWith("node_modules/") && (yol === "node_modules/react-native"
     || ["android/build.gradle", "android/build.gradle.kts", "expo-module.config.json"].some((ad) => existsSync(`${yol}/${ad}`))))
-  .map(([yol, { version }]) => `${yol.slice(13)}@${version}`)
+  // Parçanın hangi klasörde durduğu önemli değil, sürümü önemli.
+  .map(([yol, { version }]) => `${yol.split("node_modules/").at(-1)}@${version}`)
   .sort();
 const imza = { runtime: runtimeVersion, ayar: createHash("sha256").update(JSON.stringify({ ...yapi, android })).digest("hex").slice(0, 16), parcalar };
 

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Külliyat",
     "slug": "kulliyat",
-    "version": "2.2.0",
+    "version": "2.3.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,

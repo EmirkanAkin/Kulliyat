@@ -1,89 +1,113 @@
-import { Pressable, StyleSheet, Text, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/lib/hooks';
-import { SERIF, TOUCH } from '@/lib/theme';
+import { FONTS, GUTTER, TOUCH } from '@/lib/theme';
 import { Icon, type IconName } from './icon';
 
-type Tone = 'text' | 'muted' | 'gold' | 'slain' | 'death';
+type Tone = 'text' | 'muted' | 'accent';
+type BodyProps = TextProps & { tone?: Tone; size?: number; weight?: 'text' | 'medium' | 'bold' };
 
-export function Body({ tone = 'text', size = 14, bold, style, ...props }: TextProps & { tone?: Tone; size?: number; bold?: boolean }) {
-  const { colors } = useTheme();
-  return <Text {...props} style={[{ color: colors[tone], fontSize: size, lineHeight: size * 1.45, fontWeight: bold ? '700' : '400' }, style]} />;
+export function Body({ tone = 'text', size = 15, weight = 'text', style, ...props }: BodyProps) {
+  const colors = useTheme();
+  return <Text maxFontSizeMultiplier={1.4} {...props} style={[{ color: colors[tone], fontFamily: FONTS[weight], fontSize: size, lineHeight: size * 1.45 }, style]} />;
 }
 
-export function Title({ size = 20, style, ...props }: TextProps & { size?: number }) {
-  const { colors } = useTheme();
-  return <Text accessibilityRole="header" {...props} style={[{ color: colors.text, fontFamily: SERIF, fontSize: size, lineHeight: size * 1.25, fontWeight: '700' }, style]} />;
+/** Dar ve kalın başlık yazısı; ölüm sayıları da bununla yazılır. */
+export function Title({ size = 28, style, ...props }: TextProps & { size?: number }) {
+  const colors = useTheme();
+  return <Text maxFontSizeMultiplier={1.15} {...props} style={[styles.title, { color: colors.text, fontSize: size, lineHeight: size * 1.2 }, style]} />;
 }
 
 type ButtonProps = {
-  label: string; icon?: IconName; detail?: string; variant?: 'primary' | 'plain' | 'danger';
+  label: string; icon?: IconName; variant?: 'accent' | 'light' | 'line'; size?: 'normal' | 'large' | 'huge';
   disabled?: boolean; onPress: () => void; style?: StyleProp<ViewStyle>;
 };
+const SIZES = {
+  normal: { box: { minHeight: TOUCH, borderRadius: 14, paddingHorizontal: 18 }, text: 15 },
+  large: { box: { minHeight: 56, borderRadius: 16, paddingHorizontal: 18 }, text: 17 },
+  huge: { box: { minHeight: 84, borderRadius: 20, paddingHorizontal: 20 }, text: 24 },
+};
 
-export function Button({ label, icon, detail, variant = 'plain', disabled = false, onPress, style }: ButtonProps) {
-  const { colors } = useTheme();
+export function Button({ label, icon, variant = 'line', size = 'normal', disabled = false, onPress, style }: ButtonProps) {
+  const colors = useTheme();
   const look = {
-    primary: { background: colors.gold, border: colors.gold, text: colors.onGold },
-    plain: { background: colors.raised, border: colors.border, text: colors.text },
-    danger: { background: colors.deathPanel, border: colors.death, text: colors.death },
+    accent: { fill: colors.accent, border: colors.accent, text: colors.onAccent },
+    light: { fill: colors.text, border: colors.text, text: colors.ground },
+    line: { fill: 'transparent', border: colors.muted, text: colors.text },
   }[variant];
+  const { box, text } = SIZES[size];
   return (
     <Pressable
       accessibilityRole="button"
       aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: look.background, borderColor: look.border, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 }, style]}
+      style={({ pressed }) => [styles.button, box, { backgroundColor: look.fill, borderColor: look.border, opacity: disabled ? 0.4 : pressed ? 0.75 : 1 }, style]}
     >
-      {icon && <Icon name={icon} color={look.text} />}
-      <View style={styles.shrink}>
-        <Text style={[styles.buttonText, { color: look.text }]}>{label}</Text>
-        {detail && <Body size={12} tone="muted">{detail}</Body>}
-      </View>
+      {icon && <Icon name={icon} size={20} color={look.text} />}
+      <Text maxFontSizeMultiplier={1.2} numberOfLines={2} style={[styles.buttonText, { color: look.text, fontSize: text }]}>{label}</Text>
     </Pressable>
   );
 }
 
-export function IconButton({ icon, label, active, disabled = false, onPress }: { icon: IconName; label: string; active?: boolean; disabled?: boolean; onPress: () => void }) {
-  const { colors } = useTheme();
+export function IconButton({ icon, label, accent, disabled = false, onPress }: { icon: IconName; label: string; accent?: boolean; disabled?: boolean; onPress: () => void }) {
+  const colors = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       aria-disabled={disabled}
-      aria-selected={active}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.iconButton, { backgroundColor: colors.raised, borderColor: active ? colors.gold : colors.border, opacity: disabled ? 0.35 : pressed ? 0.7 : 1 }]}
+      style={({ pressed }) => [styles.iconButton, { backgroundColor: accent ? colors.accent : colors.panel, opacity: disabled ? 0.35 : pressed ? 0.7 : 1 }]}
     >
-      <Icon name={icon} color={active ? colors.gold : colors.text} />
+      <Icon name={icon} size={22} color={accent ? colors.onAccent : colors.text} />
     </Pressable>
   );
 }
 
 export function Panel({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  const { colors } = useTheme();
-  return <View style={[styles.panel, { backgroundColor: colors.panel, borderColor: colors.border }, style]}>{children}</View>;
+  const colors = useTheme();
+  return <View style={[styles.panel, { backgroundColor: colors.panel }, style]}>{children}</View>;
+}
+
+export function Field({ style, ...props }: TextInputProps) {
+  const colors = useTheme();
+  return (
+    <TextInput
+      autoCorrect={false}
+      placeholderTextColor={colors.muted}
+      selectionColor={colors.accent}
+      {...props}
+      style={[styles.field, { color: colors.text, backgroundColor: colors.ground, borderColor: colors.muted }, style]}
+    />
+  );
+}
+
+export function useGoBack() {
+  const router = useRouter();
+  return () => (router.canGoBack() ? router.back() : router.replace('/'));
 }
 
 export function ScreenHeader({ title }: { title: string }) {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
+  const back = useGoBack();
   return (
-    <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-      <IconButton icon="chevron-left" label="Geri" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-      <Title style={styles.shrink}>{title}</Title>
+    <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+      <Title accessibilityRole="header" size={36} style={styles.shrink}>{title}</Title>
+      <IconButton icon="x" label="Kapat" onPress={back} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
-  button: { minHeight: TOUCH, borderWidth: 1, borderRadius: 6, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  buttonText: { fontSize: 14, fontWeight: '700', letterSpacing: 0.4 },
-  iconButton: { width: TOUCH, height: TOUCH, borderWidth: 1, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
-  panel: { borderWidth: 1, borderRadius: 6, padding: 16, gap: 12 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingBottom: 12 },
+  title: { fontFamily: FONTS.title, includeFontPadding: false },
+  button: { borderWidth: 1, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  buttonText: { fontFamily: FONTS.bold, flexShrink: 1, textAlign: 'center' },
+  iconButton: { width: TOUCH, height: TOUCH, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  panel: { borderRadius: 20, padding: 18, gap: 14 },
+  field: { minHeight: 54, borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, fontFamily: FONTS.text, fontSize: 17 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14, paddingHorizontal: GUTTER, paddingBottom: 16 },
 });

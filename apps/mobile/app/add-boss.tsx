@@ -1,119 +1,91 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GAMES, gameInfo, searchBosses, suggestGame } from '@kulliyat/core';
-import { Body, Button, ScreenHeader } from '@/components/ui';
-import { useTheme } from '@/lib/hooks';
-import { TOUCH } from '@/lib/theme';
+import { bossId, fold, gameInfo, isKnownGame, searchBosses, splitName } from '@kulliyat/core';
+import { Icon } from '@/components/icon';
+import { Body, Field, ScreenHeader } from '@/components/ui';
+import { messageOf } from '@/lib/actions';
+import { useList, useTheme } from '@/lib/hooks';
+import { GUTTER } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
 
-const CUSTOM = 'baska';
+const SHOWN = 20;
+type Row = { name: string; game: string };
 
+/** Boss arar; başka oyunun bossu seçilirse o oyuna geçer, bulunmayan ad seçili oyuna eklenir. */
 export default function AddBossScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
-  const [name, setName] = useState('');
-  const [picked, setPicked] = useState<string | null>(null);
-  const [customGame, setCustomGame] = useState('');
+  const { library, game, select } = useList();
+  const [query, setQuery] = useState('');
   const [error, setError] = useState('');
+  const typed = query.trim();
 
-  // Oyun elle seçilmediyse yazılan addan bulunur.
-  const game = picked ?? suggestGame(name);
-  const suggestions = name.trim().length < 2 ? [] : searchBosses(name, { game: picked && picked !== CUSTOM ? picked : undefined, limit: 5 })
-    .filter((boss) => boss.name !== name.trim());
-  const ready = name.trim() !== '' && game !== null && (game !== CUSTOM || customGame.trim() !== '');
+  const own = !game || typed.length < 2 ? [] : game.bosses.filter((boss) => fold(boss.name).includes(fold(typed)));
+  const known = typed.length < 2 ? [] : searchBosses(typed, { prefer: game ? [game.id] : [], limit: SHOWN });
+  const rows: Row[] = [...new Map([...known, ...own].map(({ name, game: id }) => [bossId(id, name), { name, game: id }])).values()];
+  const canCreate = game && typed.length >= 2 && !rows.some((row) => row.game === game.id && fold(row.name) === fold(typed));
 
-  const submit = (bossName = name, bossGame = game) => {
+  const choose = ({ name, game: id }: Row) => {
     try {
-      tracker.addBoss(bossName, bossGame === CUSTOM ? customGame : bossGame);
-      router.back();
+      const have = library.find((item) => item.id === id)?.bosses.find((boss) => boss.id === bossId(id, name));
+      const boss = have ?? tracker.addBoss(name, isKnownGame(id) ? id : game?.title, { exact: true });
+      select(boss.game, boss.id);
+      router.dismissTo('/');
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : 'Boss eklenemedi.');
+      setError(messageOf(problem));
     }
   };
 
-  const input = [styles.input, { color: colors.text, backgroundColor: colors.panel, borderColor: colors.border }];
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.fill}>
-      <ScreenHeader title="Yeni düşman" />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
-        <View style={styles.group}>
-          <Body tone="muted" nativeID="boss-name">Boss adı</Body>
-          <TextInput
-            autoFocus
-            accessibilityLabelledBy="boss-name"
-            accessibilityLabel="Boss adı"
-            autoCorrect={false}
-            maxLength={120}
-            value={name}
-            onChangeText={(value) => {
-              setName(value);
-              setError('');
-            }}
-            onSubmitEditing={() => ready && submit()}
-            placeholder="örn. Malenia"
-            placeholderTextColor={colors.muted}
-            style={input}
-          />
-          {suggestions.map((boss) => (
-            <Pressable
-              key={`${boss.game}-${boss.name}`}
-              accessibilityRole="button"
-              onPress={() => submit(boss.name, boss.game)}
-              style={({ pressed }) => [styles.suggestion, { borderColor: colors.border, backgroundColor: pressed ? colors.raised : 'transparent' }]}
-            >
-              <Body bold style={styles.fill}>{boss.name}</Body>
-              <Body size={12} tone="muted">{gameInfo(boss.game).title}</Body>
-            </Pressable>
-          ))}
-        </View>
-
-        <View style={styles.group}>
-          <Body tone="muted">Oyun</Body>
-          <View style={styles.games} accessibilityRole="radiogroup">
-            {[...GAMES, { id: CUSTOM, title: 'Başka oyun', color: colors.muted }].map((item) => {
-              const active = item.id === game;
-              return (
-                <Pressable
-                  key={item.id}
-                  accessibilityRole="radio"
-                  aria-checked={active}
-                  onPress={() => setPicked(item.id)}
-                  style={[styles.game, { borderColor: active ? colors.gold : colors.border, borderLeftColor: item.color, backgroundColor: active ? colors.raised : 'transparent' }]}
-                >
-                  <Body size={13} tone={active ? 'text' : 'muted'} bold={active}>{item.title}</Body>
-                </Pressable>
-              );
-            })}
-          </View>
-          {game === CUSTOM && (
-            <TextInput
-              accessibilityLabel="Oyun adı"
-              maxLength={80}
-              value={customGame}
-              onChangeText={setCustomGame}
-              placeholder="Oyun adı"
-              placeholderTextColor={colors.muted}
-              style={input}
-            />
-          )}
-        </View>
-
-        {error !== '' && <Body accessibilityRole="alert" tone="death">{error}</Body>}
-        <Button label="Mühürle" variant="primary" disabled={!ready} onPress={() => submit()} />
+      <ScreenHeader title="Boss ekle" />
+      <View style={styles.search}>
+        <Field
+          autoFocus
+          accessibilityLabel="Boss adı"
+          maxLength={120}
+          value={query}
+          onChangeText={(value) => {
+            setQuery(value);
+            setError('');
+          }}
+          onSubmitEditing={() => (rows.length ? choose(rows[0]) : canCreate && choose({ name: typed, game: game.id }))}
+          returnKeyType="done"
+          placeholder="Bossun adını yaz"
+        />
+        {error !== '' && <Body accessibilityRole="alert" tone="accent">{error}</Body>}
+      </View>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 32 }]}>
+        {typed.length < 2 && <Body tone="muted">Adın birkaç harfi yeter, yanlış yazsan da bulunur.</Body>}
+        {rows.map((row) => {
+          const { title, epithet } = splitName(row.name);
+          const place = row.game === game?.id ? epithet : gameInfo(row.game).title;
+          return <Choice key={bossId(row.game, row.name)} title={title} note={place} onPress={() => choose(row)} />;
+        })}
+        {canCreate && <Choice title={`“${typed}” adıyla ekle`} note={game.title} plus onPress={() => choose({ name: typed, game: game.id })} />}
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
+function Choice({ title, note, plus, onPress }: { title: string; note: string; plus?: boolean; onPress: () => void }) {
+  const colors = useTheme();
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, { borderColor: colors.line, backgroundColor: pressed ? colors.panel : 'transparent' }]}>
+      <View style={styles.fill}>
+        <Body size={17} weight="bold">{title}</Body>
+        {!!note && <Body size={14} tone="muted">{note}</Body>}
+      </View>
+      <Icon name={plus ? 'plus' : 'chevron-right'} size={20} color={plus ? colors.accent : colors.muted} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { padding: 16, gap: 24 },
-  group: { gap: 8 },
-  input: { minHeight: TOUCH, borderWidth: 1, borderRadius: 6, paddingHorizontal: 14, fontSize: 16 },
-  suggestion: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, paddingHorizontal: 14 },
-  games: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  game: { minHeight: TOUCH, justifyContent: 'center', borderWidth: 1, borderLeftWidth: 4, borderRadius: 6, paddingHorizontal: 12 },
+  search: { paddingHorizontal: GUTTER, gap: 8 },
+  list: { paddingHorizontal: GUTTER, paddingTop: 14 },
+  row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, paddingVertical: 8 },
 });

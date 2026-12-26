@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AppState, Linking } from 'react-native';
+import { AppState, Linking, StyleSheet } from 'react-native';
 import * as Updates from 'expo-updates';
 import { Body, Button, Panel } from './ui';
 
@@ -38,16 +38,18 @@ export function UpdateCard() {
 
   if (!isUpdatePending && !apk) return null;
   return (
-    <Panel style={{ marginHorizontal: 16, marginBottom: 12 }}>
-      <Body tone="gold" bold>{apk ? 'Yeni sürüm çıktı' : 'Güncelleme hazır'}</Body>
-      <Body size={13} tone="muted">
-        {apk ? 'Bir kereliğine yeniden kurulum istiyor. Üstüne kur, kayıtların durur.' : 'Yenilikler indirildi, uygulama yeniden açılınca geçerli olur.'}
-      </Body>
+    <Panel style={styles.card}>
+      <Body size={14} style={styles.text}>{apk ? 'Yeni sürüm çıktı. Üstüne kur, kayıtların durur.' : 'Yenilikler indi.'}</Body>
       <Button
         label={apk ? 'İndir' : 'Güncelle'}
-        variant="primary"
+        variant="accent"
         onPress={() => (apk ? Linking.openURL(`${RELEASE}/Kulliyat.apk`) : Updates.reloadAsync()).catch(() => {})}
       />
     </Panel>
   );
 }
+
+const styles = StyleSheet.create({
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, paddingLeft: 18 },
+  text: { flex: 1 },
+});

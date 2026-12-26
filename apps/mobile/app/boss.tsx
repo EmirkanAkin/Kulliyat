@@ -1,88 +1,70 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { formatDuration, gameInfo, type HistoryEvent } from '@kulliyat/core';
+import { formatDuration, splitName, type HistoryEvent } from '@kulliyat/core';
 import { confirmRemove } from '@/components/confirm';
 import { Icon, type IconName } from '@/components/icon';
-import { Body, Button, IconButton, Panel, ScreenHeader, Title } from '@/components/ui';
-import { useTheme, useTracker } from '@/lib/hooks';
-import { tracker } from '@/lib/tracker';
+import { Body, Button, ScreenHeader, Title, useGoBack } from '@/components/ui';
+import { useList, useTheme } from '@/lib/hooks';
+import { GUTTER } from '@/lib/theme';
 
 const SHOWN_EVENTS = 100;
-const EVENTS: Record<HistoryEvent['kind'], { text: string; icon: IconName; tone: 'death' | 'slain' | 'gold' }> = {
-  died: { text: 'Öldün', icon: 'skull', tone: 'death' },
-  slain: { text: 'Kesildi', icon: 'swords', tone: 'slain' },
-  restored: { text: 'Geri alındı', icon: 'rotate-ccw', tone: 'gold' },
+const EVENTS: Record<HistoryEvent['kind'], { text: string; icon: IconName }> = {
+  died: { text: 'Öldün', icon: 'skull' },
+  slain: { text: 'Kestin', icon: 'sword' },
+  restored: { text: 'Kesilmedi yaptın', icon: 'undo' },
 };
 const when = ({ at, label }: HistoryEvent) =>
   label ?? (at ? new Date(at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '');
 
+/** Bir bossun geçmişi. */
 export default function BossScreen() {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const colors = useTheme();
+  const back = useGoBack();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { bosses, canEdit, status } = useTracker();
-  const boss = bosses.find((item) => item.id === id);
+  const { library, canEdit, status } = useList();
+  const boss = library.flatMap((game) => game.bosses).find((item) => item.id === id);
 
   if (!boss) {
     return (
       <View style={styles.fill}>
-        <ScreenHeader title="Boss" />
-        <Body tone="muted" style={styles.missing}>{status === 'loading' ? 'Kayıt açılıyor…' : 'Bu kayıt silinmiş.'}</Body>
+        <ScreenHeader title="Geçmiş" />
+        <Body tone="muted" style={styles.content}>{status === 'loading' ? 'Listen açılıyor…' : 'Bu kayıt silinmiş.'}</Body>
       </View>
     );
   }
 
-  const game = gameInfo(boss.game, boss.gameTitle);
   const history = [...boss.history].reverse();
   return (
     <View style={styles.fill}>
-      <ScreenHeader title={game.title} />
+      <ScreenHeader title={splitName(boss.name).title} />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
-        <View style={[styles.name, { borderLeftColor: game.color }]}>
-          <Title size={28}>{boss.name}</Title>
-          <Body tone={boss.slain ? 'slain' : 'muted'}>
-            {boss.slain ? 'Kesildi' : 'Yaşıyor'}{boss.seconds > 0 && ` · ${formatDuration(boss.seconds)} savaşıldı`}
-          </Body>
+        <View style={styles.sum}>
+          <Title size={72} style={{ color: colors.accent, lineHeight: 66 }}>{boss.deaths}</Title>
+          <View>
+            <Body weight="bold">ölüm</Body>
+            <Body tone="muted">{[boss.slain ? 'Kesildi' : 'Hâlâ yaşıyor', boss.seconds > 0 && `${formatDuration(boss.seconds)} savaştın`].filter(Boolean).join(', ')}</Body>
+          </View>
         </View>
 
-        <Panel style={styles.counter}>
-          <View style={styles.fill}>
-            <Body tone="muted">Ölüm</Body>
-            <Title size={40} style={{ color: colors.death }}>{boss.deaths}</Title>
-          </View>
-          {canEdit && (
-            <>
-              <IconButton icon="minus" label="Yanlış sayılan ölümü geri al" disabled={boss.deaths === 0} onPress={() => tracker.undoDeath(boss)} />
-              <IconButton icon="plus" label="Ölüm ekle" disabled={boss.slain} onPress={() => tracker.addDeath(boss)} />
-            </>
-          )}
-        </Panel>
-
-        {canEdit && (
-          boss.slain
-            ? <Button label="Geri al: hâlâ yaşıyor" icon="rotate-ccw" onPress={() => tracker.restore(boss)} />
-            : <Button label="Kesildi" icon="swords" variant="primary" onPress={() => tracker.slay(boss)} />
-        )}
-
-        <Panel>
-          <Title size={17}>Geçmiş</Title>
-          {history.length === 0 && <Body tone="muted">Henüz bir iz bırakılmadı.</Body>}
+        <View>
+          {history.length === 0 && <Body tone="muted">Henüz bir şey olmadı.</Body>}
           {history.slice(0, SHOWN_EVENTS).map((event, index) => {
-            const { text, icon, tone } = EVENTS[event.kind] ?? EVENTS.died;
+            const { text, icon } = EVENTS[event.kind] ?? EVENTS.died;
+            const color = event.kind === 'slain' ? colors.accent : colors.muted;
             return (
-              <View key={`${event.at ?? event.label}-${index}`} style={styles.event}>
-                <Icon name={icon} size={16} color={colors[tone]} />
-                <Body tone={tone} bold style={styles.fill}>{text}</Body>
-                <Body size={13} tone="muted">{when(event)}</Body>
+              <View key={`${event.at ?? event.label}-${index}`} style={[styles.event, { borderColor: colors.line }]}>
+                <Icon name={icon} size={18} color={color} />
+                <Body weight="medium" style={styles.fill}>{text}</Body>
+                <Body size={14} tone="muted">{when(event)}</Body>
               </View>
             );
           })}
-          {history.length > SHOWN_EVENTS && <Body size={13} tone="muted">Daha eski {history.length - SHOWN_EVENTS} kayıt var.</Body>}
-        </Panel>
+          {history.length > SHOWN_EVENTS && <Body size={14} tone="muted" style={styles.more}>Daha eski {history.length - SHOWN_EVENTS} kayıt var.</Body>}
+        </View>
 
-        {canEdit && <Button label="Bu kaydı sil" icon="trash-2" variant="danger" onPress={() => confirmRemove(boss, () => router.back())} />}
+        {canEdit && boss.recorded && <Button label="Bu kaydı sil" icon="trash-2" onPress={() => confirmRemove(boss, back)} />}
       </ScrollView>
     </View>
   );
@@ -90,9 +72,8 @@ export default function BossScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  missing: { padding: 24, textAlign: 'center' },
-  content: { padding: 16, gap: 16 },
-  name: { borderLeftWidth: 4, paddingLeft: 14, gap: 4 },
-  counter: { flexDirection: 'row', alignItems: 'center' },
-  event: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  content: { paddingHorizontal: GUTTER, gap: 24 },
+  sum: { flexDirection: 'row', alignItems: 'flex-end', gap: 14 },
+  event: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1 },
+  more: { paddingTop: 12 },
 });

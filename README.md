@@ -10,12 +10,14 @@
 [![Canlı site](https://img.shields.io/badge/site-enhanced--boss--tracker-b8962e?logo=vercel&logoColor=white)](https://enhanced-boss-tracker.vercel.app)
 [![Testler](https://github.com/EmirkanAkin/enhanced-boss-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/EmirkanAkin/enhanced-boss-tracker/actions/workflows/ci.yml)
 
-<img src="docs/media/web.webp" width="860" alt="Web sürümünde boss listesi, ölüm sayıları ve oyun sekmeleri">
+<img src="docs/media/web.webp" width="860" alt="Web sürümünde Elden Ring bossları ve ölüm sayıları">
 
 </div>
 
 ## Neler yapar?
-- **Ölümünü sayar:** Bir düğme ya da kısayolla. Sekiz oyunun 228 bossu hazır gelir, başka oyun ve boss eklenebilir.
+- **Ölümünü sayar:** Bir düğme ya da kısayolla. 50 oyunun 1000'den fazla bossu hazır gelir; listede olmayanı sen eklersin.
+- **Yanlış yazsan da bulur:** "malenya" yazınca Malenia'yı, "sword saint" yazınca Isshin'i önerir.
+- **Oyununun rengine girer:** Her oyunun kendi görseli ve renkleri vardır. Eklediğin oyunun görseli Steam'den gelir.
 - **Oyunun üstünde çalışır:** Masaüstü sürümü küçük bir panel açar; oyundan çıkmadan ölüm eklersin, savaş süresi de
   ölçülür.
 - **Üç cihaz, tek liste:** Bir kodla telefonunu, bilgisayarını ya da arkadaşını bağlarsın. Değişiklik ötekilerde anında
@@ -24,7 +26,19 @@
 - **İnternetsiz de sayar:** Telefonda bağlantı yokken eklenen ölüm kaybolmaz, internet gelince gönderilir.
 - **Hesap istemez:** E-posta ya da parola yok; açar açmaz kullanırsın.
 
-Hazır oyunlar: Elden Ring, Sekiro, Bloodborne, Dark Souls I–II–III, Demon's Souls, Lies of P.
+<details>
+<summary>Hazır gelen 50 oyun</summary>
+
+Elden Ring, Sekiro: Shadows Die Twice, Bloodborne, Dark Souls III, Dark Souls II, Dark Souls, Demon's Souls, Lies of
+P, Elden Ring Nightreign, Black Myth: Wukong, Hollow Knight, Hollow Knight: Silksong, Nioh, Nioh 2, Nioh 3, Wo Long:
+Fallen Dynasty, The First Berserker: Khazan, Wuchang: Fallen Feathers, Lords of the Fallen, Phantom Blade Zero, Mortal
+Shell, Mortal Shell II, Beast of Reincarnation, Stellar Blade, Clair Obscur: Expedition 33, Code Vein, Code Vein II,
+Remnant: From the Ashes, Remnant II, The Surge, The Surge 2, Steelrising, AI Limit, Thymesia, Blasphemous, Blasphemous
+2, Salt and Sanctuary, Nine Sols, Ender Lilies: Quietus of the Knights, Another Crab's Treasure, Dead Cells, Hades,
+Hades II, Cuphead, Furi, Star Wars Jedi: Fallen Order, Star Wars Jedi: Survivor, God of War, God of War Ragnarök,
+Shadow of the Colossus.
+
+</details>
 
 ## Kurulum
 | Sürüm | Nasıl başlanır? |
@@ -40,17 +54,18 @@ Windows paketi imzalı değildir; ilk açılışta SmartScreen uyarısı çıkab
 doğrulayabilirsin.
 
 ## Görünüm
-| Masaüstü kütüphanesi | İstatistikler |
+| Masaüstü | İstatistikler |
 | --- | --- |
-| <img src="docs/media/desktop.webp" alt="Masaüstünde oyun kapakları ve boss tablosu"> | <img src="docs/media/stats.webp" alt="Toplamlar ve oyun başına ölüm"> |
+| <img src="docs/media/desktop.webp" alt="Masaüstünde Malenia, 87 ölüm ve boss listesi"> | <img src="docs/media/stats.webp" alt="Toplamlar ve oyun başına ölüm"> |
 | **Oyun üstü panel** | **Davet kodu** |
 | <img src="docs/media/overlay.webp" alt="Oyun üstünde ölüm sayacı ve süre"> | <img src="docs/media/pairing.webp" alt="Yoldaş davet kodu"> |
 
-<div align="center"><img src="docs/media/mobile.webp" width="760" alt="Android: liste, boss ayrıntısı ve boss ekleme"></div>
+<div align="center"><img src="docs/media/mobile.webp" width="760" alt="Android: savaşılan boss, boss listesi ve başka bir oyunun renkleri"></div>
 
 ## Cihazları bağlama
-1. Kayıtların durduğu cihazda **Ruh çağır → Yoldaş daveti** (ya da **Gözlemci daveti**) seç.
-2. Çıkan 6 karakterli kodu öteki cihazda **Mühre bağlan** bölümüne gir. Kod 15 dakika geçerlidir.
+1. Kayıtların durduğu cihazda **Birlikte oyna** (telefonda **Birlikte**, webde **Kodla bağlan**) bölümünü aç, **Birlikte
+   sayalım** ya da **Yalnız izlesin** seç.
+2. Çıkan 6 karakterli kodu öteki cihazda **Kodla bağlan** kutusuna yaz. Kod 15 dakika geçerlidir.
 3. Bağlantı sen kaldırana kadar sürer. Bağlanan cihazın kendi kayıtları silinmez; ayrılınca geri gelir.
 
 ## Kayıtları geri getirme
@@ -65,7 +80,7 @@ değiştirsen de bu kodu girince kayıtların yeni cihaza geçer.
 | `F8` | Boss kesildi |
 | `F6` | Son işlemi geri al |
 
-Kısayollar **Yönetim** bölümünden değişir ve yalnız takip açıkken çalışır. Panel tam ekran oyunda görünmüyorsa oyunu
+Kısayollar **Ayarlar** bölümünden değişir ve yalnız takip açıkken çalışır. Panel tam ekran oyunda görünmüyorsa oyunu
 kenarlıksız pencereye al.
 
 ## Nasıl çalışır?
@@ -112,7 +127,7 @@ Mobil için `apps/mobile` içinde `EXPO_PUBLIC_EMULATOR_HOST` değerine bilgisay
 <summary>Yeni sürüm yayınlama</summary>
 
 - **Mobil:** commit et, `apps/mobile` içinde `npm run guncelle -- "Ne değişti"` çalıştır. Telefonlar uygulama içinden alır.
-- **Masaüstü:** `apps/desktop/package.json` sürümünü artır, `CHANGELOG.md` başına yeni bölümü yaz, `v2.2.0` gibi bir etiket
+- **Masaüstü:** `apps/desktop/package.json` sürümünü artır, `CHANGELOG.md` başına yeni bölümü yaz, `v2.3.0` gibi bir etiket
   gönder. GitHub Actions paketi derler; açık uygulamalar yeni sürümü kendisi bulur.
 - **Mobilde yerel bir parça değiştiyse** (`npm run lint` bunu söyler): `app.json` içindeki `runtimeVersion` değerini bir artır,
   `node scripts/apk-imza.mjs --yaz` ve `npm run build:apk` çalıştır, APK adresini ve aynı `runtime` değerini

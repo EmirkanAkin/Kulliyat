@@ -3,14 +3,15 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Notice } from '@kulliyat/core';
 import { useTheme } from '@/lib/hooks';
+import { BAR_SPACE, GUTTER } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
 import { Body } from './ui';
 
 const SHOWN_MS = 3500;
 
-/** Çekirdekten gelen hata ve bilgileri ekranın altında gösterir. */
+/** Çekirdekten gelen hata ve bilgileri alt çubuğun üstünde gösterir. */
 export function NoticeBar() {
-  const { colors } = useTheme();
+  const colors = useTheme();
   const insets = useSafeAreaInsets();
   const [notice, setNotice] = useState<Notice | null>(null);
   useEffect(() => tracker.onNotice(setNotice), []);
@@ -20,11 +21,12 @@ export function NoticeBar() {
     return () => clearTimeout(timer);
   }, [notice]);
 
+  const bad = notice?.type === 'error';
   return (
-    <View pointerEvents="none" accessibilityLiveRegion="polite" style={[styles.place, { bottom: insets.bottom + 24 }]}>
+    <View pointerEvents="none" accessibilityLiveRegion="polite" style={[styles.place, { bottom: insets.bottom + BAR_SPACE }]}>
       {notice && (
-        <View style={[styles.bar, { backgroundColor: colors.raised, borderColor: notice.type === 'error' ? colors.death : colors.gold }]}>
-          <Body tone={notice.type === 'error' ? 'death' : 'gold'}>{notice.message}</Body>
+        <View style={[styles.bar, { backgroundColor: bad ? colors.panel : colors.text, borderColor: bad ? colors.accent : colors.text }]}>
+          <Body weight="medium" style={{ color: bad ? colors.text : colors.ground }}>{notice.message}</Body>
         </View>
       )}
     </View>
@@ -32,6 +34,6 @@ export function NoticeBar() {
 }
 
 const styles = StyleSheet.create({
-  place: { position: 'absolute', left: 16, right: 16, alignItems: 'center' },
-  bar: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 12 },
+  place: { position: 'absolute', left: GUTTER, right: GUTTER, alignItems: 'center' },
+  bar: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 12 },
 });

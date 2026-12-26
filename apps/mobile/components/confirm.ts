@@ -1,5 +1,5 @@
 import { Alert, Platform } from 'react-native';
-import { isCatalogBoss, type Boss } from '@kulliyat/core';
+import { isCatalogBoss, type Boss, type LibraryGame } from '@kulliyat/core';
 import { tracker } from '@/lib/tracker';
 
 export function confirm(title: string, message: string, action: string, onConfirm: () => void) {
@@ -17,4 +17,9 @@ export function confirmRemove(boss: Boss, onRemoved?: () => void) {
     onRemoved?.();
     tracker.removeBoss(boss.id);
   });
+}
+
+export function confirmGame(game: LibraryGame) {
+  const recorded = game.bosses.filter((boss) => boss.recorded).length;
+  confirm(`${game.title} kaldırılsın mı?`, recorded ? `Bu oyundaki ${recorded} boss kaydı ve ${game.deaths} ölüm silinir.` : 'Oyunu istediğin zaman yeniden ekleyebilirsin.', 'Kaldır', () => tracker.removeGame(game.id));
 }

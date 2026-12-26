@@ -1,0 +1,58 @@
+import { useEffect, useRef } from 'react';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GameTheme, useList, useTheme } from '@/lib/hooks';
+import { Cover } from './art';
+import { Icon } from './icon';
+
+const STEP = 64;
+
+/** Üstteki oyun kapakları; seçilen oyun uygulamanın rengini de değiştirir. */
+export function GameStrip() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const colors = useTheme();
+  const { library, game, select, canEdit } = useList();
+  const strip = useRef<ScrollView>(null);
+  const index = library.findIndex((item) => item.id === game?.id);
+  useEffect(() => strip.current?.scrollTo({ x: Math.max(0, index * STEP - STEP * 1.5), animated: true }), [index]);
+
+  return (
+    <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Oyunlar" style={[styles.strip, { marginTop: insets.top + 8 }]} contentContainerStyle={styles.content}>
+      {library.map((item) => {
+        const active = item.id === game?.id;
+        return (
+          <GameTheme key={item.id} game={item}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={item.title}
+              aria-selected={active}
+              onPress={() => select(item.id)}
+              style={[styles.game, { borderColor: active ? colors.accent : 'transparent', opacity: active ? 1 : 0.62 }]}
+            >
+              <Cover game={item} width={50} height={72} />
+            </Pressable>
+          </GameTheme>
+        );
+      })}
+      {canEdit && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Oyun ekle"
+          onPress={() => router.push('/add-game')}
+          style={({ pressed }) => [styles.add, { borderColor: colors.muted, backgroundColor: `${colors.ground}d6`, opacity: pressed ? 0.7 : 1 }]}
+        >
+          <Icon name="plus" size={20} color={colors.text} />
+        </Pressable>
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  strip: { flexGrow: 0, flexShrink: 0 },
+  content: { gap: 4, paddingHorizontal: 12 },
+  game: { borderWidth: 2, borderRadius: 14, padding: 3 },
+  add: { width: 50, height: 72, margin: 5, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+});
