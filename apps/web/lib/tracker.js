@@ -45,9 +45,20 @@ function createTracker() {
   window.addEventListener("storage", (event) => {
     if (event.key === "paired_hunter_id") store.syncWorld();
   });
-  store.start();
   return store;
 }
 
 /** Sunucuda yoktur; bileşenler yalnız olay işleyicilerinde ve efektlerde kullanır. */
 export const tracker = typeof window === "undefined" ? null : createTracker();
+
+let started = false;
+
+/** Oturum, ziyaretçi içeri girince açılır: sayfaya yalnız bakan botlar boş hesap oluşturmasın. */
+export function startTracker() {
+  if (started) return;
+  started = true;
+  tracker.start();
+}
+
+// Daha önce kullanmış biri beklemesin; listesi giriş ekranının arkasında yüklenir.
+if (tracker && localStorage.getItem("hunter_id")) startTracker();

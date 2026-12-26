@@ -11,7 +11,7 @@ import PairingDialog from "../components/PairingDialog";
 import SplashScreen from "../components/SplashScreen";
 import Toast from "../components/Toast";
 import { useMounted, usePreference, useSound, useToast, useTracker } from "../lib/hooks";
-import { tracker } from "../lib/tracker";
+import { startTracker, tracker } from "../lib/tracker";
 
 const ALL = "hepsi";
 const ROLE_TEXT = { editor: "Yoldaş olarak birlikte düzenliyorsun.", observer: "Gözlemci olarak yalnız izliyorsun." };
@@ -60,6 +60,12 @@ export default function Home() {
 
   useEffect(() => tracker.onNotice(({ type, message }) => showToast({ type, title: type === "error" ? "Bir sorun var" : "Bilgi", message })), [showToast]);
 
+  // Sesi kapatmış kullanıcı giriş ekranında bekletilmez.
+  const inside = entered || (mounted && muted === "true");
+  useEffect(() => {
+    if (inside) startTracker();
+  }, [inside]);
+
   const kindled = kindledValue === "true";
   const connected = state.worldId !== null && state.worldId !== state.ownId;
   const canEdit = state.status === "ready" && state.role !== "observer";
@@ -103,8 +109,7 @@ export default function Home() {
     <main className="relative flex min-h-screen flex-col items-center overflow-hidden px-4 pt-10 md:px-8 md:pt-20 lg:min-h-[80vh]">
       <div aria-hidden="true" className={`pointer-events-none fixed inset-0 z-0 transition-colors duration-500 ${kindled ? "bg-[#1a1917]/85" : ""}`} />
       <FireEmbers deaths={stats.deaths} />
-      {/* Sesi kapatmış kullanıcı giriş ekranında bekletilmez. */}
-      {!entered && !(mounted && muted === "true") && <SplashScreen onEnter={enter} />}
+      {!inside && <SplashScreen onEnter={enter} />}
 
       <div className="relative z-10 flex w-full flex-1 flex-col items-center">
         <Header
