@@ -27,7 +27,7 @@ export default function Home() {
   const [kindledValue, setKindled] = usePreference("is_kindled", "false");
   const [savedGame, setSavedGame] = usePreference("selected_game", "");
   const [view, setView] = useState("bosses");
-  const [dialog, setDialog] = useState(null); // "pair" | "add" | null
+  const [dialog, setDialog] = useState(null); // "pair" | "recover" | "add" | null
 
   const { library, connected, status } = state;
   const prefer = ownGames(state);
@@ -77,6 +77,7 @@ export default function Home() {
     undoDeath: tracker?.undoDeath,
     restore: tracker?.restore,
     retry: tracker?.start,
+    remindLater: tracker?.remindLater,
     remove: (boss) => tracker.removeBoss(boss.id),
   };
 
@@ -116,7 +117,7 @@ export default function Home() {
         <Stats library={library} bosses={state.bosses} onSelect={select} />
       ) : (
         <GameView
-          state={state} game={game} prefer={prefer} actions={actions} onSelect={select} onAddGame={() => setDialog("add")} onAddBoss={addBoss}
+          state={state} game={game} prefer={prefer} actions={actions} onSelect={select} onAddGame={() => setDialog("add")} onRecovery={() => setDialog("recover")} onAddBoss={addBoss}
           onRemoveGame={(target) => {
             setPending(null);
             tracker.removeGame(target.id);
@@ -125,8 +126,10 @@ export default function Home() {
       )}
 
       {dialog === "add" && <AddGame library={library} onAdd={addGame} onClose={() => setDialog(null)} />}
-      {dialog === "pair" && (
+      {(dialog === "pair" || dialog === "recover") && (
         <PairingDialog
+          start={dialog === "recover" ? "recover" : "menu"}
+          canDelete={state.ownId !== null}
           members={state.members}
           count={state.bosses.length}
           onClose={() => setDialog(null)}

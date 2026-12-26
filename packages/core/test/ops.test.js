@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyOp } from "../src/ops.js";
+import { emulatorHost } from "../src/emulator.js";
+import { applyOp, applyWorldOp } from "../src/ops.js";
 
 const boss = { id: "sekiro__owl", name: "Owl", game: "sekiro", gameTitle: null };
 const run = (ops, list = []) => ops.reduce(applyOp, list);
@@ -36,4 +37,37 @@ test("zamanı yazılmamış eski ölüm de geri alınır, sayı sıfırın altı
   const [second] = applyOp([first], { type: "undo", boss, at: null });
   assert.equal(second.deaths, 0);
   assert.equal(applyOp([second], { type: "undo", boss, at: null })[0].deaths, 0);
+});
+
+const empty = { bosses: [], games: [], activeGame: null, tracked: null };
+const own = { id: "kendi", title: "Kendi", cover: null, hero: null, accent: "#aabbcc", ground: null, addedAt: 5 };
+
+test("oyun ekleme, seçme, takip ve silme listeye uygulanır; ikinci kez bir şey değiştirmez", () => {
+  const ops = [
+    { type: "game-add", game: { ...own } }, { type: "select", id: "kendi" },
+    { type: "add", boss: { id: "kendi__ejder", name: "Ejder", game: "kendi", gameTitle: "Kendi" }, at: 1 },
+    { type: "add", boss, at: 2 }, { type: "track", boss: { id: "kendi__ejder", name: "Ejder", game: "kendi", gameTitle: "Kendi" }, at: 3 },
+  ];
+  const world = ops.reduce(applyWorldOp, empty);
+  assert.deepEqual([world.games, world.activeGame, world.tracked, world.bosses.length], [[own], "kendi", "kendi__ejder", 2]);
+  for (const op of ops) assert.equal(applyWorldOp(world, op), world, op.type);
+
+  const after = applyWorldOp(world, { type: "game-remove", id: "kendi" });
+  assert.deepEqual([after.games, after.activeGame, after.tracked, after.bosses.map((item) => item.id)], [[], null, null, [boss.id]]);
+  assert.equal(applyWorldOp(after, { type: "game-remove", id: "kendi" }), after);
+  assert.equal(applyWorldOp(world, { type: "game-remove", id: "baska" }), world);
+});
+
+test("listede olmayan boss takip edilince listeye de girer", () => {
+  const world = applyWorldOp(empty, { type: "track", boss, at: 7 });
+  assert.deepEqual([world.tracked, world.bosses[0].id, world.bosses[0].added, world.bosses[0].createdAt], [boss.id, boss.id, false, 7]);
+  assert.equal(applyWorldOp(world, { type: "track", boss: null, at: 8 }).tracked, null);
+});
+
+test("deneme sunucusu ayarı: boş kapalı, 1 ve true açık, adres aynen, anlaşılmayan hata", () => {
+  for (const off of [undefined, "", " ", "0", "false"]) assert.equal(emulatorHost(off), null);
+  for (const on of ["1", "true", " TRUE ", "yes"]) assert.equal(emulatorHost(on), "127.0.0.1");
+  assert.equal(emulatorHost("192.168.1.20"), "192.168.1.20");
+  assert.equal(emulatorHost("localhost"), "localhost");
+  for (const bad of ["ture", "http://127.0.0.1", "evil.example", "2"]) assert.throws(() => emulatorHost(bad), /anlaşılamadı/);
 });

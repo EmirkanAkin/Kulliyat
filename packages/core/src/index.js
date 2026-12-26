@@ -1,4 +1,5 @@
 export * from "./catalog.js";
+export * from "./emulator.js";
 export * from "./games.js";
 export * from "./pairing.js";
 export * from "./palette.js";

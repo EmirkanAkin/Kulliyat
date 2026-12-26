@@ -18,6 +18,10 @@ export function splitBosses(bosses, tracked) {
   return { met, waiting, first: alive[0] ?? waiting[0] ?? met[0] ?? null };
 }
 
+/** Kurtarma kodu şimdi hatırlatılsın mı? Boş ya da yeni başlanmış listede rahatsız etmez. */
+export const needsRecovery = ({ status, remindRecovery, ownId, worldId, bosses }) =>
+  status === "ready" && remindRecovery && ownId === worldId && (bosses.length >= 3 || sum(bosses, (boss) => boss.deaths) >= 10);
+
 export function summary(bosses) {
   return {
     total: bosses.length,

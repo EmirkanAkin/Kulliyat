@@ -3,19 +3,20 @@ import { getRandomBytes } from 'expo-crypto';
 import { initializeApp } from 'firebase/app';
 import * as authModule from 'firebase/auth';
 import {
-  arrayRemove, arrayUnion, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, increment, initializeFirestore,
-  onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch,
+  arrayRemove, arrayUnion, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocFromServer, getDocsFromServer,
+  increment, initializeFirestore, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch,
 } from 'firebase/firestore';
 import { Platform } from 'react-native';
-import { TrackerStore } from '@kulliyat/core';
+import { TrackerStore, emulatorHost } from '@kulliyat/core';
 
-const { browserLocalPersistence, connectAuthEmulator, initializeAuth, signInAnonymously } = authModule;
+const { browserLocalPersistence, connectAuthEmulator, deleteUser, initializeAuth, signInAnonymously, signOut } = authModule;
 // Firebase bu işlevi yalnız React Native derlemesinde verir; ortak tip dosyasında yoktur.
 const { getReactNativePersistence } = authModule as unknown as {
   getReactNativePersistence?: (storage: typeof AsyncStorage) => authModule.Persistence;
 };
 
-const EMULATOR = process.env.EXPO_PUBLIC_EMULATOR_HOST;
+const EMULATOR = emulatorHost(process.env.EXPO_PUBLIC_EMULATOR || process.env.EXPO_PUBLIC_EMULATOR_HOST);
+if (__DEV__) console.info(EMULATOR ? `Veritabanı: deneme sunucusu (${EMULATOR})` : 'Veritabanı: GERÇEK. Denemek için .env.local içinde EXPO_PUBLIC_EMULATOR ayarını yap.');
 const app = initializeApp(
   EMULATOR
     ? { apiKey: 'demo', projectId: 'demo-kulliyat' }
@@ -36,7 +37,10 @@ if (EMULATOR) {
 }
 
 export const tracker = new TrackerStore({
-  fs: { arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, increment, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch },
+  fs: {
+    arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocFromServer, getDocsFromServer, increment,
+    onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch,
+  },
   db,
   device: 'mobile',
   offline: true,
@@ -49,5 +53,9 @@ export const tracker = new TrackerStore({
   signIn: async () => {
     await auth.authStateReady();
     return (auth.currentUser ?? (await signInAnonymously(auth)).user).uid;
+  },
+  // Eski oturumlarda hesap silmek yeniden giriş ister; adsız hesapta giriş yoktur, oturum bırakılır.
+  signOut: async () => {
+    if (auth.currentUser) await deleteUser(auth.currentUser).catch(() => signOut(auth));
   },
 });

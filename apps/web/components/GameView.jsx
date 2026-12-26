@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { isActive, isKnownGame } from "@kulliyat/core";
+import { isActive, isKnownGame, needsRecovery } from "@kulliyat/core";
 import { paletteStyle } from "../lib/look";
 import { useConfirm } from "../lib/hooks";
 import { Cover } from "./Art";
@@ -76,7 +76,16 @@ function RemoveGame({ game, onRemove }) {
   );
 }
 
-export default function GameView({ state, game, prefer, onSelect, onAddGame, onAddBoss, onRemoveGame, actions }) {
+/** Liste hesaba değil tarayıcıya bağlıdır: verisi silinirse yalnız kurtarma koduyla geri gelir. */
+const RecoveryNote = ({ onShow, onLater }) => (
+  <div role="status" className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-panel py-3 pr-3 pl-5">
+    <p className="flex-1 basis-60">Listen yalnız bu tarayıcıda. Verisi silinirse kaybolmasın diye kurtarma kodunu al.</p>
+    <button type="button" onClick={onLater} className="min-h-11 px-3 font-semibold text-muted hover:text-ink">Sonra</button>
+    <button type="button" onClick={onShow} className="button-line min-h-11 px-4">Kodu al</button>
+  </div>
+);
+
+export default function GameView({ state, game, prefer, onRecovery, onSelect, onAddGame, onAddBoss, onRemoveGame, actions }) {
   const { library, canEdit, status, tracked } = state;
   const active = game.bosses.filter((boss) => boss.recorded && isActive(boss, tracked)).sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
   const slain = game.bosses.filter((boss) => boss.slain).sort((a, b) => b.deaths - a.deaths);
@@ -98,6 +107,7 @@ export default function GameView({ state, game, prefer, onSelect, onAddGame, onA
         <p role="status" className="mt-8 text-muted">Listen açılıyor…</p>
       ) : (
         <>
+          {needsRecovery(state) && <RecoveryNote onShow={onRecovery} onLater={actions.remindLater} />}
           {canEdit ? <BossForm key={game.id} game={game} prefer={prefer} onAdd={onAddBoss} /> : <div className="h-8" />}
           {active.length > 0 && <section><Heading>Hâlâ yaşıyor</Heading>{rows(active)}</section>}
           {slain.length > 0 && <section className={active.length ? "mt-9" : ""}><Heading>Kesildi</Heading>{rows(slain)}</section>}

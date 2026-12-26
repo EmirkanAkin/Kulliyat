@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { deleteApp, initializeApp } from "firebase/app";
-import { connectAuthEmulator, getAuth, signInAnonymously, updateCurrentUser } from "firebase/auth";
+import { connectAuthEmulator, deleteUser, getAuth, signInAnonymously, updateCurrentUser } from "firebase/auth";
 import * as fs from "firebase/firestore";
 import { TrackerStore, bossId } from "../packages/core/src/index.js";
 
@@ -27,7 +27,7 @@ async function client(device, initial, options = {}) {
   const db = fs.getFirestore(app);
   fs.connectFirestoreEmulator(db, "127.0.0.1", 8080);
   const storage = initial?.get ? initial : memoryStorage(initial);
-  const store = new TrackerStore({ fs, db, storage, device, signIn: async () => (await signInAnonymously(auth)).user.uid, ...options });
+  const store = new TrackerStore({ fs, db, storage, device, signIn: async () => (await signInAnonymously(auth)).user.uid, signOut: () => deleteUser(auth.currentUser), ...options });
   const notices = [];
   store.onNotice((notice) => notices.push(notice.message));
   stores.push(store);
@@ -244,7 +244,7 @@ test("eski sürümden kalan bağlantı açık bir mesajla sona erer", async () =
   assert.equal(mobile.notices.length, 1);
 });
 
-test("oyun ekleme, özel oyun, oyun silme ve sıfırlama", async () => {
+test("oyun ekleme, özel oyun ve oyun silme", async () => {
   const { store } = await client("desktop");
   store.addGame("Dark Souls II");
   store.addGame("Ori", { cover: "https://ornek.com/kapak.png", hero: "https://ornek.com/genis.jpg", accent: "#86c5ee", ground: "kırmızı" });
@@ -263,8 +263,6 @@ test("oyun ekleme, özel oyun, oyun silme ve sıfırlama", async () => {
   await until(store, (state) => state.tracked && boss(state, "Kuro").seconds === 61);
   await store.removeGame("ori");
   await until(store, (state) => state.games.length === 1 && state.bosses.length === 1 && !state.activeGame && !state.tracked);
-  await store.reset();
-  await until(store, (state) => state.games.length === 0 && state.bosses.length === 0);
 });
 
 test("iki pencere: diğer pencere dünya değişince onu izler", async () => {
@@ -334,7 +332,14 @@ test("telefon: internetsiz yazılanlar uygulama kapansa da kaybolmaz ve bir kez 
     second.store.addDeath(owl); second.store.undoDeath(owl); second.store.addDeath(owl);
     second.store.addBoss("Genichiro Ashina", "Sekiro");
     assert.deepEqual(second.store.getState().bosses.map((item) => item.deaths), [4, 0]);
-    assert.equal(await second.store.track(owl), false);
+    assert.equal(await second.store.track(owl), true);
+    // Oyun ekleme, seçme ve silme de sıraya girer.
+    second.store.addGame("Lies of P"); second.store.addGame("Kendi Oyunum", { accent: "#aabbcc" }); second.store.addGame("Sekiro");
+    second.store.setActiveGame("sekiro");
+    second.store.addBoss("Parrying Dummy", "Kendi Oyunum");
+    second.store.removeGame("lies-of-p");
+    assert.deepEqual(second.store.getState().games.map((game) => game.title), ["Kendi Oyunum", "Sekiro"]);
+    assert.equal(second.store.getState().tracked, owl.id);
     await wait(50);
     second.store.stop();
   });
@@ -343,8 +348,12 @@ test("telefon: internetsiz yazılanlar uygulama kapansa da kaybolmaz ve bir kez 
   for (let turn = 0; turn < 2; turn++) {
     const third = await reopen({ storage, auth }, { online: true });
     await third.store.start();
-    await until(third.store, (state) => state.status === "ready" && !state.offline && state.bosses.length === 2);
+    await until(third.store, (state) => state.status === "ready" && !state.offline && state.bosses.length === 3);
     await wait(500);
+    const { games, activeGame, tracked } = third.store.getState();
+    assert.deepEqual(games.map((game) => game.title), ["Kendi Oyunum", "Sekiro"]);
+    assert.equal(games[0].accent, "#aabbcc");
+    assert.deepEqual([activeGame, tracked], ["sekiro", owl.id]);
     assert.equal(await storage.get("outbox"), "[]");
     third.store.stop();
   }
@@ -407,4 +416,132 @@ test("kurtarma kodu kayıtları yeni cihaza taşır, eski cihaz kilitlenmez", as
   fresh.store.stop();
   await fresh.store.start();
   await until(fresh.store, (state) => state.status === "ready" && state.bosses[0]?.deaths === 1);
+});
+
+test("telefon: internetsiz silinen oyun, bağlantı gelince bosslarıyla birlikte sunucudan da gider", async () => {
+  const { store, storage } = await client("mobile", undefined, { offline: true });
+  store.addGame("Sekiro"); store.setActiveGame("sekiro");
+  store.track(store.addBoss("Owl", "Sekiro")); store.addBoss("Malenia", "Elden Ring");
+  await wait(600);
+  store.stop();
+  const app = apps.at(-1);
+  await fs.disableNetwork(fs.getFirestore(app));
+  const again = new TrackerStore({ fs, db: fs.getFirestore(app), storage, device: "mobile", offline: true, signIn: async () => getAuth(app).currentUser.uid });
+  stores.push(again);
+  await hidden(async () => {
+    again.start();
+    await until(again, (state) => state.status === "ready");
+    assert.equal(await again.removeGame("sekiro"), true);
+    const { games, bosses, activeGame, tracked } = again.getState();
+    assert.deepEqual([games.length, bosses.length, activeGame, tracked], [0, 1, null, null]);
+    await fs.enableNetwork(fs.getFirestore(app));
+    await again.start();
+    await until(again, (state) => state.status === "ready" && !state.offline);
+  });
+  await wait(600);
+  assert.equal(await storage.get("outbox"), "[]");
+  const { ownId } = again.getState();
+  const raw = await (await fetch(`${DOCUMENTS}/hunters/${ownId}/bosses`, { headers: admin })).json();
+  assert.deepEqual(raw.documents.map((item) => item.fields.name.stringValue), ["Malenia, Blade of Miquella"]);
+  const world = await (await fetch(`${DOCUMENTS}/hunters/${ownId}`, { headers: admin })).json();
+  assert.deepEqual([world.fields.games.mapValue.fields ?? {}, "nullValue" in world.fields.activeGame, "nullValue" in world.fields.tracked], [{}, true, true]);
+});
+
+const stored = async () => {
+  const names = [];
+  for (const id of ["hunters", "bosses", "members", "private", "recovery", "pairing_sessions"]) {
+    const part = await fetch(`${DOCUMENTS}:runQuery`, { method: "POST", headers: admin, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: id, allDescendants: true }] } }) });
+    names.push(...(await part.json()).filter((row) => row.document).map((row) => row.document.name.split("/documents/")[1]));
+  }
+  return names;
+};
+
+test("her şeyi sil: sunucuda ve cihazda bir şey kalmaz, başkasının listesi durur, yeniden başlanabilir", async () => {
+  const friend = await client("web");
+  friend.store.addBoss("Owl", "Sekiro");
+  const { store, storage } = await client("mobile", undefined, { offline: true });
+  store.addGame("Sekiro"); store.addBoss("Malenia");
+  const own = await store.share("observer");
+  const code = await store.recoveryCode();
+  await friend.store.connect(own.code);
+  await friend.store.disconnect();
+  await store.connect((await friend.store.share("editor")).code);
+  await until(store, (state) => state.status === "ready" && state.role === "editor");
+  const { ownId, uid } = store.getState();
+
+  await store.deleteEverything();
+  assert.deepEqual([store.getState().uid, store.getState().bosses], [null, []]);
+  for (const key of ["hunter_id", "paired_hunter_id", "paired_role", "world_cache", "outbox", "invites", "recovery_saved", "past_worlds", "recovery_later"]) assert.equal(await storage.get(key), null, key);
+  const left = await stored();
+  assert.deepEqual(left.filter((path) => [ownId, uid, code, own.code].some((id) => path.includes(id))), []);
+  assert.ok(left.some((path) => path.startsWith(`hunters/${friend.store.getState().ownId}/bosses/`)), "arkadaşın listesi durur");
+
+  await store.start();
+  await until(store, (state) => state.status === "ready");
+  assert.notEqual(store.getState().uid, uid);
+  assert.deepEqual(store.getState().bosses, []);
+});
+
+test("her şeyi sil: kurtarmadan önceki liste de gider; bağlantı yoksa hiçbir şey silinmez", async () => {
+  const old = await client("web");
+  old.store.addBoss("Owl", "Sekiro");
+  const code = await old.store.recoveryCode();
+  const fresh = await client("web");
+  const { ownId: first } = fresh.store.getState();
+  fresh.store.addBoss("Malenia");
+  await wait(300);
+  old.store.stop();
+  await fresh.store.recover(code);
+  await until(fresh.store, (state) => state.status === "ready" && state.bosses[0]?.name === "Owl");
+  const { ownId } = fresh.store.getState();
+
+  await hidden(async () => {
+    await fs.disableNetwork(fresh.db);
+    await assert.rejects(fresh.store.deleteEverything(), { name: "Error" });
+    await fs.enableNetwork(fresh.db);
+  });
+  assert.equal(await fresh.storage.get("hunter_id"), ownId);
+  assert.ok((await stored()).some((path) => path.startsWith(`hunters/${ownId}/bosses/`)));
+
+  await fresh.store.deleteEverything();
+  assert.deepEqual((await stored()).filter((path) => path.includes(ownId) || path.includes(first) || path.includes(code)), []);
+});
+
+test("kurtarma hatırlatması ertelenince bir hafta susar", async () => {
+  let time = Date.now();
+  const { store } = await client("web", undefined, { now: () => time });
+  await until(store, (state) => state.remindRecovery);
+  store.remindLater();
+  for (const [days, expected] of [[6, false], [2, true]]) {
+    time += days * 86_400_000;
+    await store.start();
+    await wait(300);
+    assert.equal(store.getState().remindRecovery, expected, `${days} gün`);
+  }
+});
+
+test("süresi geçen davet kodları bir sonraki açılışta silinir", async () => {
+  let time = Date.now();
+  const { store } = await client("web", undefined, { now: () => time });
+  const { code } = await store.share("editor");
+  time += 14 * 60_000;
+  const second = await store.share("editor");
+  assert.ok((await stored()).includes(`pairing_sessions/${code}`));
+  time += 2 * 60_000;
+  store.stop();
+  await store.start();
+  await wait(500);
+  const left = await stored();
+  assert.ok(!left.includes(`pairing_sessions/${code}`));
+  assert.ok(left.includes(`pairing_sessions/${second.code}`), "süresi geçmeyen kod durur");
+});
+
+test("kurtarma kodu alınmadıysa durum bunu söyler, alınınca susar", async () => {
+  const { store } = await client("web");
+  await until(store, (state) => state.remindRecovery);
+  await store.recoveryCode();
+  assert.equal(store.getState().remindRecovery, false);
+  await store.start();
+  await wait(300);
+  assert.equal(store.getState().remindRecovery, false);
 });

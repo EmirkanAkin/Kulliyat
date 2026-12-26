@@ -32,7 +32,18 @@ jobs:
           npm ci
           npm run build:portable
       - name: Android paketi
-        run: curl -fsSL --retry 3 -o Kulliyat.apk "$(jq -r .apk apps/mobile/release.json)"
+        run: |
+          # Expo eski derlemeleri siler. Aynı APK önceki sürümde yayınlandıysa oradan alınır; değilse yayın durur.
+          curl -fsSL --retry 3 -o Kulliyat.apk "$(jq -r .apk apps/mobile/release.json)" || {
+            onceki="https://github.com/$GITHUB_REPOSITORY/releases/latest/download"
+            curl -fsSL --retry 3 -o onceki.json "$onceki/apk.json"
+            if [ "$(jq -Sc . onceki.json)" != "$(jq -Sc . apps/mobile/release.json)" ]; then
+              echo "::error::release.json içindeki APK artık Expo'da yok ve önceki sürümde de yayınlanmamış. Yeni APK derle, adresini release.json dosyasına yaz."
+              exit 1
+            fi
+            curl -fsSL --retry 3 -o Kulliyat.apk "$onceki/Kulliyat.apk"
+            curl -fsSL --retry 3 "$onceki/SHA256SUMS.txt" | tr -d '\r' | grep "Kulliyat.apk" | sha256sum -c -
+          }
       - name: Yayınla
         run: |
           mv apps/desktop/dist/Kulliyat-Portable.exe .

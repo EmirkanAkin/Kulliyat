@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { GAMES, gameId, isKnownGame, type GameLook } from "@kulliyat/core"
+import { GAMES, gameId, isKnownGame, needsRecovery, type GameLook } from "@kulliyat/core"
 import { AddGame } from "@/components/add-game"
 import { CoopView } from "@/components/coop-view"
 import { GameView } from "@/components/game-view"
@@ -80,6 +80,12 @@ export function DesktopClient() {
       {status === "error" ? (
         <div role="alert" className="relative z-10 mx-8 flex items-center justify-between gap-4 rounded-xl bg-panel py-2 pr-2 pl-5">
           {state.error} <button type="button" onClick={tracker.start} className="button-line min-h-11">Şimdi dene</button>
+        </div>
+      ) : nav === "bosses" && needsRecovery(state) ? (
+        <div role="status" className="relative z-10 mx-8 flex items-center gap-3 rounded-xl bg-panel py-2 pr-2 pl-5">
+          <p className="flex-1">Listen yalnız bu bilgisayarda. Uygulamanın verisi silinirse kaybolmasın diye kurtarma kodunu al.</p>
+          <button type="button" onClick={tracker.remindLater} className="min-h-11 px-3 font-semibold text-muted hover:text-ink">Sonra</button>
+          <button type="button" onClick={() => setNav("coop")} className="button-line min-h-11 px-4">Kodu al</button>
         </div>
       ) : null}
 

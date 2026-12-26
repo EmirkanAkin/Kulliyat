@@ -5,7 +5,7 @@ import { buildLibrary } from "@kulliyat/core";
 import { tracker } from "./tracker";
 
 const SERVER_STATE = {
-  status: "loading", error: null, uid: null, ownId: null, worldId: null, role: "owner", offline: false,
+  status: "loading", error: null, uid: null, ownId: null, worldId: null, role: "owner", offline: false, remindRecovery: false,
   bosses: [], games: [], activeGame: null, tracked: null, members: [],
 };
 const noop = () => () => {};

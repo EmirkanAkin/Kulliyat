@@ -1,12 +1,12 @@
 import { initializeApp } from "firebase/app";
 import {
-  browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth, signInAnonymously,
+  browserLocalPersistence, connectAuthEmulator, deleteUser, indexedDBLocalPersistence, initializeAuth, signInAnonymously, signOut,
 } from "firebase/auth";
 import {
-  arrayRemove, arrayUnion, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, increment, initializeFirestore,
-  onSnapshot, persistentLocalCache, persistentMultipleTabManager, serverTimestamp, setDoc, updateDoc, writeBatch,
+  arrayRemove, arrayUnion, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocFromServer, getDocsFromServer,
+  increment, initializeFirestore, onSnapshot, persistentLocalCache, persistentMultipleTabManager, serverTimestamp, setDoc, updateDoc, writeBatch,
 } from "firebase/firestore";
-import { TrackerStore } from "@kulliyat/core";
+import { TrackerStore, emulatorHost } from "@kulliyat/core";
 
 const config = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -14,20 +14,23 @@ const config = {
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
-const EMULATORS = process.env.NEXT_PUBLIC_USE_EMULATORS === "1";
+const EMULATOR = emulatorHost(process.env.NEXT_PUBLIC_EMULATOR || process.env.NEXT_PUBLIC_USE_EMULATORS);
 
 function createTracker() {
-  const app = initializeApp(EMULATORS ? { apiKey: "demo", projectId: "demo-kulliyat" } : config);
+  const app = initializeApp(EMULATOR ? { apiKey: "demo", projectId: "demo-kulliyat" } : config);
   const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
   // Kayıtlar tarayıcıda da durur: bağlantı yokken liste açılır, değişiklikler sonra gönderilir.
   const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
-  if (EMULATORS) {
-    connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
-    connectFirestoreEmulator(db, "127.0.0.1", 8080);
+  if (EMULATOR) {
+    connectAuthEmulator(auth, `http://${EMULATOR}:9099`, { disableWarnings: true });
+    connectFirestoreEmulator(db, EMULATOR, 8080);
   }
 
   const store = new TrackerStore({
-    fs: { arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, increment, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch },
+    fs: {
+      arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocFromServer, getDocsFromServer, increment,
+      onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch,
+    },
     db,
     device: "web",
     storage: {
@@ -39,11 +42,15 @@ function createTracker() {
       await auth.authStateReady();
       return (auth.currentUser ?? (await signInAnonymously(auth)).user).uid;
     },
+    // Eski oturumlarda hesap silmek yeniden giriş ister; adsız hesapta giriş yoktur, oturum bırakılır.
+    signOut: () => (auth.currentUser ? deleteUser(auth.currentUser).catch(() => signOut(auth)) : undefined),
   });
 
-  // Başka sekmede dünya değişirse bu sekme de onu izler.
+  // Başka sekmede dünya değişirse bu sekme de onu izler; liste silinir ya da kodla başka liste gelirse baştan açılır.
   window.addEventListener("storage", (event) => {
     if (event.key === "paired_hunter_id") store.syncWorld();
+    const { ownId } = store.getState();
+    if (event.key === "hunter_id" && ownId && event.newValue !== ownId) location.reload();
   });
   return store;
 }

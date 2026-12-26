@@ -7,7 +7,7 @@ import { join } from "node:path";
 const aciklama = process.argv[2];
 if (!aciklama) throw new Error('Açıklama yaz: npm run guncelle -- "Ne değişti"');
 // Deneme sunucusu ayarı .env içinde açık kalsa bile pakete girmez.
-const env = { ...process.env, EXPO_PUBLIC_EMULATOR_HOST: "" };
+const env = { ...process.env, EXPO_PUBLIC_EMULATOR: "", EXPO_PUBLIC_EMULATOR_HOST: "" };
 const calistir = (komut) => execSync(komut, { stdio: "inherit", env });
 if (execSync("git status --porcelain -- .", { encoding: "utf8" }).trim()) throw new Error("Önce değişiklikleri commit et.");
 calistir("node scripts/apk-imza.mjs");

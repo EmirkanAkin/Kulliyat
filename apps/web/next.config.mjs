@@ -1,7 +1,10 @@
 import { fileURLToPath } from "node:url";
+import { emulatorHost } from "../../packages/core/src/emulator.js";
 
 const isDev = process.env.NODE_ENV === "development";
-const emulators = process.env.NEXT_PUBLIC_USE_EMULATORS === "1" ? " http://127.0.0.1:* ws://127.0.0.1:*" : "";
+const host = emulatorHost(process.env.NEXT_PUBLIC_EMULATOR || process.env.NEXT_PUBLIC_USE_EMULATORS);
+const emulators = host ? ` http://${host}:* ws://${host}:*` : "";
+if (isDev) console.info(host ? `Veritabanı: deneme sunucusu (${host})` : "Veritabanı: GERÇEK. Denemek için .env.local içinde NEXT_PUBLIC_EMULATOR=1 yap.");
 
 const csp = [
   "default-src 'self'",

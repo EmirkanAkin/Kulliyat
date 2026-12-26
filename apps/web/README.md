@@ -8,6 +8,6 @@ npm install
 npm run dev                  # http://localhost:3000
 ```
 
-Firebase hesabı olmadan denemek için depo kökünde `npm run emulators` çalıştır ve `.env.local` içinde `NEXT_PUBLIC_USE_EMULATORS=1` yap.
+Firebase hesabı olmadan denemek için depo kökünde `npm run emulators` çalıştır ve `.env.local` içinde `NEXT_PUBLIC_EMULATOR=1` yap.
 
 Vercel ayarı: **Root Directory** `apps/web`, "Include files outside the root directory" açık.

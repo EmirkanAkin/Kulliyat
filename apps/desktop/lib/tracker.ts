@@ -1,10 +1,10 @@
 import { initializeApp } from "firebase/app"
-import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth, signInAnonymously } from "firebase/auth"
+import { browserLocalPersistence, connectAuthEmulator, deleteUser, indexedDBLocalPersistence, initializeAuth, signInAnonymously, signOut } from "firebase/auth"
 import {
-  arrayRemove, arrayUnion, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, increment, initializeFirestore,
-  onSnapshot, persistentLocalCache, persistentMultipleTabManager, serverTimestamp, setDoc, updateDoc, writeBatch,
+  arrayRemove, arrayUnion, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocFromServer, getDocsFromServer,
+  increment, initializeFirestore, onSnapshot, persistentLocalCache, persistentMultipleTabManager, serverTimestamp, setDoc, updateDoc, writeBatch,
 } from "firebase/firestore"
-import { TrackerStore } from "@kulliyat/core"
+import { TrackerStore, emulatorHost } from "@kulliyat/core"
 
 const config = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -12,20 +12,23 @@ const config = {
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 }
-const EMULATORS = process.env.NEXT_PUBLIC_USE_EMULATORS === "1"
+const EMULATOR = emulatorHost(process.env.NEXT_PUBLIC_EMULATOR || process.env.NEXT_PUBLIC_USE_EMULATORS)
 
 function createTracker() {
-  const app = initializeApp(EMULATORS ? { apiKey: "demo", projectId: "demo-kulliyat" } : config)
+  const app = initializeApp(EMULATOR ? { apiKey: "demo", projectId: "demo-kulliyat" } : config)
   const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
   // Kayıtlar diskte de durur: bağlantı yokken açılır, değişiklikler sonra gönderilir. İki pencere aynı kaydı paylaşır.
   const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) })
-  if (EMULATORS) {
-    connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true })
-    connectFirestoreEmulator(db, "127.0.0.1", 8080)
+  if (EMULATOR) {
+    connectAuthEmulator(auth, `http://${EMULATOR}:9099`, { disableWarnings: true })
+    connectFirestoreEmulator(db, EMULATOR, 8080)
   }
 
   const store = new TrackerStore({
-    fs: { arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, increment, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch },
+    fs: {
+      arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocFromServer, getDocsFromServer, increment,
+      onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch,
+    },
     db,
     device: "desktop",
     storage: {
@@ -37,11 +40,19 @@ function createTracker() {
       await auth.authStateReady()
       return (auth.currentUser ?? (await signInAnonymously(auth)).user).uid
     },
+    // Eski oturumlarda hesap silmek yeniden giriş ister; adsız hesapta giriş yoktur, oturum bırakılır.
+    signOut: async () => {
+      if (auth.currentUser) await deleteUser(auth.currentUser).catch(() => signOut(auth))
+    },
   })
 
   // Ana pencerede başka bir dünyaya geçilince oyun üstü pencere de geçer.
   window.addEventListener("storage", (event) => {
     if (event.key === "paired_hunter_id") store.syncWorld()
+    if (event.key !== "hunter_id") return
+    // Her şey silindiyse yeni oturumu ana pencere açar; bu pencere onu bekler ki iki ayrı hesap oluşmasın.
+    if (!event.newValue) store.stop()
+    else if (event.newValue !== store.getState().ownId) location.reload()
   })
   store.start()
   return store

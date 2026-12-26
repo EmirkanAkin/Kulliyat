@@ -23,7 +23,7 @@
 - **Üç cihaz, tek liste:** Bir kodla telefonunu, bilgisayarını ya da arkadaşını bağlarsın. Değişiklik ötekilerde anında
   görünür.
 - **Yoldaş ve gözlemci:** Yoldaş seninle birlikte işaretler, gözlemci yalnız izler. Bağlantıyı istediğin an kaldırırsın.
-- **İnternetsiz de sayar:** Telefonda bağlantı yokken eklenen ölüm kaybolmaz, internet gelince gönderilir.
+- **İnternetsiz de sayar:** Telefonda bağlantı yokken eklenen oyun, boss ve ölüm kaybolmaz, internet gelince gönderilir.
 - **Hesap istemez:** E-posta ya da parola yok; açar açmaz kullanırsın.
 
 <details>
@@ -70,7 +70,7 @@ doğrulayabilirsin.
 
 ## Kayıtları geri getirme
 Aynı bölümdeki **Kurtarma kodu** 16 karakterlidir ve süresi dolmaz. Bir yere not al: uygulamayı silsen ya da cihaz
-değiştirsen de bu kodu girince kayıtların yeni cihaza geçer.
+değiştirsen de bu kodu girince kayıtların yeni cihaza geçer. Kodu almadıysan uygulama birkaç bosstan sonra hatırlatır.
 
 ## Oyun içi kısayollar
 | Kısayol | İşi |
@@ -98,6 +98,8 @@ Her boss ayrı bir kayıttır ve ölümler toplama işlemiyle yazılır; iki cih
 - Kayıtlarını yalnız sen ve davet ettiğin cihazlar görür. Rolü arayüz değil, sunucu denetler.
 - Uygulama; boss adlarını, sayıları, tarihleri ve cihaz türünü saklar. Ad, e-posta ya da konum istemez.
 - Kimliğin cihazda durur. Tarayıcı verisini ya da uygulamayı silersen kayıtlarına yalnız **kurtarma koduyla** dönebilirsin.
+- **Bütün kayıtlarımı sil** (webde **Kodla bağlan**, telefonda **Birlikte**, masaüstünde **Ayarlar** içinde) listeni,
+  kurtarma kodunu ve bağlı cihazları sunucudan siler.
 - Kurtarma kodunu kimseyle paylaşma; kodu giren kişi kayıtların sahibi olur.
 
 ## Geliştirme
@@ -112,11 +114,11 @@ npm run emulators                  # 1. terminal
 
 cd apps/web                        # 2. terminal (ya da apps/desktop)
 npm install
-cp .env.example .env.local         # NEXT_PUBLIC_USE_EMULATORS=1 yap
+cp .env.example .env.local         # NEXT_PUBLIC_EMULATOR=1 yap
 npm run dev
 ```
 
-Mobil için `apps/mobile` içinde `EXPO_PUBLIC_EMULATOR_HOST` değerine bilgisayarının ağ adresini yaz, `npm start` çalıştır.
+Mobil için `apps/mobile` içinde `EXPO_PUBLIC_EMULATOR` değerine bilgisayarının ağ adresini yaz, `npm start` çalıştır.
 
 | Komut (kökte) | İşi |
 | --- | --- |
@@ -138,3 +140,8 @@ Mobil için `apps/mobile` içinde `EXPO_PUBLIC_EMULATOR_HOST` değerine bilgisay
 ## Lisans
 [MIT](LICENSE) · Yazar: [EmirkanAkin](https://github.com/EmirkanAkin). Oyun adları ve kapak görselleri sahiplerine aittir;
 bu proje onlarla bağlantılı değildir.
+
+Web sürümündeki sesler [CC0](https://creativecommons.org/publicdomain/zero/1.0/) ile paylaşılmıştır:
+[Lament for a Warrior's Soul](https://opengameart.org/content/fantasy-lament-for-a-warriors-soul) (RandomMind),
+[Fireplace Sound loop](https://opengameart.org/content/fireplace-sound-loop) (PagDev),
+[Sword Sound Effects](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes) (StarNinjas).

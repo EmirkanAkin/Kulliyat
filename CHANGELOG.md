@@ -13,6 +13,15 @@
 **Masaüstü**
 - Oyundaki panel küçüldü. Panelde seçtiğin boss ana pencerede, ana pencerede seçtiğin boss panelde açılır.
 
+**Kayıtların**
+- Telefonda internet yokken oyun da eklenir, silinir ve seçilir; bağlantı gelince gönderilir.
+- "Bütün kayıtlarımı sil" üç uygulamada da var: listeni, kurtarma kodunu ve bağlı cihazları sunucudan siler.
+- Kurtarma kodunu almadıysan uygulama birkaç bosstan sonra hatırlatır.
+- Süresi geçen davet kodları sunucudan silinir.
+
+**Web**
+- Müzik, kamp ateşi ve kılıç sesi serbest lisanslı kayıtlarla değişti.
+
 ## 2.2.0
 
 **Kayıtlar kaybolmuyor**

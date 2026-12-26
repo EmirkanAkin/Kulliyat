@@ -55,6 +55,7 @@ export default function TogetherScreen() {
             <Share ready={ready} members={members} />
             <Connect ready={ready} onConnected={() => router.navigate('/')} />
             <Recovery ready={ready} count={bosses.length} onRecovered={() => router.navigate('/')} />
+            <Erase ready={ready} onErased={() => router.navigate('/')} />
           </>
         )}
       </ScrollView>
@@ -205,6 +206,25 @@ function Recovery({ ready, count, onRecovered }: { ready: boolean; count: number
       <ErrorText>{error}</ErrorText>
       <Button label="Kayıtlarımı geri getir" disabled={busy || !ready || code.length !== RECOVERY_LENGTH} onPress={ask} />
     </Panel>
+  );
+}
+
+function Erase({ ready, onErased }: { ready: boolean; onErased: () => void }) {
+  const { busy, error, run } = useTask();
+  const erase = () => run(async () => {
+    await tracker.deleteEverything();
+    onErased();
+    tracker.start();
+  });
+  return (
+    <>
+      <Button
+        label={busy ? 'Siliniyor…' : 'Bütün kayıtlarımı sil'}
+        disabled={busy || !ready}
+        onPress={() => confirm('Her şey silinsin mi?', 'Oyunların, bossların, ölümlerin ve kurtarma kodun sunucudan ve bu telefondan silinir. Listene bağlı cihazlar da ayrılır. Geri alınamaz.', 'Hepsini sil', erase)}
+      />
+      <ErrorText>{error}</ErrorText>
+    </>
   );
 }
 

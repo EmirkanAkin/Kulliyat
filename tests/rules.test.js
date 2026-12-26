@@ -53,7 +53,9 @@ test("gözlemci ve yabancı yazamaz; yoldaş sahipliği değiştiremez", async (
   await assertSucceeds(updateDoc(doc(as("yoldas"), "hunters/sahip/bosses/sekiro__owl"), { deaths: 2 }));
   await assertSucceeds(updateDoc(doc(as("yoldas"), "hunters/sahip"), { activeGame: "sekiro" }));
   await assertFails(updateDoc(doc(as("yoldas"), "hunters/sahip"), { owner: "yoldas" }));
-  await assertFails(deleteDoc(doc(as("sahip"), "hunters/sahip")));
+  for (const uid of ["yoldas", "gozcu", "yabanci"]) await assertFails(deleteDoc(doc(as(uid), "hunters/sahip")));
+  await assertFails(deleteDoc(doc(as("yabanci"), "hunters/HUNTER-ESKI")));
+  await assertSucceeds(deleteDoc(doc(as("sahip"), "hunters/sahip")));
 });
 
 test("geçersiz boss kaydı reddedilir", async () => {
@@ -131,4 +133,20 @@ test("kurtarma kodu: yalnız sahip üretir, yalnız kodu bilen dünyayı alır",
   // Dünyası taşınan cihaz kendi kimliğiyle başlayan yeni bir dünya açabilir, başkasınınkini açamaz.
   await assertSucceeds(setDoc(doc(as("sahip"), "hunters/sahip-1700000000000"), { ...world, owner: "sahip" }));
   await assertFails(setDoc(doc(as("sahip"), "hunters/yeni-1700000000000"), { ...world, owner: "sahip" }));
+});
+
+test("kurtarma kodunu yalnız listenin sahibi siler", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "recovery/KKKKKKKKKKKKKKKK"), { hunterId: "sahip" });
+    await setDoc(doc(db, "hunters/sahip/private/recovery"), { code: "KKKKKKKKKKKKKKKK" });
+  });
+  for (const uid of ["yoldas", "yabanci", null]) {
+    await assertFails(deleteDoc(doc(as(uid), "recovery/KKKKKKKKKKKKKKKK")));
+    await assertFails(deleteDoc(doc(as(uid), "hunters/sahip/private/recovery")));
+  }
+  const db = as("sahip");
+  const batch = writeBatch(db);
+  for (const path of ["recovery/KKKKKKKKKKKKKKKK", "hunters/sahip/private/recovery", "hunters/sahip"]) batch.delete(doc(db, path));
+  await assertSucceeds(batch.commit());
 });

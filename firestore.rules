@@ -65,7 +65,8 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['owner'])
           && holdsRecoveryCode())
       );
-      allow delete: if false;
+      // Kişi bütün verisini silerken; bosslar, cihazlar ve kurtarma kodu önce ya da birlikte gider.
+      allow delete: if signedIn() && resource.data.get('owner', null) == request.auth.uid;
 
       // Kurtarma kodunun sahibine gösterilen kopyası. Bağlı cihazlar okuyamaz.
       match /private/recovery {
@@ -73,6 +74,7 @@ service cloud.firestore {
         allow create: if isOwner()
           && request.resource.data.keys().hasOnly(['code'])
           && getAfter(/databases/$(database)/documents/recovery/$(request.resource.data.code)).data.hunterId == hunterId;
+        allow delete: if isOwner();
       }
       match /claims/{uid} {
         allow create, update: if signedIn()
@@ -133,6 +135,8 @@ service cloud.firestore {
         && code.matches('^[2-9A-HJ-NP-Z]{16}$')
         && request.resource.data.keys().hasOnly(['hunterId'])
         && get(/databases/$(database)/documents/hunters/$(request.resource.data.hunterId)).data.get('owner', null) == request.auth.uid;
+      allow delete: if signedIn()
+        && get(/databases/$(database)/documents/hunters/$(resource.data.hunterId)).data.get('owner', null) == request.auth.uid;
     }
 
     // Davet kodları: 6 karakter, 15 dakika. Listelenemez; yalnız kodu bilen okur.

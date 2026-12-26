@@ -23,10 +23,15 @@ export function SettingsView({ library, canEdit, desktop, showToast, onAddGame }
   })
   const askReset = () => setConfirmation({
     title: "Her şey silinsin mi?",
-    message: "Bütün oyunlar, bosslar ve ölümler geri gelmemek üzere silinir. Bağlı cihazlarda da silinir.",
+    message: "Bütün oyunların, bossların, ölümlerin ve kurtarma kodun sunucudan ve bu bilgisayardan silinir. Listene bağlı cihazlar da ayrılır. Geri alınamaz.",
     action: "Hepsini sil",
     onConfirm: async () => {
-      if (await tracker.reset()) showToast({ type: "info", message: "Bütün kayıtlar silindi." })
+      try {
+        await tracker.deleteEverything()
+        location.reload()
+      } catch (error) {
+        showToast({ type: "error", message: error instanceof Error ? error.message : "Silinemedi. Yeniden dene." })
+      }
     },
   })
 
@@ -56,8 +61,8 @@ export function SettingsView({ library, canEdit, desktop, showToast, onAddGame }
           ) : (
             <p className="text-muted">Henüz oyun yok.</p>
           )}
-          {canEdit && library.length > 0 && <button type="button" onClick={askReset} className="mt-4 min-h-11 text-[15px] text-muted underline-offset-4 hover:text-ink hover:underline">Bütün kayıtlarımı sil</button>}
-          {!canEdit && <p className="mt-4 text-[15px] text-muted">Yoldaşının listesini izlerken oyun ekleyip silemezsin.</p>}
+          <button type="button" onClick={askReset} className="mt-4 min-h-11 text-[15px] text-muted underline-offset-4 hover:text-ink hover:underline">Bütün kayıtlarımı sil</button>
+          {!canEdit && <p className="mt-2 text-[15px] text-muted">Yoldaşının listesini izlerken oyun ekleyip silemezsin.</p>}
         </section>
       </div>
       {desktop.version && <p className="mt-6 text-[15px] text-muted">Külliyat {desktop.version}</p>}

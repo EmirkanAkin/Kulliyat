@@ -1,6 +1,8 @@
 // Boss üzerindeki her değişiklik küçük bir işlemdir: { type, boss: { id, name, game, gameTitle }, at }
 // İnternet yokken işlemler telefonda sırada bekler. Uygulama gönderimin tam ortasında kapanmış olabilir;
 // bu yüzden aynı işlem iki kez uygulanırsa ikincisi hiçbir şeyi değiştirmez.
+// Oyun listesi ve seçim de aynı sıraya girer: game-add { game }, game-remove { id }, select { id }, track { boss }.
+import { gameInfo } from "./games.js";
 
 const EVENTS = { death: "died", slay: "slain", restore: "restored" };
 const NEW_BOSS = { deaths: 0, slain: false, slainAt: null, seconds: 0, added: false, history: [] };
@@ -10,8 +12,14 @@ const has = (boss, kind, at) => boss.history.some((event) => event.kind === kind
 /** Geri alınacak ölüm. Çok eski kayıtlarda ölümün zamanı yazılı değildir (`at` yok). */
 export const diedEvent = (boss, at) => boss.history.findLast((event) => event.kind === "died" && (event.at ?? null) === at);
 
-/** Olayı geçmişe yazılmayan işlemin uygulanıp uygulanmadığı sonradan anlaşılamaz. */
-export const isTraceable = (op) => op.type === "add" || op.type === "remove" || (Number.isFinite(op.at) && !op.silent);
+const LASTING = ["add", "remove", "game-add", "game-remove"];
+const CHOICES = ["select", "track"];
+
+/**
+ * Olayı geçmişe yazılmayan işlemin uygulanıp uygulanmadığı sonradan anlaşılamaz. Seçimler de öyledir: gönderilmiş eski
+ * bir seçim, o arada başka cihazda yapılanın yerine geçmesin.
+ */
+export const isTraceable = (op) => LASTING.includes(op.type) || (!CHOICES.includes(op.type) && Number.isFinite(op.at) && !op.silent);
 
 function change(boss, op) {
   const event = EVENTS[op.type] && !op.silent ? [{ kind: EVENTS[op.type], at: op.at }] : [];
@@ -38,4 +46,42 @@ export function applyOp(bosses, op) {
   if (index < 0) return op.type === "undo" ? bosses : [...bosses, change({ ...NEW_BOSS, ...op.boss, createdAt: op.at }, op)];
   const next = change(bosses[index], op);
   return next === bosses[index] ? bosses : bosses.map((boss, i) => (i === index ? next : boss));
+}
+
+/** Oyunun ekranda kullanılan hâli; bilinen oyunun adı kayıttan değil listeden gelir. */
+export const readGame = (id, game) => ({
+  id, title: gameInfo(id, game.title).title, cover: game.cover ?? null, hero: game.hero ?? null,
+  accent: game.accent ?? null, ground: game.ground ?? null, addedAt: game.addedAt ?? 0,
+});
+
+/** İşlemi bütün listeye uygular: bosslar, oyunlar, açık oyun ve takip edilen boss. Değişiklik yoksa aynı nesneyi döndürür. */
+export function applyWorldOp(world, op) {
+  switch (op.type) {
+    case "game-add": {
+      const { id, ...game } = op.game;
+      return world.games.some((item) => item.id === id) ? world : { ...world, games: [...world.games, readGame(id, game)] };
+    }
+    case "game-remove": {
+      const gone = world.bosses.filter((boss) => boss.game === op.id);
+      if (!gone.length && !world.games.some((game) => game.id === op.id)) return world;
+      return {
+        ...world,
+        games: world.games.filter((game) => game.id !== op.id),
+        bosses: world.bosses.filter((boss) => boss.game !== op.id),
+        activeGame: world.activeGame === op.id ? null : world.activeGame,
+        tracked: gone.some((boss) => boss.id === world.tracked) ? null : world.tracked,
+      };
+    }
+    case "select": return world.activeGame === op.id ? world : { ...world, activeGame: op.id };
+    case "track": {
+      const id = op.boss?.id ?? null;
+      const missing = op.boss && !world.bosses.some((boss) => boss.id === id);
+      if (world.tracked === id && !missing) return world;
+      return { ...world, tracked: id, bosses: missing ? [...world.bosses, { ...NEW_BOSS, ...op.boss, createdAt: op.at }] : world.bosses };
+    }
+    default: {
+      const bosses = applyOp(world.bosses, op);
+      return bosses === world.bosses ? world : { ...world, bosses };
+    }
+  }
 }

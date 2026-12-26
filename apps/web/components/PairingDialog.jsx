@@ -5,7 +5,7 @@ import { BackIcon, CloseIcon, CopyIcon } from "./icons";
 
 const ROLES = { editor: "Yoldaş", observer: "Gözlemci" };
 const DEVICES = { web: "Web", desktop: "Masaüstü", mobile: "Telefon" };
-const TITLES = { menu: "Birlikte say", recover: "Kurtarma kodu" };
+const TITLES = { menu: "Birlikte say", recover: "Kurtarma kodu", erase: "Her şeyi sil" };
 const codeField = "w-full rounded-xl border border-line bg-panel text-center font-mono text-ink placeholder:text-muted/60 focus:border-accent focus:outline-none";
 
 const Option = ({ title, note, ...props }) => (
@@ -64,7 +64,7 @@ function Connect({ onConnected }) {
   );
 }
 
-function Menu({ members, onConnected, onInvite, onRecover }) {
+function Menu({ members, canDelete, onConnected, onInvite, onRecover, onErase }) {
   const { busy, error, run } = useTask();
   const share = (role) => run(async () => onInvite(await tracker.share(role)));
   return (
@@ -93,6 +93,7 @@ function Menu({ members, onConnected, onInvite, onRecover }) {
           </ul>
         </section>
       )}
+      {canDelete && <button type="button" onClick={onErase} className="-my-2 min-h-11 text-left text-[15px] text-muted underline-offset-4 hover:underline">Bütün kayıtlarımı sil</button>}
     </>
   );
 }
@@ -145,8 +146,27 @@ function Recovery({ count, onRecovered }) {
   );
 }
 
-export default function PairingDialog({ members, count, onClose, onConnected, onRecovered }) {
-  const [view, setView] = useState("menu"); // "menu" | "recover" | { code, role }
+function Erase({ count, onCancel }) {
+  const { busy, error, run } = useTask();
+  const erase = () => run(async () => {
+    await tracker.deleteEverything();
+    localStorage.removeItem("selected_game");
+    location.reload();
+  });
+  return (
+    <>
+      <p>Oyunların, {count ? `${count} boss kaydın` : "boss kayıtların"} ve kurtarma kodun sunucudan ve bu tarayıcıdan silinir. Listene bağlı cihazlar da ayrılır. Geri alınamaz.</p>
+      <div className="flex gap-2.5">
+        <button type="button" disabled={busy} onClick={onCancel} className="button-line flex-1">Vazgeç</button>
+        <button type="button" disabled={busy} onClick={erase} className="button-accent flex-1">{busy ? "Siliniyor…" : "Hepsini sil"}</button>
+      </div>
+      <Problem>{error}</Problem>
+    </>
+  );
+}
+
+export default function PairingDialog({ start, members, count, canDelete, onClose, onConnected, onRecovered }) {
+  const [view, setView] = useState(start); // "menu" | "recover" | "erase" | { code, role }
   const dialog = useRef(null);
   useEffect(() => dialog.current.showModal(), []);
 
@@ -162,9 +182,10 @@ export default function PairingDialog({ members, count, onClose, onConnected, on
         <button type="button" onClick={() => dialog.current.close()} aria-label="Kapat" className="icon-button"><CloseIcon /></button>
       </header>
       <div className="flex flex-col gap-6 p-6">
-        {view === "menu" ? <Menu members={members} onConnected={onConnected} onInvite={setView} onRecover={() => setView("recover")} />
+        {view === "menu" ? <Menu members={members} canDelete={canDelete} onConnected={onConnected} onInvite={setView} onRecover={() => setView("recover")} onErase={() => setView("erase")} />
           : view === "recover" ? <Recovery count={count} onRecovered={onRecovered} />
-            : <Invite invite={view} />}
+            : view === "erase" ? <Erase count={count} onCancel={() => setView("menu")} />
+              : <Invite invite={view} />}
       </div>
     </dialog>
   );

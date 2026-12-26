@@ -23,6 +23,8 @@ export type TrackerState = {
   role: Role;
   /** Yalnız `offline: true` verilen uygulamada: sunucuya ulaşılamıyor, telefondaki liste gösteriliyor. */
   offline: boolean;
+  /** Kendi listenin kurtarma kodu hiç alınmamış ve hatırlatma susturulmamış. */
+  remindRecovery: boolean;
   bosses: Boss[];
   games: AddedGame[];
   activeGame: string | null;
@@ -67,6 +69,9 @@ export function gameArt(game: { id: string; cover?: string | null; hero?: string
 export function heroPosition(focus: number, crop: "wide" | "square" | "tall"): number;
 export function initials(title: string): string;
 
+/** Deneme sunucusunun adresi; ayar boşsa `null`, anlaşılmazsa hata. */
+export function emulatorHost(value: string | undefined): string | null;
+
 export type SteamGame = { steam: number; title: string; hero: string | null; cover: string | null };
 export function searchSteam(query: string, options?: { request?: typeof fetch; limit?: number }): Promise<SteamGame[]>;
 
@@ -82,6 +87,7 @@ export function normalizeRole(role: unknown): Role;
 export function isActive(boss: Boss, tracked: string | null): boolean;
 export function splitBosses(bosses: LibraryBoss[], tracked: string | null): { met: LibraryBoss[]; waiting: LibraryBoss[]; first: LibraryBoss | null };
 export function summary(bosses: Boss[]): { total: number; slain: number; deaths: number; seconds: number };
+export function needsRecovery(state: TrackerState): boolean;
 export function ownGames(state: Pick<TrackerState, "activeGame" | "tracked" | "bosses" | "games">): string[];
 export function buildLibrary(games: AddedGame[], bosses: Boss[]): LibraryGame[];
 export function formatDuration(seconds: number): string;
@@ -107,6 +113,8 @@ export type TrackerOptions = {
   db: object;
   /** Anonim oturumu açar ve kullanıcı kimliğini döndürür. */
   signIn: () => Promise<string>;
+  /** Oturumu sunucudan siler; `deleteEverything` için gerekir. */
+  signOut?: () => Promise<void>;
   storage: {
     get(key: string): string | null | Promise<string | null>;
     set(key: string, value: string): void | Promise<void>;
@@ -134,6 +142,10 @@ export class TrackerStore {
   disconnect: () => Promise<void>;
   recoveryCode: () => Promise<string>;
   recover: (code: string) => Promise<void>;
+  /** Kurtarma kodu hatırlatmasını bir hafta susturur. */
+  remindLater: () => void;
+  /** Sunucudaki ve cihazdaki her şeyi siler. Sonra sayfa yenilenir ya da `start` çağrılır. */
+  deleteEverything: () => Promise<void>;
   removeMember: (uid: string) => Promise<boolean>;
   addBoss: (name: string, game?: string | null, options?: { exact?: boolean }) => BossRef;
   addDeath: (boss: BossRef) => void;
@@ -144,7 +156,6 @@ export class TrackerStore {
   removeBoss: (id: string) => Promise<boolean>;
   addGame: (title: string, look?: GameLook | string | null) => string;
   removeGame: (id: string) => Promise<boolean>;
-  reset: () => Promise<boolean>;
   setActiveGame: (id: string | null) => Promise<boolean>;
   track: (boss: BossRef | null) => Promise<boolean>;
 }
