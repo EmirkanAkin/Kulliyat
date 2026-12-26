@@ -1,0 +1,173 @@
+import { useDeferredValue, useEffect, useRef, useState } from "react";
+import { ACCENTS, accentFor, bossesOf, gameId, isKnownGame, searchGames } from "@kulliyat/core";
+import { artOf, paletteStyle, readPalette } from "../lib/look";
+import { Backdrop, Cover } from "./Art";
+import { CloseIcon, ImageIcon, SearchIcon } from "./icons";
+
+const SHOWN = 8;
+const WAIT_MS = 350;
+
+/** Listede olmayan oyunları Steam'de arar; yazma bitince bir kez sorar. */
+function useSteam(query) {
+  const [result, setResult] = useState({ query: "", games: [] });
+  useEffect(() => {
+    if (query.length < 2) return undefined;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch(`/api/games?q=${encodeURIComponent(query)}`, { signal: controller.signal });
+        setResult({ query, games: response.ok ? await response.json() : [] });
+      } catch (error) {
+        if (error.name !== "AbortError") setResult({ query, games: [] });
+      }
+    }, WAIT_MS);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
+  return { games: result.query === query ? result.games : [], searching: query.length >= 2 && result.query !== query };
+}
+
+/** Görselin renkleri; okunana kadar ve okunamazsa `null`. */
+function useImageColors(url) {
+  const [read, setRead] = useState({ url: null, palette: null });
+  useEffect(() => {
+    if (!url) return undefined;
+    let current = true;
+    readPalette(url).then((palette) => current && setRead({ url, palette }));
+    return () => { current = false; };
+  }, [url]);
+  return read.url === url ? read.palette : null;
+}
+
+function noteFor(game, added) {
+  if (added) return "Listende var";
+  if (isKnownGame(game.id)) return `${bossesOf(game.id).length} boss hazır`;
+  return game.hero || game.cover ? "Görseli hazır, bossları sen eklersin" : "Adıyla eklenir";
+}
+
+function Result({ game, active, added, onClick }) {
+  return (
+    <li>
+      <button type="button" aria-pressed={active} onClick={onClick} className={`flex w-full items-center gap-4 rounded-[14px] border-2 p-2 text-left ${active ? "border-accent" : "border-transparent hover:border-line"}`}>
+        <span style={paletteStyle(game)} className="shrink-0"><Cover game={game} className="block h-[76px] w-[52px] rounded-lg" /></span>
+        <span className="min-w-0">
+          <span lang={isKnownGame(game.id) ? "en" : "tr"} className="block text-lg leading-tight font-semibold">{game.fullTitle ?? game.title}</span>
+          <span className="text-[15px] text-muted">{noteFor(game, added)}</span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function Swatches({ colors, value, onChange }) {
+  return (
+    <div role="group" aria-label="Vurgu rengi" className="flex gap-2">
+      {colors.map((color, index) => (
+        <button key={color} type="button" aria-label={index ? `Renk ${index + 1}` : "Önerilen renk"} aria-pressed={color === value} onClick={() => onChange(color)} className={`size-12 rounded-2xl border-2 p-1 ${color === value ? "border-ink" : "border-transparent"}`}>
+          <span className="block size-full rounded-[10px]" style={{ background: color }} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export default function AddGame({ library, onAdd, onClose }) {
+  const [query, setQuery] = useState("");
+  const [chosenId, setChosenId] = useState(null);
+  const [accent, setAccent] = useState(null);
+  const [image, setImage] = useState(null); // null: kapalı, "": açık ama boş
+  const dialog = useRef(null);
+  const typed = query.trim();
+  const { games: steam, searching } = useSteam(useDeferredValue(typed));
+
+  useEffect(() => dialog.current.showModal(), []);
+
+  const added = (id) => library.some((game) => game.id === id);
+  const known = searchGames(typed).filter((game) => typed || !added(game.id)).slice(0, SHOWN);
+  const found = steam.map((game) => ({ ...game, id: gameId(game.title) })).filter((game) => !isKnownGame(game.id));
+  const results = [...known, ...found];
+  const own = typed && gameId(typed);
+  if (own && !results.some((game) => game.id === own)) results.push({ id: own, title: typed });
+  const chosen = results.find((game) => game.id === chosenId) ?? results.find((game) => !added(game.id)) ?? results[0];
+
+  const ownImage = /^https:\/\/\S+$/.test(image ?? "") ? image : null;
+  const custom = chosen && !isKnownGame(chosen.id);
+  const draft = custom && ownImage ? { ...chosen, hero: ownImage, cover: chosen.cover ?? ownImage } : chosen;
+  const colors = useImageColors(custom ? draft.hero ?? draft.cover : null);
+  const suggested = colors?.accent ?? (chosen && accentFor(chosen.title));
+  const picked = accent ?? suggested;
+  const look = custom ? { ...draft, accent: picked, ground: colors?.ground } : draft;
+
+  const choose = (id) => {
+    setChosenId(id);
+    setAccent(null);
+    setImage(null);
+  };
+  return (
+    <dialog
+      ref={dialog} onClose={onClose} aria-labelledby="add-title" style={look && paletteStyle(look)}
+      onClick={(event) => event.target === dialog.current && dialog.current.close()}
+      className="m-auto h-dvh max-h-dvh w-full max-w-none bg-ground text-ink backdrop:bg-black/75 md:h-[min(820px,94dvh)] md:w-[min(1160px,94vw)] md:rounded-[24px]"
+    >
+      <div className="flex h-full flex-col md:grid md:grid-cols-[400px_1fr]">
+        <section className="flex min-h-0 flex-1 flex-col bg-panel px-5 pt-5 md:px-7 md:pt-7">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 id="add-title" className="title text-5xl">Oyun ekle</h2>
+            <button type="button" onClick={() => dialog.current.close()} aria-label="Kapat" className="icon-button hover:bg-ground md:hidden"><CloseIcon /></button>
+          </div>
+          <label className="flex h-14 shrink-0 items-center gap-3 rounded-[14px] border border-muted/70 bg-ground px-4 text-muted focus-within:border-accent">
+            <SearchIcon />
+            <input autoFocus type="text" aria-label="Oyun adı" placeholder="Oyunun adını yaz" maxLength={80} autoComplete="off" value={query} onChange={(event) => { setQuery(event.target.value); choose(null); }} className="min-w-0 flex-1 bg-transparent text-lg text-ink outline-none placeholder:text-muted" />
+          </label>
+          <ul className="-mx-2 mt-4 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-5">
+            {results.map((game) => <Result key={game.id} game={game} added={added(game.id)} active={game.id === chosen?.id} onClick={() => choose(game.id)} />)}
+            {searching && <li role="status" className="px-2 py-3 text-muted">Steam&apos;de aranıyor…</li>}
+          </ul>
+        </section>
+
+        {look && (
+          <section aria-label="Önizleme" className="flex min-w-0 shrink-0 flex-col gap-4 border-t p-5 md:gap-6 md:border-0 md:p-8">
+            <div className="relative hidden min-h-0 flex-1 overflow-hidden rounded-[22px] border md:block">
+              <Backdrop game={look} className="absolute inset-0" />
+              <button type="button" onClick={() => dialog.current.close()} aria-label="Kapat" className="icon-button absolute top-4 right-4 bg-ground/85"><CloseIcon /></button>
+              <div className="absolute inset-x-7 bottom-7 flex flex-wrap items-end justify-between gap-4">
+                <div className="min-w-0">
+                  <h3 className="title text-[clamp(44px,5vw,62px)] break-words">{look.title}</h3>
+                  <p className="mt-2 text-[17px] text-muted">Böyle görünecek</p>
+                </div>
+                <span aria-hidden="true" className="button-accent min-h-14 px-9 text-[19px]">Öldüm</span>
+              </div>
+            </div>
+            {custom && (
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                <p>
+                  <span className="block font-semibold">Vurgu rengi</span>
+                  <span className="hidden text-[15px] text-muted md:block">{colors ? "İlki oyunun görselinden bulundu" : "İlki oyunun adına göre seçildi"}</span>
+                </p>
+                <Swatches colors={[suggested, ...ACCENTS.filter((color) => color !== suggested).slice(0, 3)]} value={picked} onChange={setAccent} />
+              </div>
+            )}
+            {custom && image !== null && (
+              <label className="block">
+                <span className="mb-1.5 block text-[15px] text-muted">Görselin internet adresi. Bir resme sağ tıklayıp “resim adresini kopyala” diyebilirsin.</span>
+                <input autoFocus type="url" placeholder="https://" maxLength={500} value={image} onChange={(event) => { setImage(event.target.value.trim()); setAccent(null); }} className="field" />
+              </label>
+            )}
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button" disabled={added(chosen.id) || Boolean(image && !ownImage)}
+                onClick={() => { if (onAdd(look.title, custom ? { cover: artOf(look).cover, hero: look.hero, accent: look.accent, ground: look.ground } : null)) dialog.current.close(); }}
+                className="button-ink min-h-14 flex-1 px-10 text-lg md:flex-none"
+              >
+                {added(chosen.id) ? "Listende var" : "Oyunu ekle"}
+              </button>
+              {custom && image === null && <button type="button" onClick={() => setImage("")} className="button-line min-h-14"><ImageIcon /> Kendi görselini koy</button>}
+            </div>
+          </section>
+        )}
+      </div>
+    </dialog>
+  );
+}

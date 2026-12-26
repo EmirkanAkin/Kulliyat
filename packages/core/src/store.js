@@ -223,7 +223,7 @@ export class TrackerStore {
       if (this.#state.worldId !== worldId) return;
       console.error(error);
       if (!own && isDenied(error)) {
-        this.#leave("Bu dünyayla bağlantın sona ermiş. Dünyanın sahibinden yeni bir kod iste.");
+        this.#leave("Bu listeyle bağlantın kesildi. Sahibinden yeni bir kod iste.");
       } else {
         this.#stopListening();
         this.#lost("Veriler alınamadı. Yeniden deneniyor…");
@@ -258,7 +258,7 @@ export class TrackerStore {
       // Sahip bağlantıyı kaldırırsa ya da rolü değişirse bu cihaz hemen öğrenir.
       this.#unsubscribe.push(onSnapshot(doc(this.#db, "hunters", worldId, "members", this.#state.uid), (snapshot) => {
         if (!snapshot.exists()) {
-          if (!snapshot.metadata?.fromCache) this.#leave("Bu dünyayla bağlantın sona ermiş. Dünyanın sahibinden yeni bir kod iste.");
+          if (!snapshot.metadata?.fromCache) this.#leave("Bu listeyle bağlantın kesildi. Sahibinden yeni bir kod iste.");
         } else if (normalizeRole(snapshot.data().role) !== this.#state.role) {
           this.#set({ role: normalizeRole(snapshot.data().role) });
         }
@@ -412,15 +412,15 @@ export class TrackerStore {
     const { getDoc, setDoc, deleteDoc, doc } = this.#fs;
     const { ownId, uid, worldId } = this.#state;
     if (!uid) throw new TrackerError("not_ready", "Bağlantı henüz hazır değil. Birazdan yeniden dene.");
-    if (!isCompleteCode(input)) throw new TrackerError("bad_code", "6 karakterli mühür kodunu gir.");
+    if (!isCompleteCode(input)) throw new TrackerError("bad_code", "6 karakterli kodu gir.");
     const code = cleanCode(input);
     const session = await withTimeout(getDoc(doc(this.#db, "pairing_sessions", code))).catch((error) => {
       if (isDenied(error)) return null;
       throw connectionError(error);
     });
-    if (!session?.exists()) throw new TrackerError("not_found", "Mühür bulunamadı ya da süresi doldu.");
+    if (!session?.exists()) throw new TrackerError("not_found", "Kod bulunamadı ya da süresi doldu.");
     const { hunterId, role } = session.data();
-    if (hunterId === ownId) throw new TrackerError("own_code", "Bu kod kendi dünyana ait.");
+    if (hunterId === ownId) throw new TrackerError("own_code", "Bu kod kendi listene ait.");
     try {
       await withTimeout(setDoc(doc(this.#db, "hunters", hunterId, "members", uid), {
         role, code, device: this.#device, joinedAt: this.#now(),

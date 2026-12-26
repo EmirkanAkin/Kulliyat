@@ -130,7 +130,17 @@ export function gameArt({ id, cover, hero }) {
   return {
     hero: hero || (known ? STEAM_ART + known.hero : null),
     cover: cover || (known ? STEAM_ART + known.cover : null),
+    focus: (!hero && known?.focus) || 0.5,
   };
+}
+
+// ratio: görselin kutudan kaç kat geniş olduğu, at: karakterin kutuda duracağı yer.
+const CROPS = { wide: { ratio: 1.3, at: 0.64 }, tall: { ratio: 4.4, at: 0.5 } };
+
+/** Geniş görsel kırpılınca karakter görünür kalsın: yatay `object-position` yüzdesi. */
+export function heroPosition(focus, crop) {
+  const { ratio, at } = CROPS[crop];
+  return Math.round(clamp((focus * ratio - at) / (ratio - 1)) * 100);
 }
 
 /** Kapağı olmayan oyunun üzerinde yazan baş harfler. */

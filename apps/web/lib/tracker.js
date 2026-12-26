@@ -53,12 +53,27 @@ export const tracker = typeof window === "undefined" ? null : createTracker();
 
 let started = false;
 
-/** Oturum, ziyaretçi içeri girince açılır: sayfaya yalnız bakan botlar boş hesap oluşturmasın. */
+/** Oturum, ziyaretçi bir oyun seçince ya da kod girince açılır: sayfaya yalnız bakan botlar boş hesap oluşturmasın. */
 export function startTracker() {
   if (started) return;
   started = true;
   tracker.start();
 }
 
-// Daha önce kullanmış biri beklemesin; listesi giriş ekranının arkasında yüklenir.
-if (tracker && localStorage.getItem("hunter_id")) startTracker();
+/** Oturumu açar ve liste gelince biter; bağlantı yoksa gelene kadar bekler. */
+export function whenReady() {
+  startTracker();
+  return new Promise((resolve) => {
+    if (tracker.getState().status === "ready") return resolve();
+    const stop = tracker.subscribe(() => {
+      if (tracker.getState().status !== "ready") return;
+      stop();
+      resolve();
+    });
+  });
+}
+
+/** Bu tarayıcıda daha önce liste açılmış mı? */
+export const isReturning = () => localStorage.getItem("hunter_id") !== null;
+
+if (tracker && isReturning()) startTracker();

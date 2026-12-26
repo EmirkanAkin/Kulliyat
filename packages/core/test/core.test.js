@@ -4,8 +4,8 @@ import { BOSS_ALIASES } from "../src/aliases.js";
 import { BOSSES } from "../src/bosses.js";
 import { MINOR_BOSSES } from "../src/minor-bosses.js";
 import {
-  ACCENTS, GAMES, bossId, buildLibrary, bossesOf, cleanCode, convertLegacy, contrast, createCode, fold, formatDuration, gameArt, gameId, gameInfo, gamePalette, initials,
-  isCompleteCode, normalizeRole, paletteFromPixels, resolveBoss, searchBosses, searchGames, searchSteam, slug, suggestGame, summary,
+  ACCENTS, GAMES, bossId, buildLibrary, bossesOf, cleanCode, convertLegacy, contrast, createCode, fold, formatDuration, gameArt, gameId, gameInfo, gamePalette, heroPosition, initials,
+  isCompleteCode, normalizeRole, paletteFromPixels, resolveBoss, searchBosses, searchGames, searchSteam, slug, splitName, suggestGame, summary,
 } from "../src/index.js";
 
 test("oyun adları tek kimliğe iner", () => {
@@ -117,6 +117,9 @@ test("renkler: her oyunun takımı okunur, eklenen oyununki hep aynı çıkar", 
   assert.equal(initials("Ori and the Blind Forest"), "OA");
   assert.equal(initials("Furi"), "FU");
   assert.equal(gameArt({ id: "bloodborne" }).hero, null);
+  assert.equal(heroPosition(0, "wide"), 0);
+  assert.equal(heroPosition(0.5, "tall"), 50);
+  assert.equal(heroPosition(1, "wide"), 100);
   assert.match(gameArt({ id: "elden-ring" }).hero, /^https:\/\/shared\.akamai\.steamstatic\.com\/.*library_hero\.jpg$/);
 });
 
@@ -197,4 +200,12 @@ test("Steam araması: yalnız oyunlar, görselleriyle gelir", async () => {
   assert.match(asked[0], /term=ori%20%26%20will$/);
   assert.deepEqual(await searchSteam("a", { request }), []);
   await assert.rejects(searchSteam("ori", { request: async () => ({ ok: false, status: 429 }) }), /429/);
+});
+
+test("boss adı ve unvanı ayrılır", () => {
+  assert.deepEqual(splitName("Malenia, Blade of Miquella"), { title: "Malenia", epithet: "Blade of Miquella" });
+  assert.deepEqual(splitName("Laxasia the Complete"), { title: "Laxasia", epithet: "the Complete" });
+  for (const name of ["Fire Giant", "Deacons of the Deep", "Scylla and the Sirens", "Watcher at the Edge", "Şövalye"]) {
+    assert.deepEqual(splitName(name), { title: name, epithet: "" });
+  }
 });

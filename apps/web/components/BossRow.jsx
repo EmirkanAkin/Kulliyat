@@ -1,0 +1,65 @@
+import { useEffect, useRef, useState } from "react";
+import { formatDuration, isCatalogBoss, splitName } from "@kulliyat/core";
+import { useConfirm } from "../lib/hooks";
+import { TrashIcon, UndoIcon } from "./icons";
+
+const SLAY_MS = 450;
+
+/** Bilinen adlar İngilizcedir; ekran okuyucu doğru okusun. */
+const nameLang = (boss) => (isCatalogBoss(boss.game, boss.name) ? "en" : "tr");
+
+export default function BossRow({ boss, canEdit, actions }) {
+  const [slaying, setSlaying] = useState(false);
+  const [asking, setAsking] = useConfirm();
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const { slain, deaths } = boss;
+  const { title, epithet } = splitName(boss.name);
+  const time = boss.seconds >= 60 ? `${formatDuration(boss.seconds)} savaştın` : "";
+  const slay = () => {
+    actions.slash();
+    setSlaying(true);
+    timer.current = setTimeout(() => actions.slay(boss), SLAY_MS);
+  };
+
+  return (
+    <li className={`flex animate-rise flex-wrap items-center gap-x-4.5 gap-y-2.5 border-t py-3.5 transition-opacity duration-300 ${slaying && !slain ? "opacity-40" : ""}`}>
+      <span aria-label={`${deaths} ölüm`} className={`title min-w-[74px] text-5xl leading-[0.9] ${slain ? "text-muted" : "text-accent"}`}>
+        <span key={deaths} className={`inline-block ${deaths ? "animate-pop" : ""}`}>{deaths}</span>
+      </span>
+      <span className="min-w-0 flex-1 basis-40">
+        <span lang={nameLang(boss)} className={`relative inline-block text-[19px] leading-tight font-semibold ${slain ? "text-muted" : ""}`}>
+          {title}
+          <span aria-hidden="true" className={`absolute top-1/2 left-0 h-0.5 bg-ink transition-[width] duration-300 ${slaying && !slain ? "w-full" : "w-0"}`} />
+        </span>
+        {(epithet || time) && <span className="block text-[15px] text-muted">{epithet && <span lang="en">{epithet}</span>}{epithet && time && ", "}{time}</span>}
+      </span>
+      {canEdit && (
+        <span className="flex w-full items-center gap-2 md:w-auto">
+          <button type="button" disabled={slain || deaths === 0} onClick={() => actions.undoDeath(boss)} aria-label={`${title}: son ölümü geri al`} title="Son ölümü geri al" className={`icon-button order-last md:order-none ${slain ? "md:invisible max-md:hidden" : ""}`}>
+            <UndoIcon />
+          </button>
+          <button
+            type="button"
+            onClick={() => (asking ? actions.remove(boss) : setAsking(true))}
+            onBlur={() => setAsking(false)}
+            aria-label={asking ? `${title} silinsin, onayla` : `${title} kaydını sil`}
+            title={asking ? "Onayla" : "Sil"}
+            className={`icon-button order-last md:order-none ${asking ? "w-auto bg-accent px-3 font-semibold text-on-accent" : ""}`}
+          >
+            {asking ? "Silinsin mi?" : <TrashIcon />}
+          </button>
+          {slain ? (
+            <button type="button" onClick={() => { setSlaying(false); actions.restore(boss); }} className="button flex-1 border md:w-[236px] md:flex-none">Kesilmedi yap</button>
+          ) : (
+            <>
+              <button type="button" onClick={() => actions.die(boss)} className="button-accent flex-1 px-4 text-[17px] md:w-[114px] md:flex-none">Öldüm</button>
+              <button type="button" disabled={slaying} onClick={slay} className="button-ink flex-1 px-4 text-[17px] md:w-[114px] md:flex-none">Kestim</button>
+            </>
+          )}
+        </span>
+      )}
+    </li>
+  );
+}

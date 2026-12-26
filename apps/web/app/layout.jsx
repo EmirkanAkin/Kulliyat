@@ -1,22 +1,30 @@
-import { Cinzel, Inter } from "next/font/google";
+import { Barlow, Barlow_Condensed } from "next/font/google";
+import { gameArt } from "@kulliyat/core";
 import "./globals.css";
 
-const cinzel = Cinzel({ subsets: ["latin", "latin-ext"], weight: ["400", "600"], variable: "--font-cinzel" });
-const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter" });
+const barlow = Barlow({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600", "700"], variable: "--font-barlow" });
+const condensed = Barlow_Condensed({ subsets: ["latin", "latin-ext"], weight: ["600", "700"], variable: "--font-condensed" });
 
 export const metadata = {
   metadataBase: new URL("https://enhanced-boss-tracker.vercel.app"),
-  title: "Düşenlerin Külliyatı — Boss takipçisi",
-  description: "Soulslike oyunlarda boss ve ölümlerini takip et; telefonun, bilgisayarın ve arkadaşınla aynı listeyi paylaş.",
-  openGraph: { title: "Düşenlerin Külliyatı", description: "Soulslike boss ve ölüm takipçisi", locale: "tr_TR", type: "website", images: ["/arkaplan.webp"] },
+  title: "Külliyat: boss ve ölüm sayacı",
+  description: "Elli oyunun bossları hazır. Kaç kere öldüğünü say; telefonun, bilgisayarın ve arkadaşınla aynı listeyi kullan.",
+  openGraph: { title: "Kaç kere öldün?", description: "Boss ve ölüm sayacı. Hesap açman gerekmez.", locale: "tr_TR", type: "website", images: [gameArt({ id: "elden-ring" }).hero] },
 };
 
-export const viewport = { themeColor: "#0a0a0a", colorScheme: "dark" };
+export const viewport = { themeColor: "#081619", colorScheme: "dark" };
+
+// Listesi olan biri açılışta tanıtım sayfasını görmesin diye sayfa çizilmeden önce işaretlenir.
+const RETURNING = 'try{if(localStorage.getItem("hunter_id"))document.documentElement.dataset.returning=""}catch{}';
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="tr" className={`${cinzel.variable} ${inter.variable}`}>
-      <body className="font-sans text-gray-300 antialiased selection:bg-[#d4af37] selection:text-black">{children}</body>
+    <html lang="tr" className={`${barlow.variable} ${condensed.variable}`} suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://shared.akamai.steamstatic.com" />
+        <script dangerouslySetInnerHTML={{ __html: RETURNING }} />
+      </head>
+      <body>{children}</body>
     </html>
   );
 }

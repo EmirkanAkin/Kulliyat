@@ -8,8 +8,8 @@ const csp = [
   // Next.js sayfanın başlangıç verisini satır içi betikle gönderir.
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  // Firestore bağlantı koptuğunda ağı bu adresteki 1 piksellik resimle sınar.
-  "img-src 'self' data: https://www.google.com/images/cleardot.gif",
+  // Kapaklar Steam'den gelir; kullanıcı kendi oyununa başka bir adresten görsel de verebilir.
+  "img-src 'self' data: https:",
   "font-src 'self'",
   `connect-src 'self' https://*.googleapis.com${emulators}${isDev ? " ws:" : ""}`,
   "frame-ancestors 'none'",

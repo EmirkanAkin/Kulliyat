@@ -21,3 +21,10 @@ export function slug(value) {
   const code = Array.from(folded, (char) => char.codePointAt(0).toString(36)).join("-").slice(0, 80);
   return code ? `x-${code}` : "";
 }
+
+/** "Malenia, Blade of Miquella" → ad ve unvan. Unvanı olmayan adda `epithet` boştur. */
+export function splitName(name) {
+  const text = String(name ?? "").trim();
+  const [, title, epithet] = /^([^,(]{2,}), (?!and )(.{3,})$/.exec(text) ?? /^((?:(?! the ).){2,}?)(?<! (?:of|and|in|from|at|to|for|with|on|&)) (the .{3,})$/i.exec(text) ?? [];
+  return epithet ? { title, epithet } : { title: text, epithet: "" };
+}

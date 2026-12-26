@@ -63,7 +63,8 @@ export function paletteFromPixels(pixels: ArrayLike<number>): Palette;
 export function paletteFromAccent(accent: string): Palette;
 export function accentFor(title: string): string;
 export function contrast(a: string, b: string): number;
-export function gameArt(game: { id: string; cover?: string | null; hero?: string | null }): { hero: string | null; cover: string | null };
+export function gameArt(game: { id: string; cover?: string | null; hero?: string | null }): { hero: string | null; cover: string | null; focus: number };
+export function heroPosition(focus: number, crop: "wide" | "tall"): number;
 export function initials(title: string): string;
 
 export type SteamGame = { steam: number; title: string; hero: string | null; cover: string | null };
@@ -86,6 +87,7 @@ export function formatDuration(seconds: number): string;
 
 export function fold(value: unknown): string;
 export function slug(value: unknown): string;
+export function splitName(name: string): { title: string; epithet: string };
 export function convertLegacy(data: object, now: number): {
   bosses: (Boss & { createdAt: number })[];
   games: Record<string, { title: string | null; cover: string | null; addedAt: number }>;
