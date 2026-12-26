@@ -4,25 +4,27 @@ import { useRef, useState } from "react"
 import { GripHorizontal, X } from "lucide-react"
 import { bridge } from "@/lib/electron"
 
-const KEY = "overlay_position"
+const KEY = "overlay_corner"
+const MARGIN = 24
+const WIDTH = 416
 type Point = { x: number; y: number }
 
-/** Panelin en az bir köşesi ekranda kalır; çözünürlük değişse de kaybolmaz. */
-const clamp = ({ x, y }: Point): Point => {
-  const limitX = Math.max(0, window.innerWidth / 2 - 120)
-  const limitY = Math.max(0, window.innerHeight / 2 - 80)
-  return { x: Math.min(limitX, Math.max(-limitX, x)), y: Math.min(limitY, Math.max(-limitY, y)) }
-}
+/** Panelin başlığı hep ekranda kalır; çözünürlük değişse de tutulup taşınabilir. */
+const clamp = ({ x, y }: Point): Point => ({
+  x: Math.min(window.innerWidth - 160, Math.max(160 - WIDTH, x)),
+  y: Math.min(window.innerHeight - 80, Math.max(0, y)),
+})
 
+/** Sol üst köşenin yeri. İlk açılışta sağ üsttedir: oyunun ortasını kapatmaz, liste uzayınca aşağı büyür. */
 function savedPosition(): Point {
   if (typeof window === "undefined") return { x: 0, y: 0 }
   try {
     const { x, y } = JSON.parse(localStorage.getItem(KEY) ?? "")
     if (Number.isFinite(x) && Number.isFinite(y)) return clamp({ x, y })
   } catch {
-    // Kayıt yok ya da bozuk: ortada açılır.
+    // Kayıt yok ya da bozuk: köşede açılır.
   }
-  return { x: 0, y: 0 }
+  return clamp({ x: window.innerWidth - WIDTH - MARGIN, y: MARGIN })
 }
 
 export function PanelFrame({ children, actions }: { children: React.ReactNode; actions?: React.ReactNode }) {
@@ -32,8 +34,10 @@ export function PanelFrame({ children, actions }: { children: React.ReactNode; a
   return (
     <section
       suppressHydrationWarning
+      onPointerEnter={() => bridge()?.overlayHover(true)}
+      onPointerLeave={() => { if (!drag.current) bridge()?.overlayHover(false) }}
       style={{ transform: `translate(${position.x}px, ${position.y}px)` }}
-      className="flex max-h-[70vh] w-[26rem] flex-col overflow-hidden rounded-2xl border border-gold/30 bg-neutral-950/95 shadow-2xl"
+      className="absolute top-0 left-0 flex max-h-[70vh] w-[26rem] flex-col overflow-hidden rounded-2xl border border-gold/30 bg-neutral-950/95 shadow-2xl"
     >
       <div
         className="flex h-11 shrink-0 cursor-grab touch-none items-center justify-between border-b border-gold/20 pr-2 pl-4 active:cursor-grabbing"

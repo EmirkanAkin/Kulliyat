@@ -21,6 +21,7 @@
 - **Üç cihaz, tek liste:** Bir kodla telefonunu, bilgisayarını ya da arkadaşını bağlarsın. Değişiklik ötekilerde anında
   görünür.
 - **Yoldaş ve gözlemci:** Yoldaş seninle birlikte işaretler, gözlemci yalnız izler. Bağlantıyı istediğin an kaldırırsın.
+- **İnternetsiz de sayar:** Telefonda bağlantı yokken eklenen ölüm kaybolmaz, internet gelince gönderilir.
 - **Hesap istemez:** E-posta ya da parola yok; açar açmaz kullanırsın.
 
 Hazır oyunlar: Elden Ring, Sekiro, Bloodborne, Dark Souls I–II–III, Demon's Souls, Lies of P.
@@ -52,12 +53,17 @@ doğrulayabilirsin.
 2. Çıkan 6 karakterli kodu öteki cihazda **Mühre bağlan** bölümüne gir. Kod 15 dakika geçerlidir.
 3. Bağlantı sen kaldırana kadar sürer. Bağlanan cihazın kendi kayıtları silinmez; ayrılınca geri gelir.
 
+## Kayıtları geri getirme
+Aynı bölümdeki **Kurtarma kodu** 16 karakterlidir ve süresi dolmaz. Bir yere not al: uygulamayı silsen ya da cihaz
+değiştirsen de bu kodu girince kayıtların yeni cihaza geçer.
+
 ## Oyun içi kısayollar
 | Kısayol | İşi |
 | --- | --- |
-| `Shift+Tab` | Paneli göster / gizle |
+| `F9` | Paneli göster / gizle |
 | `F7` | +1 ölüm |
 | `F8` | Boss kesildi |
+| `F6` | Son işlemi geri al |
 
 Kısayollar **Yönetim** bölümünden değişir ve yalnız takip açıkken çalışır. Panel tam ekran oyunda görünmüyorsa oyunu
 kenarlıksız pencereye al.
@@ -76,7 +82,8 @@ Her boss ayrı bir kayıttır ve ölümler toplama işlemiyle yazılır; iki cih
 ## Güvenlik ve gizlilik
 - Kayıtlarını yalnız sen ve davet ettiğin cihazlar görür. Rolü arayüz değil, sunucu denetler.
 - Uygulama; boss adlarını, sayıları, tarihleri ve cihaz türünü saklar. Ad, e-posta ya da konum istemez.
-- Kimliğin cihazda durur. Tarayıcı verisini ya da uygulamayı silersen kayıtlarına dönemezsin; önce ikinci bir cihaz bağla.
+- Kimliğin cihazda durur. Tarayıcı verisini ya da uygulamayı silersen kayıtlarına yalnız **kurtarma koduyla** dönebilirsin.
+- Kurtarma kodunu kimseyle paylaşma; kodu giren kişi kayıtların sahibi olur.
 
 ## Geliştirme
 Firebase hesabı gerekmez, emülatörle çalışır. Node.js 24+ (npm 11+), Java 25+ ve

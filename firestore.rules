@@ -23,6 +23,12 @@ service cloud.firestore {
       function isEditor() {
         return isMember() && get(memberPath()).data.role == 'editor';
       }
+      // Kurtarma kodunu bilen kişi: kodu `claims` altına yazabilmiş, kod da bu dünyayı gösteriyor.
+      function holdsRecoveryCode() {
+        let claim = /databases/$(database)/documents/hunters/$(hunterId)/claims/$(request.auth.uid);
+        return exists(claim)
+          && get(/databases/$(database)/documents/recovery/$(get(claim).data.code)).data.hunterId == hunterId;
+      }
       function isLegacy() {
         return !('owner' in resource.data);
       }
@@ -38,7 +44,7 @@ service cloud.firestore {
       allow list: if false;
 
       allow create: if signedIn()
-        && hunterId == request.auth.uid
+        && (hunterId == request.auth.uid || hunterId.matches('^' + request.auth.uid + '-[0-9]{13}$'))
         && request.resource.data.keys().hasOnly(['owner', 'version', 'games', 'activeGame', 'tracked', 'createdAt'])
         && request.resource.data.owner == request.auth.uid
         && validWorld(request.resource.data);
@@ -54,8 +60,29 @@ service cloud.firestore {
         || (!isLegacy() && isEditor()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['games', 'activeGame', 'tracked'])
           && validWorld(request.resource.data))
+        || (!isLegacy()
+          && request.resource.data.owner == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['owner'])
+          && holdsRecoveryCode())
       );
       allow delete: if false;
+
+      // Kurtarma kodunun sahibine gösterilen kopyası. Bağlı cihazlar okuyamaz.
+      match /private/recovery {
+        allow get: if isOwner();
+        allow create: if isOwner()
+          && request.resource.data.keys().hasOnly(['code'])
+          && getAfter(/databases/$(database)/documents/recovery/$(request.resource.data.code)).data.hunterId == hunterId;
+      }
+      match /claims/{uid} {
+        allow create, update: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['code'])
+          && request.resource.data.code is string
+          && request.resource.data.code.matches('^[2-9A-HJ-NP-Z]{16}$')
+          && get(/databases/$(database)/documents/recovery/$(request.resource.data.code)).data.hunterId == hunterId;
+        allow delete: if signedIn() && request.auth.uid == uid;
+      }
 
       match /bosses/{bossId} {
         function validBoss(data) {
@@ -96,6 +123,16 @@ service cloud.firestore {
           && request.time < invite().createdAt + duration.value(15, 'm');
         allow delete: if signedIn() && (request.auth.uid == uid || isOwner());
       }
+    }
+
+    // Kurtarma kodları: 16 karakter, süresiz. Listelenemez; yalnız kodu bilen okur, yalnız dünyanın sahibi üretir.
+    match /recovery/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && code.matches('^[2-9A-HJ-NP-Z]{16}$')
+        && request.resource.data.keys().hasOnly(['hunterId'])
+        && get(/databases/$(database)/documents/hunters/$(request.resource.data.hunterId)).data.get('owner', null) == request.auth.uid;
     }
 
     // Davet kodları: 6 karakter, 15 dakika. Listelenemez; yalnız kodu bilen okur.

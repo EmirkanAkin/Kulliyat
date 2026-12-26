@@ -1,3 +1,18 @@
+## 2.2.0
+
+**Kayıtlar kaybolmuyor**
+- Kurtarma kodu eklendi: uygulama silinse ya da cihaz değişse de 16 karakterli kodla kayıtlar geri gelir.
+- Telefonda internet yokken eklenen boss ve ölümler saklanır, uygulama kapansa da bağlantı gelince gönderilir.
+
+**Oyun üstü panel**
+- Paneli açma tuşu `F9` oldu; `Shift+Tab` Steam'in kendi paneliyle çakışıyordu. Kendin seçtiğin tuşlar değişmez.
+- `F6` ya da paneldeki düğme son ölümü, yanlışlıkla kesildi denen bossu geri alır.
+- Bilgisayar başından 10 dakika ayrılınca savaş süresi durur.
+- Panel ekranı karartmaz; panelin dışındaki tıklamalar oyuna gider.
+
+**Web**
+- Yanlış eklenen ölüm geri alınabilir.
+
 ## 2.1.0
 
 - Masaüstü uygulaması kendini günceller: yeni sürüm çıkınca kenar çubuğunda görünür, "Güncelle" deyince iner ve yeniden açılır.

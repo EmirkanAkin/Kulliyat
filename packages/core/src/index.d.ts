@@ -19,6 +19,8 @@ export type TrackerState = {
   ownId: string | null;
   worldId: string | null;
   role: Role;
+  /** Yalnız `offline: true` verilen uygulamada: sunucuya ulaşılamıyor, telefondaki liste gösteriliyor. */
+  offline: boolean;
   bosses: Boss[];
   games: AddedGame[];
   activeGame: string | null;
@@ -54,8 +56,10 @@ export function isCatalogBoss(game: string, name: string): boolean;
 
 export const CODE_LENGTH: number;
 export const CODE_MINUTES: number;
-export function createCode(random?: (length: number) => Uint8Array): string;
-export function cleanCode(input: string): string;
+export const RECOVERY_LENGTH: number;
+export function createCode(random?: (length: number) => Uint8Array, length?: number): string;
+export function cleanCode(input: string, length?: number): string;
+export function formatRecovery(code: string): string;
 export function isCompleteCode(code: string): boolean;
 export function normalizeRole(role: unknown): Role;
 
@@ -91,6 +95,8 @@ export type TrackerOptions = {
   };
   device: "web" | "desktop" | "mobile";
   random?: (length: number) => Uint8Array;
+  /** Firestore kendisi diske yazamıyorsa (React Native) liste ve bekleyen işlemler `storage` içinde tutulur. */
+  offline?: boolean;
   now?: () => number;
 };
 
@@ -107,6 +113,8 @@ export class TrackerStore {
   share: (role: "editor" | "observer") => Promise<{ code: string; role: "editor" | "observer"; expiresAt: number }>;
   connect: (code: string) => Promise<{ role: Role }>;
   disconnect: () => Promise<void>;
+  recoveryCode: () => Promise<string>;
+  recover: (code: string) => Promise<void>;
   removeMember: (uid: string) => Promise<boolean>;
   addBoss: (name: string, game?: string | null, options?: { exact?: boolean }) => BossRef;
   addDeath: (boss: BossRef) => void;

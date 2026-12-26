@@ -99,6 +99,7 @@ export default function Home() {
     slash: sound.playSlash,
     slay: tracker?.slay,
     die: tracker?.addDeath,
+    undoDeath: tracker?.undoDeath,
     restore: tracker?.restore,
     remove: async (boss) => {
       if (await tracker.removeBoss(boss.id)) showToast({ type: "success", title: "Mühür kırıldı", message: `${boss.name} silindi.` });
@@ -157,7 +158,12 @@ export default function Home() {
       {pairing && (
         <PairingDialog
           members={state.members}
+          count={state.bosses.length}
           onClose={() => setPairing(false)}
+          onRecovered={() => {
+            setPairing(false);
+            showToast({ type: "success", title: "Kayıtların geldi", message: "Listen bu cihaza taşındı." });
+          }}
           onConnected={(role) => {
             setPairing(false);
             showToast({ type: "success", title: "Ruh çağrıldı", message: ROLE_TEXT[role] });

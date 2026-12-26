@@ -1,12 +1,14 @@
 "use client"
 
 import { useState } from "react"
-import { Search, Target } from "lucide-react"
-import { fold, type LibraryGame } from "@kulliyat/core"
+import { Search, Target, Undo2 } from "lucide-react"
+import { fold, type Boss, type LibraryGame } from "@kulliyat/core"
 import { tracker } from "@/lib/tracker"
 import { PanelFrame } from "./panel-frame"
 
-export function BossPicker({ game, canEdit, loading }: { game: LibraryGame | null; canEdit: boolean; loading: boolean }) {
+type Props = { game: LibraryGame | null; canEdit: boolean; loading: boolean; undoable: Boss | null; onUndo: () => void }
+
+export function BossPicker({ game, canEdit, loading, undoable, onUndo }: Props) {
   const [search, setSearch] = useState("")
   if (loading || !canEdit || !game) {
     return (
@@ -27,6 +29,11 @@ export function BossPicker({ game, canEdit, loading }: { game: LibraryGame | nul
           <h1 className="text-lg font-semibold">Hangi bosstasın?</h1>
           <p lang="en" className="text-xs text-gold">{game.fullTitle}</p>
         </div>
+        {undoable && (
+          <button type="button" onClick={onUndo} className="button-plain w-full">
+            <Undo2 className="h-4 w-4" aria-hidden /> {undoable.name} kesildi, geri al
+          </button>
+        )}
         <label className="flex items-center gap-2 rounded-lg border bg-black/40 px-3 py-2 text-sm focus-within:border-gold/60">
           <Search className="h-4 w-4 text-neutral-400" aria-hidden />
           <input type="search" aria-label="Boss ara" placeholder="Boss ara" value={search} onChange={(event) => setSearch(event.target.value)} className="w-full bg-transparent outline-none placeholder:text-neutral-400" />

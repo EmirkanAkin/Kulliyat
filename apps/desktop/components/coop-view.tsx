@@ -1,8 +1,9 @@
 "use client"
 
 import { useState } from "react"
-import { Check, Copy, Eye, Link2, Monitor, Shield, Unlink } from "lucide-react"
-import { CODE_LENGTH, CODE_MINUTES, cleanCode, type Member } from "@kulliyat/core"
+import { Check, Copy, Eye, KeyRound, Link2, Monitor, Shield, Unlink } from "lucide-react"
+import { CODE_LENGTH, CODE_MINUTES, RECOVERY_LENGTH, cleanCode, formatRecovery, type Member } from "@kulliyat/core"
+import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog"
 import { PageHeader } from "@/components/page-header"
 import type { ShowToast, useTracker } from "@/lib/hooks"
 import { tracker } from "@/lib/tracker"
@@ -40,6 +41,7 @@ export function CoopView({ state, showToast }: { state: ReturnType<typeof useTra
           <>
             <Share members={state.members} ready={state.status === "ready"} />
             <Connect ready={state.status === "ready"} showToast={showToast} />
+            <Recovery ready={state.status === "ready"} count={state.bosses.length} showToast={showToast} />
           </>
         )}
       </div>
@@ -170,5 +172,80 @@ function Connect({ ready, showToast }: { ready: boolean; showToast: ShowToast })
       </button>
       <p id="pair-error" role="alert" className="min-h-5 text-center text-sm text-danger">{error}</p>
     </form>
+  )
+}
+
+function Recovery({ ready, count, showToast }: { ready: boolean; count: number; showToast: ShowToast }) {
+  const [saved, setSaved] = useState("")
+  const [code, setCode] = useState("")
+  const [error, setError] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
+
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true)
+    setError("")
+    try {
+      await action()
+    } catch (problem) {
+      setError(messageOf(problem))
+    }
+    setBusy(false)
+  }
+  const recover = () =>
+    run(async () => {
+      await tracker.recover(code)
+      setCode("")
+      setSaved("")
+      showToast({ type: "info", message: "Kayıtların bu bilgisayara taşındı." })
+    })
+
+  return (
+    <section className="panel col-span-2">
+      <h2 className="mb-1 font-semibold">Kayıtlarını kaybetme</h2>
+      <p className="mb-4 text-sm text-muted-foreground">
+        Bilgisayarı değiştirirsen ya da uygulamanın verisi silinirse listen kurtarma koduyla geri gelir. Kodu bir yere yaz ve kimseyle paylaşma.
+      </p>
+      <div className="grid grid-cols-2 gap-6">
+        {saved ? (
+          <div className="flex items-center gap-3">
+            <output className="field flex-1 text-center font-mono text-lg select-all">{formatRecovery(saved)}</output>
+            <button type="button" className="button-gold" onClick={() => navigator.clipboard.writeText(formatRecovery(saved)).then(() => showToast({ type: "info", message: "Kurtarma kodu kopyalandı." }), () => setError("Kod kopyalanamadı. Elle yazabilirsin."))}>
+              <Copy className="h-4 w-4" aria-hidden /> Kopyala
+            </button>
+          </div>
+        ) : (
+          <button type="button" disabled={busy || !ready} onClick={() => run(async () => setSaved(await tracker.recoveryCode()))} className="button-gold">
+            <KeyRound className="h-4 w-4" aria-hidden /> Kurtarma kodumu göster
+          </button>
+        )}
+        <form
+          className="flex items-center gap-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (!count) return void recover()
+            setConfirmation({
+              title: "Kayıtlar taşınsın mı?",
+              message: `Koddaki liste bu bilgisayara taşınır. Buradaki ${count} boss kaydının yerine geçer ve o kayıtlara bir daha dönülemez.`,
+              action: "Taşı",
+              onConfirm: recover,
+            })
+          }}
+        >
+          <input
+            aria-label="Kurtarma kodu"
+            autoComplete="off"
+            spellCheck={false}
+            value={formatRecovery(code)}
+            onChange={(event) => setCode(cleanCode(event.target.value, RECOVERY_LENGTH))}
+            placeholder="Kurtarma kodun varsa yaz"
+            className="field flex-1 font-mono"
+          />
+          <button type="submit" disabled={busy || !ready || code.length !== RECOVERY_LENGTH} className="button-gold">Geri getir</button>
+        </form>
+      </div>
+      <p role="alert" className="mt-3 text-center text-sm text-danger empty:hidden">{error}</p>
+      <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
+    </section>
   )
 }

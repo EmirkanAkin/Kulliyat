@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { after, before, beforeEach, test } from "node:test";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
-import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, setLogLevel, updateDoc } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, setLogLevel, updateDoc, writeBatch } from "firebase/firestore";
 
 let env;
 const as = (uid) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
@@ -97,4 +97,38 @@ test("sahipsiz eski dünya bir kez sahiplenilir, içeriği sahiplenmeden değiş
   await assertSucceeds(updateDoc(doc(as("a"), "hunters/HUNTER-ESKI"), { owner: "a" }));
   await assertFails(updateDoc(doc(as("b"), "hunters/HUNTER-ESKI"), { owner: "b" }));
   await assertFails(setDoc(doc(as("a"), "hunters/HUNTER-YENI"), { ...world, owner: "a" }));
+});
+
+test("kurtarma kodu: yalnız sahip üretir, yalnız kodu bilen dünyayı alır", async () => {
+  const code = "ABCDEFGHJKMNPQRS";
+  const make = (uid, id = code) => {
+    const db = as(uid);
+    const batch = writeBatch(db);
+    batch.set(doc(db, `recovery/${id}`), { hunterId: "sahip" });
+    batch.set(doc(db, "hunters/sahip/private/recovery"), { code: id });
+    return batch.commit();
+  };
+  await assertFails(make("yabanci"));
+  await assertFails(make("yoldas"));
+  await assertFails(make("sahip", "ABCDEF"));
+  await assertSucceeds(make("sahip"));
+  await assertFails(make("sahip", "BBBBBBBBBBBBBBBB"));
+  for (const uid of ["yoldas", "gozcu", "yabanci"]) await assertFails(getDoc(doc(as(uid), "hunters/sahip/private/recovery")));
+  await assertFails(getDocs(collection(as("yabanci"), "recovery")));
+
+  const take = (uid) => updateDoc(doc(as(uid), "hunters/sahip"), { owner: uid });
+  await assertFails(take("yabanci"));
+  await assertFails(take("yoldas"));
+  await assertFails(setDoc(doc(as("yabanci"), "hunters/sahip/claims/yabanci"), { code: "CCCCCCCCCCCCCCCC" }));
+  await assertFails(setDoc(doc(as("yabanci"), "hunters/sahip/claims/yeni"), { code }));
+  await assertSucceeds(setDoc(doc(as("yeni"), "hunters/sahip/claims/yeni"), { code }));
+  await assertFails(updateDoc(doc(as("yeni"), "hunters/sahip"), { owner: "yabanci" }));
+  await assertFails(updateDoc(doc(as("yeni"), "hunters/sahip"), { owner: "yeni", activeGame: "sekiro" }));
+  await assertSucceeds(take("yeni"));
+  await assertFails(getDoc(doc(as("sahip"), "hunters/sahip")));
+  await assertFails(take("sahip"));
+
+  // Dünyası taşınan cihaz kendi kimliğiyle başlayan yeni bir dünya açabilir, başkasınınkini açamaz.
+  await assertSucceeds(setDoc(doc(as("sahip"), "hunters/sahip-1700000000000"), { ...world, owner: "sahip" }));
+  await assertFails(setDoc(doc(as("sahip"), "hunters/yeni-1700000000000"), { ...world, owner: "sahip" }));
 });

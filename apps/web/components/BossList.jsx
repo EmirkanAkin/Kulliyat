@@ -112,6 +112,9 @@ function BossRow({ boss, canEdit, kindled, isNew, actions }) {
               <button type="button" onClick={() => { setHit(hit + 1); actions.die(boss); }} className="action chamfer border-[#8a3838] bg-[#2a0f0f] text-[#e58080] hover:border-[#a84a4a] hover:bg-[#351515] hover:text-[#ff9f9f]">
                 Öldün
               </button>
+              <button type="button" disabled={boss.deaths === 0} onClick={() => actions.undoDeath(boss)} aria-label={`${boss.name}: son ölümü geri al`} title="Son ölümü geri al" className="flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center border border-[#332b1f] bg-[#0a0907] text-[#b3a26c] transition-colors hover:border-[#4a3f2d] hover:text-[#d8c684] disabled:cursor-default disabled:opacity-35">
+                <UndoIcon />
+              </button>
             </>
           )}
           {canEdit && <RemoveButton boss={boss} onConfirm={() => later("remove", REMOVE_MS, () => actions.remove(boss))} />}

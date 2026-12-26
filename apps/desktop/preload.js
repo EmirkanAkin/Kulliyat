@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('kulliyat', {
   minimize: () => ipcRenderer.send('window-minimize'),
   close: () => ipcRenderer.send('window-close'),
   toggleOverlay: () => ipcRenderer.send('overlay-toggle'),
+  overlayHover: (inside) => ipcRenderer.send('overlay-hover', inside === true),
+  idleSeconds: () => ipcRenderer.invoke('idle-seconds'),
   overlayIdle: () => ipcRenderer.send('overlay-idle'),
   getState: () => ipcRenderer.invoke('get-state'),
   setOverlay: (enabled) => ipcRenderer.invoke('set-overlay', enabled === true),

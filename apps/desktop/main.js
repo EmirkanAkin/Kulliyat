@@ -1,8 +1,8 @@
-const { app, BrowserWindow, globalShortcut, ipcMain, net, protocol, screen, session, shell } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, net, powerMonitor, protocol, screen, session, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { DEFAULTS, parseShortcut } = require('./shortcuts');
+const { DEFAULTS, parseShortcut, readShortcuts } = require('./shortcuts');
 const updater = require('./updater');
 
 const DEV = !app.isPackaged && process.argv.includes('--dev');
@@ -59,19 +59,14 @@ const configPath = () => path.join(app.getPath('userData'), 'config.json');
 
 function loadConfig() {
   try {
-    const saved = JSON.parse(fs.readFileSync(configPath(), 'utf8'));
-    shortcuts = {
-      overlay: parseShortcut(saved.shortcut) ?? DEFAULTS.overlay,
-      death: parseShortcut(saved.deathShortcut) ?? DEFAULTS.death,
-      slay: parseShortcut(saved.defeatShortcut) ?? DEFAULTS.slay,
-    };
+    shortcuts = readShortcuts(JSON.parse(fs.readFileSync(configPath(), 'utf8')));
   } catch (error) {
     if (error.code !== 'ENOENT') console.error('Ayarlar okunamadı:', error);
   }
 }
 
 function saveConfig() {
-  const data = { shortcut: shortcuts.overlay, deathShortcut: shortcuts.death, defeatShortcut: shortcuts.slay };
+  const data = { version: 2, shortcut: shortcuts.overlay, deathShortcut: shortcuts.death, defeatShortcut: shortcuts.slay, undoShortcut: shortcuts.undo };
   fs.writeFileSync(configPath(), JSON.stringify(data, null, 2));
 }
 
@@ -156,7 +151,8 @@ function setOverlayVisible(visible) {
   if (!overlayWindow || !overlay.enabled) return;
   overlay.visible = visible;
   clearTimeout(hideTimer);
-  overlayWindow.setIgnoreMouseEvents(!visible);
+  // Fare yalnız panelin üstündeyken yakalanır (`overlay-hover`); kalan her yerde oyuna gider.
+  overlayWindow.setIgnoreMouseEvents(true, { forward: visible });
   if (visible) overlayWindow.showInactive();
   // Gizliyken pencere tamamen kapanır; oyunun üstünde boş bir katman çizilmez.
   if (!visible) hideTimer = setTimeout(() => overlayWindow?.hide(), FADE_MS);
@@ -171,6 +167,7 @@ const ACTIONS = {
   overlay: () => setOverlayVisible(!overlay.visible),
   death: () => runAction('death'),
   slay: () => runAction('slay'),
+  undo: () => runAction('undo'),
 };
 
 /** Arayüz gizliyse bildirim görünsün diye pencere kısa süreliğine açılır; bildirim bitince `overlay-idle` gelir. */
@@ -276,6 +273,7 @@ const handle = (channel, handler) => ipcMain.handle(channel, (event, data) => (t
 on('window-minimize', () => mainWindow?.minimize());
 on('window-close', () => mainWindow?.close());
 on('overlay-toggle', () => setOverlayVisible(!overlay.visible));
+on('overlay-hover', (inside) => { if (overlay.visible) overlayWindow?.setIgnoreMouseEvents(inside !== true, { forward: true }); });
 on('update-install', installUpdate);
 on('overlay-idle', () => { if (!overlay.visible) overlayWindow?.hide(); });
 handle('get-state', () => ({ overlay: { ...overlay }, shortcuts: { ...shortcuts }, version: app.getVersion(), update: updateView(update), updated }));
@@ -283,6 +281,7 @@ handle('set-overlay', async (enabled) => {
   if (!enabled) await closeOverlay();
   return { failed: enabled ? openOverlay() ?? [] : [] };
 });
+handle('idle-seconds', () => powerMonitor.getSystemIdleTime());
 handle('set-shortcut', (data) => setShortcut(data?.name, data?.value));
 
 // — Başlangıç —

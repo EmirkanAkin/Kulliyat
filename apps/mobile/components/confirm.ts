@@ -2,7 +2,7 @@ import { Alert, Platform } from 'react-native';
 import { isCatalogBoss, type Boss } from '@kulliyat/core';
 import { tracker } from '@/lib/tracker';
 
-function confirm(title: string, message: string, action: string, onConfirm: () => void) {
+export function confirm(title: string, message: string, action: string, onConfirm: () => void) {
   // React Native'in uyarı penceresi tarayıcıda çalışmaz.
   if (Platform.OS === 'web') {
     if (window.confirm(`${title}\n\n${message}`)) onConfirm();

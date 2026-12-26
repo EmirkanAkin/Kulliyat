@@ -8,6 +8,7 @@ const ROWS: [ShortcutName, string][] = [
   ["overlay", "Arayüzü göster / gizle"],
   ["death", "+1 ölüm"],
   ["slay", "Boss kesildi"],
+  ["undo", "Son işlemi geri al"],
 ]
 
 export function ShortcutSettings({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {

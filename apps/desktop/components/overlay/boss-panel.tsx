@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { ChevronLeft, Plus, Swords, Timer, Volume2, VolumeX } from "lucide-react"
+import { ChevronLeft, Plus, Swords, Timer, Undo2, Volume2, VolumeX } from "lucide-react"
 import { formatDuration, type Boss } from "@kulliyat/core"
 import type { OverlayAction } from "@/lib/electron"
 import { isMuted, setMuted } from "@/lib/sound"
@@ -10,9 +10,9 @@ import { PanelFrame } from "./panel-frame"
 
 const ICON_BUTTON = "grid h-8 w-8 place-items-center rounded-lg text-neutral-300 hover:bg-white/10 hover:text-white"
 
-type Props = { boss: Boss; gameTitle: string; seconds: number; canEdit: boolean; onAct: (action: OverlayAction) => void }
+type Props = { boss: Boss; gameTitle: string; seconds: number; paused: boolean; canEdit: boolean; onAct: (action: OverlayAction) => void }
 
-export function BossPanel({ boss, gameTitle, seconds, canEdit, onAct }: Props) {
+export function BossPanel({ boss, gameTitle, seconds, paused, canEdit, onAct }: Props) {
   const [muted, setMutedState] = useState(isMuted)
   const toggleSound = () => {
     setMuted(!muted)
@@ -37,7 +37,7 @@ export function BossPanel({ boss, gameTitle, seconds, canEdit, onAct }: Props) {
             <span className="text-xs text-online">Canlı izliyorsun</span>
           )}
           <span className="flex items-center gap-1.5 rounded-md border border-gold/25 bg-gold/10 px-2.5 py-1 font-mono text-xs text-gold tabular-nums">
-            <Timer className="h-3.5 w-3.5" aria-hidden /> {formatDuration(seconds)}
+            <Timer className="h-3.5 w-3.5" aria-hidden /> {formatDuration(seconds)}{paused && " · durdu"}
           </span>
         </div>
         <h1 className="font-serif text-3xl leading-tight font-semibold text-balance">{boss.name}</h1>
@@ -55,6 +55,9 @@ export function BossPanel({ boss, gameTitle, seconds, canEdit, onAct }: Props) {
               </button>
               <button type="button" onClick={() => onAct("slay")} className="button border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20">
                 <Swords className="h-4 w-4" aria-hidden /> Kestim
+              </button>
+              <button type="button" onClick={() => onAct("undo")} disabled={boss.deaths === 0} className="button-plain">
+                <Undo2 className="h-4 w-4" aria-hidden /> Geri al
               </button>
             </div>
           )}

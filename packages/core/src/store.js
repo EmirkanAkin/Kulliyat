@@ -1,11 +1,14 @@
 import { bossId, resolveBoss } from "./catalog.js";
 import { gameId, gameInfo, isKnownGame } from "./games.js";
 import { convertLegacy } from "./legacy.js";
-import { CODE_MINUTES, cleanCode, createCode, isCompleteCode, normalizeRole } from "./pairing.js";
+import { applyOp, diedEvent, isTraceable } from "./ops.js";
+import { CODE_MINUTES, RECOVERY_LENGTH, cleanCode, createCode, isCompleteCode, normalizeRole } from "./pairing.js";
 
-const KEYS = { own: "hunter_id", world: "paired_hunter_id", role: "paired_role" };
+const KEYS = { own: "hunter_id", world: "paired_hunter_id", role: "paired_role", cache: "world_cache", outbox: "outbox" };
 const RETRY_MS = 5000;
 const HISTORY_LIMIT = 2000;
+const CACHE_MS = 400;
+const SLOW_MS = 8000;
 
 const EMPTY_WORLD = { bosses: [], games: [], activeGame: null, tracked: null, members: [] };
 
@@ -40,18 +43,30 @@ const readBoss = (snapshot) => {
  * bu yüzden web, Electron ve React Native'de aynı kod çalışır.
  *
  * Her boss ayrı belgedir ve ölümler `increment` ile yazılır: iki cihaz aynı anda yazınca kayıt kaybolmaz.
+ *
+ * Web ve Electron'da Firestore kayıtları kendisi diske yazar. React Native'de yazamaz; orada `offline: true`
+ * verilir: son liste ve henüz gönderilmemiş işlemler `storage` içinde tutulur, bağlantı gelince gönderilir.
  */
 export class TrackerStore {
   #fs; #db; #signIn; #storage; #device; #random; #now;
-  #state = { status: "loading", error: null, uid: null, ownId: null, worldId: null, role: "owner", ...EMPTY_WORLD };
+  #state = { status: "loading", error: null, uid: null, ownId: null, worldId: null, role: "owner", offline: false, ...EMPTY_WORLD };
   #listeners = new Set();
   #noticeListeners = new Set();
   #unsubscribe = [];
   #retry = null;
   #run = 0;
   #lastEvent = 0;
+  #offline;
+  /** Sunucudaki liste geldi mi? Gelene kadar telefondaki liste gösterilir ve işlemler sırada bekler. */
+  #live = false;
+  #outbox = [];
+  #opened = null;
+  #saving = Promise.resolve();
+  #cacheTimer = null;
+  #slow = null;
 
-  constructor({ fs, db, signIn, storage, device, random, now = Date.now }) {
+  constructor({ fs, db, signIn, storage, device, random, offline = false, now = Date.now }) {
+    this.#offline = offline;
     this.#fs = fs;
     this.#db = db;
     this.#signIn = signIn;
@@ -91,9 +106,12 @@ export class TrackerStore {
     const run = ++this.#run;
     this.#stopListening();
     clearTimeout(this.#retry);
-    this.#set({ status: "loading", error: null });
+    if (this.#offline) await (this.#opened ??= this.#openCache());
+    if (run !== this.#run) return;
+    if (!this.#hasCache) this.#set({ status: "loading", error: null });
     try {
       const uid = await this.#signIn();
+      if (this.#hasCache && uid !== this.#state.uid) this.#set({ ...EMPTY_WORLD, worldId: null, status: "loading" });
       const ownId = await this.#openOwnWorld(uid);
       if (run !== this.#run) return;
       this.#set({ uid, ownId });
@@ -101,10 +119,15 @@ export class TrackerStore {
     } catch (error) {
       if (run !== this.#run) return;
       console.error(error);
-      this.#set({ status: "error", error: "Bağlantı kurulamadı. Yeniden deneniyor…" });
-      this.#retry = setTimeout(this.start, RETRY_MS);
+      this.#lost("Bağlantı kurulamadı. Yeniden deneniyor…");
     }
   };
+
+  /** Bağlantı yok: telefonda liste varsa onunla devam edilir, yoksa hata gösterilir. */
+  #lost(message) {
+    this.#set(this.#hasCache ? { offline: true } : { status: "error", error: message });
+    this.#retry = setTimeout(this.start, RETRY_MS);
+  }
 
   stop = () => {
     this.#run++;
@@ -134,11 +157,21 @@ export class TrackerStore {
         return stored;
       }
     }
-    if (!(await getDoc(this.#hunter(uid))).exists()) {
-      await setDoc(this.#hunter(uid), { owner: uid, version: 2, games: {}, activeGame: null, tracked: null, createdAt: this.#now() });
+    let id = uid;
+    const mine = await getDoc(this.#hunter(uid)).catch((error) => {
+      if (isDenied(error)) return null;
+      throw error;
+    });
+    if (!mine) {
+      // Bu dünya kurtarma koduyla başka bir cihaza taşınmış; bu cihaz yeni ve boş bir dünyayla sürer.
+      id = `${uid}-${this.#now()}`;
+      this.#notify("info", "Kayıtların kurtarma koduyla başka bir cihaza taşınmış. Bu cihazda yeni bir liste açıldı.");
     }
-    await this.#storage.set(KEYS.own, uid);
-    return uid;
+    if (!mine?.exists()) {
+      await setDoc(this.#hunter(id), { owner: uid, version: 2, games: {}, activeGame: null, tracked: null, createdAt: this.#now() });
+    }
+    await this.#storage.set(KEYS.own, id);
+    return id;
   }
 
   /**
@@ -169,13 +202,22 @@ export class TrackerStore {
     this.#stopListening();
     const { onSnapshot, collection, doc } = this.#fs;
     const own = worldId === this.#state.ownId;
-    this.#set({ ...EMPTY_WORLD, worldId, role, status: "loading", error: null });
+    if (this.#hasCache && worldId === this.#state.worldId) {
+      this.#set({ role });
+      this.#slow = setTimeout(() => this.#set({ offline: true }), SLOW_MS);
+    } else this.#set({ ...EMPTY_WORLD, worldId, role, status: "loading", error: null, offline: false });
 
     const waiting = new Set(["hunter", "bosses"]);
-    const arrived = (name, patch) => {
+    const first = {};
+    const arrived = (name, patch, metadata) => {
+      if (this.#live) return this.#set({ ...patch, offline: this.#offline && metadata?.fromCache === true });
+      // Telefonda Firestore'un kendi kaydı yoktur: bağlantı yokken gelen boş yanıt listeyi silmesin.
+      if (this.#offline && metadata?.fromCache) return;
       waiting.delete(name);
-      this.#set(waiting.size ? patch : { ...patch, status: "ready", error: null });
+      Object.assign(first, patch);
+      if (!waiting.size) this.#goLive(first);
     };
+    const options = { includeMetadataChanges: this.#offline };
     const failed = (error) => {
       if (this.#state.worldId !== worldId) return;
       console.error(error);
@@ -183,13 +225,12 @@ export class TrackerStore {
         this.#leave("Bu dünyayla bağlantın sona ermiş. Dünyanın sahibinden yeni bir kod iste.");
       } else {
         this.#stopListening();
-        this.#set({ status: "error", error: "Veriler alınamadı. Yeniden deneniyor…" });
-        this.#retry = setTimeout(this.start, RETRY_MS);
+        this.#lost("Veriler alınamadı. Yeniden deneniyor…");
       }
     };
 
     this.#unsubscribe = [
-      onSnapshot(this.#hunter(worldId), (snapshot) => {
+      onSnapshot(this.#hunter(worldId), options, (snapshot) => {
         const data = snapshot.data() ?? {};
         arrived("hunter", {
           games: Object.entries(data.games ?? {})
@@ -197,12 +238,12 @@ export class TrackerStore {
             .sort((a, b) => a.addedAt - b.addedAt),
           activeGame: data.activeGame ?? null,
           tracked: data.tracked ?? null,
-        });
+        }, snapshot.metadata);
       }, failed),
-      onSnapshot(collection(this.#db, "hunters", worldId, "bosses"), (snapshot) => {
+      onSnapshot(collection(this.#db, "hunters", worldId, "bosses"), options, (snapshot) => {
         arrived("bosses", {
           bosses: snapshot.docs.map(readBoss).sort((a, b) => a.createdAt - b.createdAt || a.name.localeCompare(b.name)),
-        });
+        }, snapshot.metadata);
       }, failed),
     ];
     if (own) {
@@ -224,7 +265,119 @@ export class TrackerStore {
   #stopListening() {
     for (const unsubscribe of this.#unsubscribe) unsubscribe();
     this.#unsubscribe = [];
+    this.#live = false;
+    clearTimeout(this.#slow);
   }
+
+  // — Bağlantısız çalışma —
+
+  get #hasCache() {
+    return this.#offline && this.#state.worldId !== null && this.#state.status === "ready";
+  }
+
+  /** Son açılıştaki liste ve gönderilmemiş işlemler: uygulama internet olmadan da dolu açılır. */
+  async #openCache() {
+    try {
+      const [cache, outbox] = await Promise.all([this.#storage.get(KEYS.cache), this.#storage.get(KEYS.outbox)]);
+      this.#outbox = JSON.parse(outbox ?? "[]");
+      const saved = JSON.parse(cache ?? "null");
+      if (!saved?.worldId) return;
+      this.#set({ ...saved, bosses: this.#withQueued(saved.bosses, saved.worldId), status: "ready", error: null });
+    } catch (error) {
+      console.error(error); // Bozuk kayıt açılışı engellemez; liste sunucudan gelir.
+    }
+  }
+
+  #queued = (worldId) => this.#outbox.filter((op) => op.world === worldId);
+
+  #withQueued = (bosses, worldId) =>
+    this.#queued(worldId).reduce((list, op) => (op.sent && !isTraceable(op) ? list : applyOp(list, op)), bosses);
+
+  /** Sunucudaki liste geldi: bekleyen işlemler üzerine uygulanır ve gönderilir. */
+  #goLive(world) {
+    this.#live = true;
+    clearTimeout(this.#slow);
+    const { worldId, ownId } = this.#state;
+    const bosses = this.#withQueued(world.bosses, worldId);
+    let step = world.bosses;
+    const waiting = this.#queued(worldId).filter((op) => {
+      const next = op.sent && !isTraceable(op) ? step : applyOp(step, op);
+      const needed = next !== step;
+      step = next;
+      return needed;
+    });
+    this.#outbox = [...waiting, ...this.#outbox.filter((op) => op.world !== worldId && op.world === ownId)];
+    this.#saveOutbox();
+    this.#set({ ...world, bosses, status: "ready", error: null, offline: false });
+    let known = world.bosses;
+    for (const op of waiting) {
+      this.#send(op, known.find((boss) => boss.id === op.boss.id));
+      known = applyOp(known, op);
+    }
+  }
+
+  #saveOutbox() {
+    if (!this.#offline) return;
+    const text = JSON.stringify(this.#outbox);
+    this.#saving = this.#saving.then(() => this.#storage.set(KEYS.outbox, text)).catch(console.error);
+  }
+
+  #saveCache() {
+    if (!this.#offline || this.#cacheTimer || this.#state.status !== "ready") return;
+    this.#cacheTimer = setTimeout(() => {
+      this.#cacheTimer = null;
+      const { status, uid, ownId, worldId, role, bosses, games, activeGame, tracked } = this.#state;
+      if (status !== "ready") return;
+      Promise.resolve(this.#storage.set(KEYS.cache, JSON.stringify({ uid, ownId, worldId, role, bosses, games, activeGame, tracked }))).catch(console.error);
+    }, CACHE_MS);
+  }
+
+  // — Kurtarma —
+
+  /** Kendi dünyanın kurtarma kodu. Cihaz değişince ya da uygulama silinince kayıtlar bu kodla geri gelir. */
+  recoveryCode = async () => {
+    const { getDoc, doc, writeBatch } = this.#fs;
+    const { ownId } = this.#state;
+    if (!ownId) throw new TrackerError("not_ready", "Bağlantı henüz hazır değil. Birazdan yeniden dene.");
+    const secret = doc(this.#db, "hunters", ownId, "private", "recovery");
+    try {
+      const saved = await withTimeout(getDoc(secret));
+      if (saved.exists()) return saved.data().code;
+      const code = createCode(this.#random, RECOVERY_LENGTH);
+      const batch = writeBatch(this.#db);
+      batch.set(doc(this.#db, "recovery", code), { hunterId: ownId });
+      batch.set(secret, { code });
+      await withTimeout(batch.commit());
+      return code;
+    } catch (error) {
+      throw connectionError(error);
+    }
+  };
+
+  /** Koddaki dünyayı bu cihaza taşır. Bu cihazın şu anki listesi artık açılmaz; arayüz önce sorar. */
+  recover = async (input) => {
+    const { getDoc, setDoc, updateDoc, deleteDoc, doc } = this.#fs;
+    const { uid, ownId } = this.#state;
+    if (!uid) throw new TrackerError("not_ready", "Bağlantı henüz hazır değil. Birazdan yeniden dene.");
+    const code = cleanCode(input, RECOVERY_LENGTH);
+    if (code.length !== RECOVERY_LENGTH) throw new TrackerError("bad_code", `${RECOVERY_LENGTH} karakterli kurtarma kodunu gir.`);
+    let hunterId;
+    try {
+      const found = await withTimeout(getDoc(doc(this.#db, "recovery", code)));
+      if (!found.exists()) throw new TrackerError("not_found", "Bu kurtarma kodu bulunamadı.");
+      ({ hunterId } = found.data());
+      if (hunterId === ownId) throw new TrackerError("own_code", "Bu kod zaten bu cihazdaki kayıtlara ait.");
+      const claim = doc(this.#db, "hunters", hunterId, "claims", uid);
+      await withTimeout(setDoc(claim, { code }));
+      await withTimeout(updateDoc(this.#hunter(hunterId), { owner: uid }));
+      deleteDoc(claim).catch(console.error);
+    } catch (error) {
+      throw error instanceof TrackerError ? error : connectionError(error);
+    }
+    await this.#storage.set(KEYS.own, hunterId);
+    this.#set({ ownId: hunterId });
+    await this.#goHome();
+  };
 
   // — Eşleşme —
 
@@ -324,38 +477,30 @@ export class TrackerStore {
     if (existing && (existing.added || existing.deaths > 0 || existing.slain)) {
       throw new TrackerError("duplicate", `${existing.name} zaten listende.`);
     }
-    this.#save({ id, name, game: target, gameTitle }, { added: true });
-    return { id, name, game: target, gameTitle };
+    const boss = { id, name, game: target, gameTitle };
+    this.#do("add", boss);
+    return boss;
   };
 
   addDeath = (boss) => {
-    const { increment, arrayUnion } = this.#fs;
-    this.#save(boss, { deaths: increment(1), history: arrayUnion({ kind: "died", at: this.#eventTime() }) });
+    this.#do("death", boss);
   };
 
   /** Yanlış sayılan son ölümü sayaçtan ve geçmişten çıkarır. */
   undoDeath = (boss) => {
-    const { increment, arrayRemove } = this.#fs;
     const current = this.#find(boss.id);
     if (!current?.deaths) return;
-    const last = current.history.findLast((event) => event.kind === "died");
-    this.#save(boss, { deaths: increment(-1), ...(last && { history: arrayRemove(last) }) });
-    // Peş peşe basılırsa ikinci basış güncel sayıyı görsün; yoksa aynı ölüm iki kez geri alınır.
-    if (!this.canEdit) return;
-    const updated = { ...current, deaths: current.deaths - 1, history: current.history.filter((event) => event !== last) };
-    this.#set({ bosses: this.#state.bosses.map((item) => (item.id === boss.id ? updated : item)) });
+    this.#do("undo", boss, current.history.findLast((event) => event.kind === "died")?.at ?? null);
   };
 
   slay = (boss) => {
     if (this.#find(boss.id)?.slain) return;
-    const at = this.#eventTime();
-    this.#save(boss, { slain: true, slainAt: at, history: this.#fs.arrayUnion({ kind: "slain", at }) });
-    if (this.#state.tracked === boss.id) this.track(null);
+    this.#do("slay", boss);
+    if (this.#live && this.#state.tracked === boss.id) this.track(null);
   };
 
   restore = (boss) => {
-    if (!this.#find(boss.id)?.slain) return;
-    this.#save(boss, { slain: false, slainAt: null, added: true, history: this.#fs.arrayUnion({ kind: "restored", at: this.#eventTime() }) });
+    if (this.#find(boss.id)?.slain) this.#do("restore", boss);
   };
 
   addSeconds = (boss, seconds) => {
@@ -364,22 +509,55 @@ export class TrackerStore {
 
   /** Kaydı siler. Bilinen bosslar kütüphanede sıfırlanmış olarak kalır. */
   removeBoss = (id) => {
-    const { deleteDoc } = this.#fs;
-    if (this.#state.tracked === id) this.track(null);
-    return this.#write(() => deleteDoc(this.#boss(id)));
+    if (this.#live && this.#state.tracked === id) this.track(null);
+    return this.#do("remove", this.#find(id) ?? { id });
   };
 
-  #save(boss, changes) {
-    const { setDoc, updateDoc } = this.#fs;
-    const current = this.#find(boss.id);
-    if (current) {
-      // Geçmiş çok uzarsa belge sınırına dayanmasın: sayaçlar artmaya devam eder, yeni olay yazılmaz.
-      const { history: _, ...rest } = changes;
-      this.#write(() => updateDoc(this.#boss(boss.id), current.history.length < HISTORY_LIMIT ? changes : rest));
-      return;
+  /** İşlemi listeye uygular ve gönderir; bağlantı yoksa sıraya koyar. Yazılırsa ya da sıradaysa `true` döner. */
+  #do(type, { id, name, game, gameTitle = null }, at = this.#eventTime()) {
+    if (!this.#allowed()) return Promise.resolve(false);
+    const current = this.#find(id);
+    // Geçmiş çok uzarsa belge sınırına dayanmasın: sayaçlar artmaya devam eder, yeni olay yazılmaz.
+    const silent = (current?.history.length ?? 0) >= HISTORY_LIMIT && type !== "undo";
+    const op = { type, boss: { id, name, game, gameTitle }, at, silent, world: this.#state.worldId };
+    if (this.#offline) this.#outbox.push(op);
+    const sending = this.#live ? this.#send(op, current) : Promise.resolve(true);
+    this.#saveOutbox();
+    // Peş peşe basılırsa ikinci basış güncel sayıyı görür; yoksa aynı ölüm iki kez geri alınır.
+    this.#set({ bosses: applyOp(this.#state.bosses, op) });
+    return sending;
+  }
+
+  #send(op, current) {
+    const { increment, arrayUnion, arrayRemove, deleteDoc } = this.#fs;
+    op.sent = true;
+    const event = (kind) => (op.silent ? {} : { history: arrayUnion({ kind, at: op.at }) });
+    const changes = {
+      add: () => ({ added: true }),
+      death: () => ({ deaths: increment(1), ...event("died") }),
+      undo: () => {
+        const last = current && diedEvent(current, op.at);
+        return { deaths: increment(-1), ...(last && { history: arrayRemove(last) }) };
+      },
+      slay: () => ({ slain: true, slainAt: op.at, ...event("slain") }),
+      restore: () => ({ slain: false, slainAt: null, added: true, ...event("restored") }),
+    }[op.type]?.();
+    // `null`: sunucuda henüz yok. Ekrandaki listede görünse de belge güncellenmez, oluşturulur.
+    const writing = changes ? this.#save(op.boss, changes, current ?? null) : this.#write(() => deleteDoc(this.#boss(op.boss.id)));
+    if (this.#offline) {
+      writing.finally(() => {
+        this.#outbox = this.#outbox.filter((item) => item !== op);
+        this.#saveOutbox();
+      });
     }
+    return writing;
+  }
+
+  #save(boss, changes, current = this.#find(boss.id)) {
+    const { setDoc, updateDoc } = this.#fs;
+    if (current) return this.#write(() => updateDoc(this.#boss(boss.id), changes));
     const { name, game, gameTitle = null } = boss;
-    this.#write(() => setDoc(this.#boss(boss.id), {
+    return this.#write(() => setDoc(this.#boss(boss.id), {
       name, game, gameTitle, deaths: 0, slain: false, slainAt: null, seconds: 0, added: false, history: [], createdAt: this.#now(), ...changes,
     }, { merge: true }));
   }
@@ -439,10 +617,17 @@ export class TrackerStore {
 
   // — Yardımcılar —
 
+  #allowed() {
+    if (this.canEdit) return true;
+    this.#notify("error", this.#state.role === "observer" ? "Gözlemci olarak değişiklik yapamazsın." : "Bağlantı henüz hazır değil.");
+    return false;
+  }
+
   /** Yazma çevrimdışıyken bekler, bağlantı gelince gider. Reddedilirse kullanıcıya söylenir. */
   async #write(action) {
-    if (!this.canEdit) {
-      this.#notify("error", this.#state.role === "observer" ? "Gözlemci olarak değişiklik yapamazsın." : "Bağlantı henüz hazır değil.");
+    if (!this.#allowed()) return false;
+    if (!this.#live) {
+      this.#notify("error", "Bu işlem için internet gerekiyor.");
       return false;
     }
     try {
@@ -475,6 +660,7 @@ export class TrackerStore {
 
   #set(patch) {
     this.#state = { ...this.#state, ...patch };
+    this.#saveCache();
     for (const listener of this.#listeners) listener();
   }
 

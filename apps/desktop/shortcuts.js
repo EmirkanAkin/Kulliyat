@@ -1,5 +1,6 @@
 // Kısayol metinleri: "shift + tab", "Shift-Tab" ve "SHIFT+TAB" aynı kısayoldur.
-const DEFAULTS = { overlay: 'Shift+Tab', death: 'F7', slay: 'F8' };
+// Shift+Tab kullanılmaz: Steam kendi panelini onunla açar.
+const DEFAULTS = { overlay: 'F9', death: 'F7', slay: 'F8', undo: 'F6' };
 
 const MODIFIERS = new Map([
   ['ctrl', 'Ctrl'], ['control', 'Ctrl'], ['alt', 'Alt'], ['shift', 'Shift'], ['win', 'Super'], ['super', 'Super'],
@@ -29,4 +30,23 @@ function parseShortcut(value) {
   return [...['Ctrl', 'Alt', 'Shift', 'Super'].filter((name) => modifiers.has(name)), key].join('+');
 }
 
-module.exports = { DEFAULTS, parseShortcut };
+/**
+ * Kayıtlı ayarı okur. Eski sürümün varsayılanı olan Shift+Tab bir kez değiştirilir (`version` yoksa);
+ * yeni gelen bir kısayol, kullanıcının başka işe verdiği tuşla çakışırsa boş bir tuşa kayar.
+ */
+function readShortcuts(saved) {
+  const result = {
+    overlay: parseShortcut(saved.shortcut),
+    death: parseShortcut(saved.deathShortcut),
+    slay: parseShortcut(saved.defeatShortcut),
+    undo: parseShortcut(saved.undoShortcut),
+  };
+  if (!saved.version && result.overlay === 'Shift+Tab') result.overlay = null;
+  for (const name of Object.keys(DEFAULTS)) {
+    const used = Object.values(result);
+    result[name] ??= [DEFAULTS[name], 'F6', 'F9', 'F10', 'F11'].find((key) => !used.includes(key));
+  }
+  return result;
+}
+
+module.exports = { DEFAULTS, parseShortcut, readShortcuts };

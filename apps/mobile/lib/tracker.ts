@@ -39,6 +39,7 @@ export const tracker = new TrackerStore({
   fs: { arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, increment, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch },
   db,
   device: 'mobile',
+  offline: true,
   storage: {
     get: (key) => AsyncStorage.getItem(key),
     set: (key, value) => AsyncStorage.setItem(key, value),

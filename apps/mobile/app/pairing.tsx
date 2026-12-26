@@ -3,7 +3,8 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View
 import { useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CODE_LENGTH, CODE_MINUTES, cleanCode, type Member } from '@kulliyat/core';
+import { CODE_LENGTH, CODE_MINUTES, RECOVERY_LENGTH, cleanCode, formatRecovery, type Member } from '@kulliyat/core';
+import { confirm } from '@/components/confirm';
 import { Body, Button, IconButton, Panel, ScreenHeader, Title } from '@/components/ui';
 import { useTheme, useTracker } from '@/lib/hooks';
 import { SERIF } from '@/lib/theme';
@@ -17,7 +18,7 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 export default function PairingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { connected, role, members, status } = useTracker();
+  const { connected, role, members, status, bosses } = useTracker();
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.fill}>
       <ScreenHeader title="Ruh çağırma" />
@@ -42,6 +43,7 @@ export default function PairingScreen() {
             <Share ready={status === 'ready'} />
             <Connect ready={status === 'ready'} onConnected={() => router.back()} />
             {members.length > 0 && <Members members={members} />}
+            <Recovery ready={status === 'ready'} count={bosses.length} onRecovered={() => router.back()} />
           </>
         )}
       </ScrollView>
@@ -137,6 +139,61 @@ function Connect({ ready, onConnected }: { ready: boolean; onConnected: () => vo
   );
 }
 
+function Recovery({ ready, count, onRecovered }: { ready: boolean; count: number; onRecovered: () => void }) {
+  const { colors } = useTheme();
+  const [saved, setSaved] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true);
+    setError('');
+    try {
+      await action();
+    } catch (problem) {
+      setError(messageOf(problem));
+    }
+    setBusy(false);
+  };
+  const recover = () => run(async () => {
+    await tracker.recover(code);
+    onRecovered();
+  });
+  const ask = () => count
+    ? confirm('Kayıtlar taşınsın mı?', `Koddaki liste bu telefona taşınır. Buradaki ${count} boss kaydının yerine geçer ve o kayıtlara bir daha dönülemez.`, 'Taşı', recover)
+    : recover();
+
+  return (
+    <Panel>
+      <Title size={18}>Kayıtlarını kaybetme</Title>
+      <Body tone="muted">Telefon değiştirirsen ya da uygulamayı silersen listen kurtarma koduyla geri gelir. Kodu bir yere yaz ve kimseyle paylaşma.</Body>
+      {saved ? (
+        <>
+          <Title size={19} selectable style={{ color: colors.gold, textAlign: 'center' }}>{formatRecovery(saved)}</Title>
+          <Button label={copied ? 'Kopyalandı' : 'Kodu kopyala'} icon={copied ? 'check' : 'copy'} onPress={() => Clipboard.setStringAsync(formatRecovery(saved)).then(setCopied, () => setCopied(false))} />
+        </>
+      ) : (
+        <Button label="Kurtarma kodumu göster" icon="shield" disabled={busy || !ready} onPress={() => run(async () => setSaved(await tracker.recoveryCode()))} />
+      )}
+      <TextInput
+        accessibilityLabel="Kurtarma kodu"
+        autoCapitalize="characters"
+        autoComplete="off"
+        autoCorrect={false}
+        value={formatRecovery(code)}
+        onChangeText={(value) => setCode(cleanCode(value, RECOVERY_LENGTH))}
+        placeholder="Kurtarma kodun varsa yaz"
+        placeholderTextColor={colors.muted}
+        style={[styles.recovery, { color: colors.gold, backgroundColor: colors.raised, borderColor: colors.border }]}
+      />
+      {error !== '' && <Body accessibilityRole="alert" tone="death">{error}</Body>}
+      <Button label="Kayıtlarımı geri getir" icon="rotate-ccw" disabled={busy || !ready || code.length !== RECOVERY_LENGTH} onPress={ask} />
+    </Panel>
+  );
+}
+
 function Members({ members }: { members: Member[] }) {
   return (
     <Panel>
@@ -161,5 +218,6 @@ const styles = StyleSheet.create({
   code: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   tile: { flex: 1, maxWidth: 52, height: 58, borderWidth: 1, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 60, borderWidth: 1, borderRadius: 6, textAlign: 'center', fontSize: 26, letterSpacing: 8, fontFamily: SERIF },
+  recovery: { minHeight: 52, borderWidth: 1, borderRadius: 6, textAlign: 'center', fontSize: 16 },
   member: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 });

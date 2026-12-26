@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { deleteApp, initializeApp } from "firebase/app";
-import { connectAuthEmulator, getAuth, signInAnonymously } from "firebase/auth";
+import { connectAuthEmulator, getAuth, signInAnonymously, updateCurrentUser } from "firebase/auth";
 import * as fs from "firebase/firestore";
 import { TrackerStore, bossId } from "../packages/core/src/index.js";
 
@@ -279,4 +279,129 @@ test("iki pencere: diğer pencere dünya değişince onu izler", async () => {
   await main.store.disconnect();
   await overlay.syncWorld();
   await until(overlay, (state) => state.worldId === state.ownId && state.status === "ready");
+});
+
+/** Aynı oturumla yeni bir Firestore: telefonda uygulamanın kapanıp yeniden açılması. */
+async function reopen(previous, { online }) {
+  const app = initializeApp({ projectId: PROJECT, apiKey: "demo" }, `c${serial++}`);
+  apps.push(app);
+  const auth = getAuth(app);
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  const db = fs.getFirestore(app);
+  fs.connectFirestoreEmulator(db, "127.0.0.1", 8080);
+  if (!online) await fs.disableNetwork(db);
+  const store = new TrackerStore({ fs, db, storage: previous.storage, device: "mobile", offline: true, signIn: async () => (await signedIn(auth, previous)).uid });
+  stores.push(store);
+  return { store, db, storage: previous.storage, auth };
+}
+const signedIn = async (auth, previous) => {
+  if (!auth.currentUser) await updateCurrentUser(auth, previous.auth.currentUser);
+  return auth.currentUser;
+};
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+test("telefon: internetsiz yazılanlar uygulama kapansa da kaybolmaz ve bir kez gönderilir", async () => {
+  const storage = memoryStorage();
+  const app = initializeApp({ projectId: PROJECT, apiKey: "demo" }, `c${serial++}`);
+  apps.push(app);
+  const auth = getAuth(app);
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  await signInAnonymously(auth);
+  const first = await reopen({ storage, auth }, { online: true });
+  await first.store.start();
+  await until(first.store, (state) => state.status === "ready");
+  const owl = first.store.addBoss("Owl", "Sekiro");
+  first.store.addDeath(owl);
+  await until(first.store, (state) => state.bosses[0]?.deaths === 1);
+  await wait(600);
+  assert.equal(await storage.get("outbox"), "[]", "sunucunun onayladığı işlem sırada kalmaz");
+
+  // Açıkken bağlantı kesilir, iki ölüm yazılır ve uygulama öldürülür.
+  await fs.disableNetwork(first.db);
+  first.store.addDeath(owl); first.store.addDeath(owl);
+  await wait(600);
+  first.store.stop();
+
+  // Bağlantısız açılış: liste dolu gelir, yazmaya devam edilir.
+  await hidden(async () => {
+    const second = await reopen({ storage, auth }, { online: false });
+    second.store.start();
+    await until(second.store, (state) => state.status === "ready" && state.offline);
+    assert.equal(second.store.getState().bosses[0].deaths, 3);
+    second.store.addDeath(owl); second.store.undoDeath(owl); second.store.addDeath(owl);
+    second.store.addBoss("Genichiro Ashina", "Sekiro");
+    assert.deepEqual(second.store.getState().bosses.map((item) => item.deaths), [4, 0]);
+    assert.equal(await second.store.track(owl), false);
+    await wait(50);
+    second.store.stop();
+  });
+
+  // Bağlantı gelince hepsi bir kez gönderilir; ikinci açılış yeniden göndermez.
+  for (let turn = 0; turn < 2; turn++) {
+    const third = await reopen({ storage, auth }, { online: true });
+    await third.store.start();
+    await until(third.store, (state) => state.status === "ready" && !state.offline && state.bosses.length === 2);
+    await wait(500);
+    assert.equal(await storage.get("outbox"), "[]");
+    third.store.stop();
+  }
+  const uid = auth.currentUser.uid;
+  const raw = await (await fetch(`${DOCUMENTS}/hunters/${uid}/bosses/${owl.id}`, { headers: admin })).json();
+  assert.equal(raw.fields.deaths.integerValue, "4");
+  assert.equal(raw.fields.history.arrayValue.values.length, 4);
+});
+
+test("telefon: gönderilmiş ama onayı görülmemiş işlem ikinci kez sayılmaz", async () => {
+  const { store, storage } = await client("mobile", undefined, { offline: true });
+  const owl = store.addBoss("Owl", "Sekiro");
+  store.addDeath(owl);
+  await until(store, (state) => state.bosses[0]?.deaths === 1);
+  await wait(500);
+  const { at } = store.getState().bosses[0].history[0];
+  store.stop();
+  await storage.set("outbox", JSON.stringify([{ type: "death", boss: owl, at, silent: false, world: store.getState().ownId, sent: true }]));
+  const app = apps.at(-1);
+  const again = new TrackerStore({ fs, db: fs.getFirestore(app), storage, device: "mobile", offline: true, signIn: async () => getAuth(app).currentUser.uid });
+  stores.push(again);
+  await again.start();
+  await until(again, (state) => state.status === "ready");
+  await wait(500);
+  assert.equal(again.getState().bosses[0].deaths, 1);
+  assert.equal(await storage.get("outbox"), "[]");
+});
+
+test("kurtarma kodu kayıtları yeni cihaza taşır, eski cihaz kilitlenmez", async () => {
+  const old = await client("web");
+  old.store.addBoss("Owl", "Sekiro");
+  await until(old.store, (state) => state.bosses.length === 1);
+  const code = await old.store.recoveryCode();
+  assert.match(code, /^[2-9A-Z]{16}$/);
+  assert.equal(await old.store.recoveryCode(), code, "kod değişmez");
+  await assert.rejects(old.store.recover(code), { code: "own_code" });
+
+  const fresh = await client("mobile");
+  await assert.rejects(fresh.store.recover("ABCD"), { code: "bad_code" });
+  await assert.rejects(fresh.store.recover("ZZZZ-ZZZZ-ZZZZ-ZZZZ"), { code: "not_found" });
+  await hidden(async () => {
+    await fresh.store.recover(code.toLowerCase().replace(/(.{4})/g, "$1 "));
+    await until(fresh.store, (state) => state.status === "ready" && state.bosses[0]?.name === "Owl");
+    assert.equal(fresh.store.getState().role, "owner");
+    fresh.store.addDeath(fresh.store.getState().bosses[0]);
+    await until(fresh.store, (state) => state.bosses[0].deaths === 1);
+    assert.equal(await fresh.store.recoveryCode(), code);
+
+    // Eski cihaz kayıtlara artık erişemez; boş bir listeyle çalışmayı sürdürür, yeniden açılınca da.
+    old.store.stop();
+    for (let turn = 0; turn < 2; turn++) {
+      await old.store.start();
+      await until(old.store, (state) => state.status === "ready" && state.ownId !== fresh.store.getState().ownId);
+      assert.equal(old.store.getState().bosses.length, 0);
+    }
+    assert.equal(old.notices.filter((notice) => /taşınmış/.test(notice)).length, 1);
+  });
+
+  // Uygulama yeniden açılınca taşınan liste gelir.
+  fresh.store.stop();
+  await fresh.store.start();
+  await until(fresh.store, (state) => state.status === "ready" && state.bosses[0]?.deaths === 1);
 });

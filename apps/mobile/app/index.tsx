@@ -19,7 +19,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, kindled, toggle } = useTheme();
-  const { bosses, tracked, status, error, role, canEdit, connected } = useTracker();
+  const { bosses, tracked, status, error, role, canEdit, connected, offline } = useTracker();
   const [tab, setTab] = useState(ALL);
 
   const { list, games, stats } = useMemo(() => {
@@ -47,6 +47,9 @@ export default function HomeScreen() {
       </View>
 
       <UpdateCard />
+      {offline && status === 'ready' && (
+        <Body accessibilityRole="alert" size={13} tone="muted" style={styles.offline}>İnternet yok. Yazdıkların telefonda duruyor, bağlanınca gönderilecek.</Body>
+      )}
       {connected && (
         <View style={[styles.world, { backgroundColor: colors.raised, borderColor: colors.gold }]}>
           <Icon name={role === 'observer' ? 'eye' : 'shield'} color={colors.gold} />
@@ -121,6 +124,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 12 },
   brand: { flex: 1, letterSpacing: 3 },
+  offline: { marginHorizontal: 16, marginBottom: 12 },
   world: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, marginBottom: 12, borderWidth: 1, borderRadius: 6, paddingHorizontal: 14, paddingVertical: 8 },
   stats: { flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1 },
   stat: { flex: 1, alignItems: 'center', paddingVertical: 10 },

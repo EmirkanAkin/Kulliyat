@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CODE_LENGTH, CODE_MINUTES, cleanCode } from "@kulliyat/core";
+import { CODE_LENGTH, CODE_MINUTES, RECOVERY_LENGTH, cleanCode, formatRecovery } from "@kulliyat/core";
 import { tracker } from "../lib/tracker";
 import Corners from "./Corners";
 import { BackIcon, CloseIcon, CopyIcon } from "./icons";
@@ -8,7 +8,7 @@ const ROLES = { editor: "Yoldaş", observer: "Gözlemci" };
 const DEVICES = { web: "Web", desktop: "Masaüstü", mobile: "Telefon" };
 const option = "flex w-full cursor-pointer flex-col items-center gap-1 border border-[#4a3f2d] bg-[#181208] px-4 py-3 text-[#cdb978] transition-colors hover:border-[#b8a665] hover:bg-[#221a0c] hover:text-[#E6DFC8] disabled:cursor-wait disabled:opacity-60";
 
-function Menu({ members, busy, onShare, onConnect }) {
+function Menu({ members, busy, onShare, onConnect, onRecover }) {
   return (
     <>
       <p className="text-center text-[13px] leading-relaxed text-[#cdbb80]">Dünyanı bir arkadaşına ya da başka bir cihazına aç; istersen onların dünyasına katıl.</p>
@@ -26,6 +26,10 @@ function Menu({ members, busy, onShare, onConnect }) {
       <button type="button" onClick={onConnect} className={option}>
         <span className="font-serif text-[13px] tracking-wider">Mühre bağlan</span>
         <span className="text-[11px] text-[#a09060]">Sana verilen kodu gir</span>
+      </button>
+      <button type="button" onClick={onRecover} className={option}>
+        <span className="font-serif text-[13px] tracking-wider">Kurtarma kodu</span>
+        <span className="text-[11px] text-[#a09060]">Cihaz değişse de kayıtların geri gelsin</span>
       </button>
       {members.length > 0 && (
         <section className="w-full">
@@ -94,8 +98,64 @@ function Connect({ onConnected }) {
   );
 }
 
-export default function PairingDialog({ members, onClose, onConnected }) {
-  const [view, setView] = useState("menu"); // "menu" | "connect" | { code, role }
+function Recovery({ count, onRecovered }) {
+  const [saved, setSaved] = useState("");
+  const [code, setCode] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState({ error: false, text: "" });
+  const run = async (action) => {
+    setBusy(true);
+    setNote({ error: false, text: "" });
+    try {
+      await action();
+    } catch (problem) {
+      setNote({ error: true, text: problem.message });
+    }
+    setBusy(false);
+  };
+  const submit = (event) => {
+    event.preventDefault();
+    if (count && !asking) return setAsking(true);
+    setAsking(false);
+    run(async () => {
+      await tracker.recover(code);
+      onRecovered();
+    });
+  };
+  const copy = () => navigator.clipboard.writeText(formatRecovery(saved)).then(
+    () => setNote({ error: false, text: "Kopyalandı." }),
+    () => setNote({ error: true, text: "Kopyalanamadı. Elle yazabilirsin." }),
+  );
+  return (
+    <>
+      <p className="text-center text-[13px] leading-relaxed text-[#cdbb80]">Tarayıcı verin silinirse ya da cihaz değiştirirsen listen bu kodla geri gelir. Kodu bir yere yaz ve kimseyle paylaşma.</p>
+      {saved ? (
+        <>
+          <output className="w-full border border-[#b8a665] bg-[#1a1508]/50 px-2 py-3 text-center font-mono text-[17px] text-[#E6DFC8] select-all">{formatRecovery(saved)}</output>
+          <button type="button" onClick={copy} className="flex min-h-11 cursor-pointer items-center gap-2 px-3 text-[13px] text-[#d8c684] hover:text-white"><CopyIcon /> Kodu kopyala</button>
+        </>
+      ) : (
+        <button type="button" disabled={busy} onClick={() => run(async () => setSaved(await tracker.recoveryCode()))} className={option}>Kurtarma kodumu göster</button>
+      )}
+      <form onSubmit={submit} className="flex w-full flex-col gap-3 border-t border-[#332b1f] pt-5">
+        <label htmlFor="recovery-code" className="text-center text-[13px] text-[#cdbb80]">Elinde bir kurtarma kodu mu var?</label>
+        <input
+          id="recovery-code" autoComplete="off" autoCapitalize="characters" spellCheck={false}
+          value={formatRecovery(code)} onChange={(event) => { setCode(cleanCode(event.target.value, RECOVERY_LENGTH)); setAsking(false); }}
+          placeholder="XXXX-XXXX-XXXX-XXXX"
+          className="w-full border-b-2 border-[#8a7440] bg-[#050505] px-2 py-2 text-center font-mono text-[17px] text-[#E6DFC8] placeholder:text-[#6f6450] focus:border-[#d4af37] focus:outline-none"
+        />
+        {asking && <p role="alert" className="text-center text-[13px] text-[#f0a99f]">Koddaki liste, buradaki {count} kaydın yerine geçer ve o kayıtlara bir daha dönülemez.</p>}
+        <button type="submit" disabled={busy || code.length !== RECOVERY_LENGTH} className={`${option} disabled:cursor-not-allowed`}>{asking ? "Eminim, taşı" : "Kayıtlarımı geri getir"}</button>
+      </form>
+      <p role="status" className={`min-h-5 text-center text-[13px] ${note.error ? "text-[#f08a7d]" : "text-[#cdbb80]"}`}>{note.text}</p>
+    </>
+  );
+}
+
+export default function PairingDialog({ members, count, onClose, onConnected, onRecovered }) {
+  const [view, setView] = useState("menu"); // "menu" | "connect" | "recover" | { code, role }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const dialog = useRef(null);
@@ -130,7 +190,7 @@ export default function PairingDialog({ members, onClose, onConnected }) {
         <button type="button" onClick={() => dialog.current.close()} aria-label="Kapat" className="icon-button"><CloseIcon /></button>
       </header>
       <div className="flex min-h-[260px] flex-col items-center justify-center gap-5 p-6">
-        {view === "menu" ? <Menu members={members} busy={busy} onShare={share} onConnect={() => { setError(""); setView("connect"); }} /> : view === "connect" ? <Connect onConnected={onConnected} /> : <Invite invite={view} />}
+        {view === "menu" ? <Menu members={members} busy={busy} onShare={share} onConnect={() => { setError(""); setView("connect"); }} onRecover={() => { setError(""); setView("recover"); }} /> : view === "recover" ? <Recovery count={count} onRecovered={onRecovered} /> : view === "connect" ? <Connect onConnected={onConnected} /> : <Invite invite={view} />}
         {error && <p role="alert" className="text-center text-[13px] text-[#f08a7d]">{error}</p>}
       </div>
       {view !== "menu" && (

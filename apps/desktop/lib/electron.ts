@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react"
 
 export type OverlayState = { enabled: boolean; visible: boolean }
-export type ShortcutName = "overlay" | "death" | "slay"
+export type ShortcutName = "overlay" | "death" | "slay" | "undo"
 export type Shortcuts = Record<ShortcutName, string>
-export type OverlayAction = "overlay" | "death" | "slay"
+export type OverlayAction = "death" | "slay" | "undo"
 export type UpdateState = {
   status: "none" | "available" | "downloading" | "restarting" | "failed"
   version?: string
@@ -18,6 +18,10 @@ type Bridge = {
   minimize(): void
   close(): void
   toggleOverlay(): void
+  /** Fare panelin üstünde mi? Değilse tıklamalar oyuna gider. */
+  overlayHover(inside: boolean): void
+  /** Klavye ve fareye son dokunuştan bu yana geçen süre. */
+  idleSeconds(): Promise<number>
   overlayIdle(): void
   getState(): Promise<{ overlay: OverlayState; shortcuts: Shortcuts; version: string; update: UpdateState; updated: Updated }>
   setOverlay(enabled: boolean): Promise<{ failed: string[] }>
@@ -40,7 +44,7 @@ export const bridge = () => (typeof window === "undefined" ? undefined : window.
 
 export function useDesktop() {
   const [overlay, setOverlay] = useState<OverlayState>({ enabled: false, visible: false })
-  const [shortcuts, setShortcuts] = useState<Shortcuts>({ overlay: "Shift+Tab", death: "F7", slay: "F8" })
+  const [shortcuts, setShortcuts] = useState<Shortcuts>({ overlay: "F9", death: "F7", slay: "F8", undo: "F6" })
   const [version, setVersion] = useState("")
   const [update, setUpdate] = useState<UpdateState>({ status: "none" })
   const [updated, setUpdated] = useState<Updated>(null)

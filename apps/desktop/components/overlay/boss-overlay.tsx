@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Target } from "lucide-react"
+import type { BossRef } from "@kulliyat/core"
 import { bridge, type OverlayAction } from "@/lib/electron"
 import { useTracker } from "@/lib/hooks"
 import { playSound } from "@/lib/sound"
@@ -21,6 +22,9 @@ export function BossOverlay() {
   const game = library.find((item) => item.id === activeGame) ?? null
   const boss = bosses.find((item) => item.id === tracked && item.game === activeGame && !item.slain) ?? null
   const session = useSession(boss, canEdit)
+  // Son kesilen boss: yanlış basıldıysa boss listeden çıkmış olsa da geri alınabilir.
+  const [slain, setSlain] = useState<BossRef | null>(null)
+  const undoable = bosses.find((item) => item.id === slain?.id && item.slain) ?? null
 
   const say = useCallback((text: string) => {
     clearTimeout(timer.current)
@@ -33,7 +37,13 @@ export function BossOverlay() {
 
   const act = (action: OverlayAction) => {
     if (!canEdit) return say(role === "observer" ? "Gözlemci olarak değiştiremezsin." : "Bağlantı henüz hazır değil.")
-    if (!boss) return say("Önce takip edilecek bossu seç.")
+    if (action === "undo" && undoable) {
+      tracker.restore(undoable)
+      tracker.track(undoable)
+      setSlain(null)
+      return say(`${undoable.name} geri alındı, savaş sürüyor.`)
+    }
+    if (!boss) return say(action === "undo" ? "Geri alınacak bir işlem yok." : "Önce takip edilecek bossu seç.")
     session.flush()
     if (action === "death") {
       tracker.addDeath(boss)
@@ -41,8 +51,14 @@ export function BossOverlay() {
       playSound("death")
     } else if (action === "slay") {
       tracker.slay(boss)
+      setSlain(boss)
       say(`${boss.name} kesildi!`)
       playSound("slay")
+    } else if (boss.deaths > 0) {
+      tracker.undoDeath(boss)
+      say(`Geri alındı. ${boss.name}: ${boss.deaths - 1} ölüm`)
+    } else {
+      say("Geri alınacak ölüm yok.")
     }
   }
 
@@ -69,11 +85,11 @@ export function BossOverlay() {
           </p>
         )}
       </div>
-      <div inert={!visible} className={`absolute inset-0 grid place-items-center bg-black/60 transition-opacity duration-200 ${visible ? "opacity-100" : "opacity-0"}`}>
+      <div inert={!visible} className={`absolute inset-0 transition-opacity duration-200 ${visible ? "opacity-100" : "opacity-0"}`}>
         {boss ? (
-          <BossPanel boss={boss} gameTitle={game?.fullTitle ?? ""} seconds={session.seconds} canEdit={canEdit} onAct={act} />
+          <BossPanel boss={boss} gameTitle={game?.fullTitle ?? ""} seconds={session.seconds} paused={session.paused} canEdit={canEdit} onAct={act} />
         ) : (
-          <BossPicker game={game} canEdit={canEdit} loading={status === "loading"} />
+          <BossPicker game={game} canEdit={canEdit} loading={status === "loading"} undoable={canEdit ? undoable : null} onUndo={() => act("undo")} />
         )}
       </div>
     </main>
