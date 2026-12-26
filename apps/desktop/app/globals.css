@@ -1,66 +1,106 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 
+/* Renkler seçili oyundan gelir: lib/look.ts bu değişkenleri pencerenin köküne yazar. */
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --color-background: oklch(0.145 0 0);
-  --color-foreground: oklch(0.985 0 0);
-  --color-card: oklch(0.205 0 0);
-  --color-sidebar: oklch(0.18 0 0);
-  --color-muted: oklch(0.269 0 0);
-  --color-muted-foreground: oklch(0.74 0 0);
-  --color-border: oklch(1 0 0 / 11%);
-  --color-gold: oklch(0.76 0.13 85);
-  --color-online: oklch(0.76 0.17 150);
-  --color-danger: oklch(0.72 0.17 22);
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-condensed), var(--font-barlow), sans-serif;
+  --color-ground: var(--ground);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --animate-rise: rise 0.25s ease-out;
+  --animate-pop: pop 0.25s ease-out;
 }
 
 @layer base {
   :root {
-    color-scheme: dark;
+    --ground: #081619;
+    --panel: #10252a;
+    --line: #21403f;
+    --ink: #f4ecd8;
+    --muted: #a3bdb7;
+    --accent: #f2bb62;
+    --on-accent: #211503;
   }
   * {
-    border-color: var(--color-border);
+    border-color: var(--line);
     scrollbar-width: thin;
-    scrollbar-color: oklch(0.4 0 0) transparent;
+    scrollbar-color: var(--line) transparent;
+  }
+  body {
+    user-select: none;
+    @apply font-sans text-ink antialiased;
+  }
+  output,
+  input {
+    user-select: text;
   }
   button:not(:disabled) {
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--color-gold);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
   }
 }
 
-@utility eyebrow {
-  @apply font-mono text-xs tracking-[0.18em] text-muted-foreground uppercase;
-}
-@utility panel {
-  @apply rounded-2xl border bg-card/40 p-6;
-}
-@utility field {
-  @apply w-full rounded-xl border bg-black/40 px-4 py-2.5 text-sm text-foreground placeholder:text-neutral-400 focus:border-gold/60 focus:outline-none;
+@utility title {
+  @apply font-display leading-[0.95] font-semibold;
 }
 @utility button {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-xl px-6 font-semibold transition-[filter,background-color,border-color] not-disabled:hover:brightness-110 not-disabled:active:brightness-90 disabled:cursor-not-allowed disabled:opacity-50;
 }
-@utility button-gold {
-  @apply button border-gold/30 bg-gold/10 text-gold not-disabled:hover:bg-gold/20;
+@utility button-accent {
+  @apply button bg-accent text-on-accent;
 }
-@utility button-danger {
-  @apply button border-danger/30 bg-danger/10 text-danger not-disabled:hover:bg-danger/20;
+@utility button-ink {
+  @apply button bg-ink text-ground;
 }
-@utility button-plain {
-  @apply button border-transparent text-muted-foreground not-disabled:hover:bg-muted not-disabled:hover:text-foreground;
+@utility button-line {
+  @apply button border border-muted/70 text-ink not-disabled:hover:border-ink;
+}
+@utility icon-button {
+  @apply grid size-11 shrink-0 place-items-center rounded-xl text-muted transition-colors not-disabled:hover:bg-panel not-disabled:hover:text-ink disabled:opacity-35;
+}
+@utility field {
+  @apply h-13 w-full min-w-0 rounded-xl border border-line bg-panel px-4 text-[17px] text-ink placeholder:text-muted focus:border-accent focus:outline-none;
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+}
+@utility card {
+  @apply rounded-[20px] bg-panel p-6;
+}
+
+.backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--ground) 84%, transparent), transparent 22%, transparent 46%, var(--ground)),
+    linear-gradient(90deg, var(--ground), color-mix(in srgb, var(--ground) 84%, transparent) 26%, transparent 64%);
 }
 
 .drag-region {
   -webkit-app-region: drag;
 }
+.drag-region :is(button, a, input),
 .no-drag-region {
   -webkit-app-region: no-drag;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes pop {
+  40% { transform: scale(1.18); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,19 +1,20 @@
 "use client"
 
 import { useState } from "react"
-import { ChevronLeft, Plus, Swords, Timer, Undo2, Volume2, VolumeX } from "lucide-react"
-import { formatDuration, type Boss } from "@kulliyat/core"
-import type { OverlayAction } from "@/lib/electron"
+import { List, Volume2, VolumeX } from "lucide-react"
+import { formatDuration, isCatalogBoss, splitName, type Boss } from "@kulliyat/core"
+import type { OverlayAction, Shortcuts } from "@/lib/electron"
 import { isMuted, setMuted } from "@/lib/sound"
 import { tracker } from "@/lib/tracker"
-import { PanelFrame } from "./panel-frame"
+import { PanelFrame, TOOL } from "./panel-frame"
 
-const ICON_BUTTON = "grid h-8 w-8 place-items-center rounded-lg text-neutral-300 hover:bg-white/10 hover:text-white"
+const ACTIONS = [["death", "Öldüm"], ["slay", "Kestim"], ["undo", "Geri al"]] as const
 
-type Props = { boss: Boss; gameTitle: string; seconds: number; paused: boolean; canEdit: boolean; onAct: (action: OverlayAction) => void }
+type Props = { boss: Boss; seconds: number; paused: boolean; canEdit: boolean; shortcuts: Shortcuts; onAct: (action: OverlayAction) => void }
 
-export function BossPanel({ boss, gameTitle, seconds, paused, canEdit, onAct }: Props) {
+export function BossPanel({ boss, seconds, paused, canEdit, shortcuts, onAct }: Props) {
   const [muted, setMutedState] = useState(isMuted)
+  const { title, epithet } = splitName(boss.name)
   const toggleSound = () => {
     setMuted(!muted)
     setMutedState(!muted)
@@ -21,48 +22,34 @@ export function BossPanel({ boss, gameTitle, seconds, paused, canEdit, onAct }: 
 
   return (
     <PanelFrame
-      actions={
-        <button type="button" onClick={toggleSound} aria-pressed={muted} aria-label="Bildirim sesini kapat" title={muted ? "Sesi aç" : "Sesi kapat"} className={ICON_BUTTON}>
-          {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-        </button>
+      tools={
+        <>
+          {canEdit && <button type="button" onClick={() => tracker.track(null)} aria-label="Başka boss seç" title="Başka boss seç" className={TOOL}><List className="size-4" /></button>}
+          <button type="button" onClick={toggleSound} aria-pressed={!muted} aria-label="Ses" title={muted ? "Sesi aç" : "Sesi kapat"} className={TOOL}>
+            {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+          </button>
+        </>
       }
     >
-      <div className="p-5">
-        <div className="mb-4 flex items-center justify-between">
-          {canEdit ? (
-            <button type="button" onClick={() => tracker.track(null)} className="-ml-2 flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-neutral-300 hover:bg-white/10 hover:text-white">
-              <ChevronLeft className="h-4 w-4" aria-hidden /> Başka boss
-            </button>
-          ) : (
-            <span className="text-xs text-online">Canlı izliyorsun</span>
-          )}
-          <span className="flex items-center gap-1.5 rounded-md border border-gold/25 bg-gold/10 px-2.5 py-1 font-mono text-xs text-gold tabular-nums">
-            <Timer className="h-3.5 w-3.5" aria-hidden /> {formatDuration(seconds)}{paused && " · durdu"}
-          </span>
+      <div className="px-5 pt-5 pb-4">
+        <div className="flex items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h1 lang={isCatalogBoss(boss.game, boss.name) ? "en" : "tr"} className={`title line-clamp-2 ${title.length > 12 ? "text-[28px]" : "text-[38px]"}`}>{title}</h1>
+            {epithet && <p lang="en" className="mt-1 truncate text-[15px] text-muted">{epithet}</p>}
+          </div>
+          <p aria-label={`${boss.deaths} ölüm`} className="title text-[70px] leading-[0.78] text-accent"><span key={boss.deaths} className="inline-block animate-pop">{boss.deaths}</span></p>
         </div>
-        <h1 className="font-serif text-3xl leading-tight font-semibold text-balance">{boss.name}</h1>
-        <p lang="en" className="mt-1.5 text-xs text-gold">{gameTitle}</p>
-
-        <div className="mt-5 flex items-end justify-between gap-4 border-t pt-5">
-          <p>
-            <span className="block text-xs text-neutral-300">Ölüm</span>
-            <span className="font-serif text-5xl leading-none font-bold text-red-500 tabular-nums">{boss.deaths}</span>
-          </p>
-          {canEdit && (
-            <div className="flex flex-col gap-2">
-              <button type="button" onClick={() => onAct("death")} className="button border-red-500/40 bg-red-500/10 text-red-300 hover:bg-red-500/20">
-                <Plus className="h-4 w-4" aria-hidden /> Öldüm
-              </button>
-              <button type="button" onClick={() => onAct("slay")} className="button border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20">
-                <Swords className="h-4 w-4" aria-hidden /> Kestim
-              </button>
-              <button type="button" onClick={() => onAct("undo")} disabled={boss.deaths === 0} className="button-plain">
-                <Undo2 className="h-4 w-4" aria-hidden /> Geri al
-              </button>
-            </div>
-          )}
-        </div>
+        <p className="mt-3 text-sm text-muted tabular-nums">{paused ? "Süre durdu, " : ""}{formatDuration(seconds)}{!canEdit && ", canlı izliyorsun"}</p>
       </div>
+      {canEdit && (
+        <div className="flex justify-between border-t px-3 py-1.5">
+          {ACTIONS.map(([action, label]) => (
+            <button key={action} type="button" disabled={action === "undo" && !boss.deaths} onClick={() => onAct(action)} className="flex h-9 items-center gap-1.5 rounded-lg px-1.5 text-sm text-muted not-disabled:hover:bg-line not-disabled:hover:text-ink disabled:opacity-50">
+              <kbd className="rounded-md bg-line px-1.5 py-0.5 font-sans font-semibold text-ink">{shortcuts[action]}</kbd> {label}
+            </button>
+          ))}
+        </div>
+      )}
     </PanelFrame>
   )
 }

@@ -1,0 +1,59 @@
+"use client"
+
+import { useState } from "react"
+import { Download, Minus, MonitorOff, MonitorUp, X } from "lucide-react"
+import { UpdateCard } from "@/components/update-card"
+import { bridge, type UpdateState } from "@/lib/electron"
+
+const NAV = [
+  { id: "bosses", label: "Bosslar" },
+  { id: "stats", label: "İstatistikler" },
+  { id: "coop", label: "Birlikte oyna" },
+  { id: "settings", label: "Ayarlar" },
+] as const
+
+export type NavId = (typeof NAV)[number]["id"]
+
+type Props = {
+  active: NavId; onChange: (id: NavId) => void; update: UpdateState
+  overlayOpen: boolean; overlayDisabled: boolean; onOverlay: () => void
+}
+
+/** Pencerenin başlık çubuğu da burasıdır: boş yerinden tutulup taşınır. */
+export function TopBar({ active, onChange, update, overlayOpen, overlayDisabled, onOverlay }: Props) {
+  const [notes, setNotes] = useState(false)
+  return (
+    <header className="drag-region relative z-20 flex h-[72px] shrink-0 items-center gap-2 pr-3 pl-8">
+      <span className="title mr-4 text-[30px] font-bold">Külliyat</span>
+      <nav aria-label="Ana menü" className="flex flex-1">
+        {NAV.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            aria-current={active === id ? "page" : undefined}
+            onClick={() => onChange(id)}
+            className={`h-11 rounded-xl px-3.5 font-medium transition-colors ${active === id ? "text-ink" : "text-muted hover:text-ink"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      {update.status !== "none" && (
+        <div className="no-drag-region relative">
+          <button type="button" aria-expanded={notes} onClick={() => setNotes(!notes)} className="button-accent min-h-11 px-4">
+            <Download className="size-4" aria-hidden /> Yeni sürüm
+          </button>
+          {notes && <UpdateCard update={update} />}
+        </div>
+      )}
+      <button type="button" onClick={onOverlay} disabled={overlayDisabled} aria-pressed={overlayOpen} className={overlayOpen ? "button-accent min-h-11 px-4.5" : "button-line min-h-11 bg-ground/85 px-4.5"}>
+        {overlayOpen ? <MonitorOff className="size-[18px]" aria-hidden /> : <MonitorUp className="size-[18px]" aria-hidden />}
+        {overlayOpen ? "Paneli kapat" : "Oyunda göster"}
+      </button>
+      <div className="ml-2 flex">
+        <button type="button" aria-label="Küçült" onClick={() => bridge()?.minimize()} className="icon-button"><Minus className="size-4" /></button>
+        <button type="button" aria-label="Kapat" onClick={() => bridge()?.close()} className="icon-button hover:bg-red-700 hover:text-white"><X className="size-4" /></button>
+      </div>
+    </header>
+  )
+}

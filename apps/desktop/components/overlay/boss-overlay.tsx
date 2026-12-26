@@ -1,10 +1,10 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { Target } from "lucide-react"
-import type { BossRef } from "@kulliyat/core"
-import { bridge, type OverlayAction } from "@/lib/electron"
+import { GAMES, splitName, type BossRef } from "@kulliyat/core"
+import { bridge, useDesktop, type OverlayAction } from "@/lib/electron"
 import { useTracker } from "@/lib/hooks"
+import { paletteStyle } from "@/lib/look"
 import { playSound } from "@/lib/sound"
 import { tracker } from "@/lib/tracker"
 import { BossPicker } from "./boss-picker"
@@ -15,6 +15,7 @@ const TOAST_MS = 2200
 
 export function BossOverlay() {
   const { library, bosses, tracked, activeGame, canEdit, role, status } = useTracker()
+  const { shortcuts } = useDesktop()
   const [visible, setVisible] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -41,22 +42,22 @@ export function BossOverlay() {
       tracker.restore(undoable)
       tracker.track(undoable)
       setSlain(null)
-      return say(`${undoable.name} geri alındı, savaş sürüyor.`)
+      return say(`${splitName(undoable.name).title} geri alındı, savaş sürüyor.`)
     }
-    if (!boss) return say(action === "undo" ? "Geri alınacak bir işlem yok." : "Önce takip edilecek bossu seç.")
+    if (!boss) return say(action === "undo" ? "Geri alınacak bir işlem yok." : "Önce hangi bossta olduğunu seç.")
     session.flush()
     if (action === "death") {
       tracker.addDeath(boss)
-      say(`${boss.name}: ${boss.deaths + 1} ölüm`)
+      say(`${splitName(boss.name).title}: ${boss.deaths + 1} ölüm`)
       playSound("death")
     } else if (action === "slay") {
       tracker.slay(boss)
       setSlain(boss)
-      say(`${boss.name} kesildi!`)
+      say(`${splitName(boss.name).title} kesildi!`)
       playSound("slay")
     } else if (boss.deaths > 0) {
       tracker.undoDeath(boss)
-      say(`Geri alındı. ${boss.name}: ${boss.deaths - 1} ölüm`)
+      say(`Geri alındı. ${splitName(boss.name).title}: ${boss.deaths - 1} ölüm`)
     } else {
       say("Geri alınacak ölüm yok.")
     }
@@ -77,17 +78,15 @@ export function BossOverlay() {
   useEffect(() => tracker.onNotice((notice) => say(notice.message)), [say])
 
   return (
-    <main className="fixed inset-0">
+    <main style={paletteStyle(game ?? GAMES[0])} className="fixed inset-0 text-ink">
       <div role="status" className="pointer-events-none fixed inset-x-0 top-6 z-20 flex justify-center">
         {message && (
-          <p className="flex items-center gap-2 rounded-full bg-gold px-5 py-2 text-sm font-bold text-neutral-950 shadow-lg animate-in fade-in slide-in-from-top-2">
-            <Target className="h-4 w-4" aria-hidden /> {message}
-          </p>
+          <p className="title animate-rise rounded-2xl bg-ink px-6 py-3 text-2xl text-ground shadow-2xl">{message}</p>
         )}
       </div>
       <div inert={!visible} className={`absolute inset-0 transition-opacity duration-200 ${visible ? "opacity-100" : "opacity-0"}`}>
         {boss ? (
-          <BossPanel boss={boss} gameTitle={game?.fullTitle ?? ""} seconds={session.seconds} paused={session.paused} canEdit={canEdit} onAct={act} />
+          <BossPanel boss={boss} seconds={session.seconds} paused={session.paused} canEdit={canEdit} shortcuts={shortcuts} onAct={act} />
         ) : (
           <BossPicker game={game} canEdit={canEdit} loading={status === "loading"} undoable={canEdit ? undoable : null} onUndo={() => act("undo")} />
         )}

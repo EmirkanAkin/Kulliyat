@@ -17,6 +17,17 @@ export function useTracker() {
   return { ...state, library, canEdit: state.status === "ready" && state.role !== "observer" }
 }
 
+/** İki tıkla onaylanan düğme: ilk tık sorar, bir süre sonra vazgeçer. */
+export function useConfirm(ms = 3500): [boolean, (asking: boolean) => void] {
+  const [asking, setAsking] = useState(false)
+  useEffect(() => {
+    if (!asking) return
+    const timer = setTimeout(() => setAsking(false), ms)
+    return () => clearTimeout(timer)
+  }, [asking, ms])
+  return [asking, setAsking]
+}
+
 export type ShowToast = (toast: Notice) => void
 
 export function useToast(): [Notice | null, ShowToast] {

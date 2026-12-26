@@ -1,57 +1,104 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { ActionPanel } from "@/components/action-panel"
-import { AppSidebar, type NavId } from "@/components/app-sidebar"
+import { GAMES, gameId, isKnownGame, type GameLook } from "@kulliyat/core"
+import { AddGame } from "@/components/add-game"
 import { CoopView } from "@/components/coop-view"
-import { LibraryView } from "@/components/library/library-view"
-import { ManagementView } from "@/components/management/management-view"
+import { GameView } from "@/components/game-view"
+import { SettingsView } from "@/components/settings-view"
 import { StatsView } from "@/components/stats-view"
 import { Toast } from "@/components/toast"
-import { WindowTitlebar } from "@/components/window-titlebar"
-import { useDesktop } from "@/lib/electron"
-import { useToast, useTracker } from "@/lib/hooks"
+import { TopBar, type NavId } from "@/components/top-bar"
+import { refOf, useSelection } from "@/components/use-game"
+import { Welcome } from "@/components/welcome"
+import { bridge, useDesktop } from "@/lib/electron"
+import { attempt, useToast, useTracker } from "@/lib/hooks"
+import { paletteStyle } from "@/lib/look"
 import { tracker } from "@/lib/tracker"
+
+const ROLE_TEXT = { editor: "Yoldaşının listesindesin, birlikte ekleyip sayıyorsunuz.", observer: "Yoldaşının listesini canlı izliyorsun." }
 
 export function DesktopClient() {
   const state = useTracker()
   const desktop = useDesktop()
   const [toast, showToast] = useToast()
-  const [nav, setNav] = useState<NavId>("library")
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const { library, canEdit } = state
-  const { updated } = desktop
+  const [nav, setNav] = useState<NavId>("bosses")
+  const [adding, setAdding] = useState(false)
+  const [opening, setOpening] = useState(false)
+  const { game, boss, sorted, select } = useSelection(state)
+  const { library, canEdit, status, role } = state
+  const { updated, overlay } = desktop
+
   useEffect(() => {
     if (updated?.ok) showToast({ type: "info", message: `Külliyat ${updated.version} sürümüne güncellendi.` })
     else if (updated) showToast({ type: "error", message: "Güncelleme kurulamadı, eski sürümle devam ediyorsun." })
   }, [updated, showToast])
-  const selected = library.find((game) => game.id === selectedId) ?? library.find((game) => game.id === state.activeGame) ?? library[0]
+
+  /** Oyundaki panel açıkken burada seçilen boss panele de geçer. */
+  const pick = (id: string, wanted: string | null = null) => {
+    select(id, wanted)
+    const next = library.find((item) => item.id === id)
+    const target = next?.bosses.find((item) => item.id === wanted)
+    if (!overlay.enabled || !canEdit || !next) return
+    if (state.activeGame !== id) tracker.setActiveGame(id)
+    if (target && !target.slain) tracker.track(refOf(target, next))
+  }
+  const addGame = (title: string, look: GameLook | null = null) =>
+    attempt(() => {
+      tracker.addGame(title, look)
+      select(gameId(title))
+      setNav("bosses")
+    }, showToast)
+  const addBoss = (name: string) => {
+    if (!game) return
+    attempt(() => {
+      const added = tracker.addBoss(name, isKnownGame(game.id) ? game.id : game.title, { exact: true })
+      select(game.id, added.id)
+      if (overlay.enabled) tracker.track(added)
+    }, showToast)
+  }
+  const toggleOverlay = async () => {
+    const desktopBridge = bridge()
+    if (!desktopBridge) return showToast({ type: "error", message: "Panel yalnız masaüstü uygulamasında açılır." })
+    setOpening(true)
+    if (canEdit && !overlay.enabled && game) {
+      tracker.setActiveGame(game.id)
+      if (boss && !boss.slain) tracker.track(refOf(boss, game))
+    }
+    const { failed } = await desktopBridge.setOverlay(!overlay.enabled)
+    setOpening(false)
+    if (failed.length) showToast({ type: "error", message: `${failed.join(", ")} başka bir programda kullanılıyor. Ayarlar'dan değiştir.` })
+  }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
-      <WindowTitlebar />
-      <div className="flex min-h-0 flex-1">
-        <AppSidebar active={nav} onChange={setNav} role={state.role} version={desktop.version} update={desktop.update} />
-        <main className="flex min-w-0 flex-1 flex-col">
-          {state.status === "error" && (
-            <div role="alert" className="flex items-center justify-between gap-4 border-b border-danger/30 bg-danger/10 px-8 py-2.5 text-sm text-danger">
-              {state.error}
-              <button type="button" onClick={tracker.start} className="font-semibold underline underline-offset-4">Şimdi dene</button>
-            </div>
-          )}
-          <div className="flex min-h-0 flex-1">
-            {nav === "library" && (
-              <>
-                <LibraryView state={state} selected={selected} onSelect={setSelectedId} onManage={() => setNav("management")} />
-                {selected && <ActionPanel key={selected.id} game={selected} state={state} desktop={desktop} showToast={showToast} />}
-              </>
-            )}
-            {nav === "stats" && <StatsView library={library} bosses={state.bosses} />}
-            {nav === "coop" && <CoopView state={state} showToast={showToast} />}
-            {nav === "management" && <ManagementView library={library} canEdit={canEdit} desktop={desktop} showToast={showToast} />}
-          </div>
-        </main>
-      </div>
+    <div style={paletteStyle(game ?? GAMES[0])} className="relative flex h-screen flex-col overflow-hidden bg-ground text-ink transition-colors duration-300">
+      <TopBar
+        active={nav} onChange={setNav} update={desktop.update}
+        overlayOpen={overlay.enabled} overlayDisabled={opening || status !== "ready" || (!game && !overlay.enabled)} onOverlay={toggleOverlay}
+      />
+      {status === "error" ? (
+        <div role="alert" className="relative z-10 mx-8 flex items-center justify-between gap-4 rounded-xl bg-panel py-2 pr-2 pl-5">
+          {state.error} <button type="button" onClick={tracker.start} className="button-line min-h-11">Şimdi dene</button>
+        </div>
+      ) : (
+        status === "ready" && role !== "owner" && <p role="status" className="relative z-10 px-8 text-accent">{ROLE_TEXT[role]}</p>
+      )}
+
+      {nav === "stats" ? (
+        <StatsView library={library} bosses={state.bosses} onSelect={(id, wanted) => { pick(id, wanted); setNav("bosses") }} />
+      ) : nav === "coop" ? (
+        <CoopView state={state} showToast={showToast} />
+      ) : nav === "settings" ? (
+        <SettingsView library={library} canEdit={canEdit} desktop={desktop} showToast={showToast} onAddGame={() => setAdding(true)} />
+      ) : game ? (
+        <GameView library={library} game={game} boss={boss} sorted={sorted} canEdit={canEdit} onSelect={pick} onAddGame={() => setAdding(true)} onAddBoss={addBoss} />
+      ) : status === "ready" ? (
+        <Welcome canEdit={canEdit} onPick={addGame} onAdd={() => setAdding(true)} />
+      ) : (
+        <p role="status" className="px-8 pt-16 text-lg text-muted">{status === "loading" ? "Listen açılıyor…" : ""}</p>
+      )}
+
+      {adding && <AddGame library={library} onAdd={addGame} onClose={() => setAdding(false)} />}
       <Toast toast={toast} />
     </div>
   )

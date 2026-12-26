@@ -1,38 +1,30 @@
 "use client"
 
-import { Download } from "lucide-react"
 import { bridge, type UpdateState } from "@/lib/electron"
 
 export function UpdateCard({ update }: { update: UpdateState }) {
   const { status, version, notes = [], percent = 0, message } = update
   return (
-    <section aria-label="Güncelleme" className="rounded-xl border border-gold/30 bg-gold/5 p-3 text-xs leading-relaxed">
-      <p className="font-semibold text-gold">Yeni sürüm: {version}</p>
+    <section aria-label="Güncelleme" className="absolute top-full right-0 mt-2 w-80 animate-rise rounded-[20px] border bg-panel p-5 shadow-2xl">
+      <h2 className="title text-2xl">Külliyat {version}</h2>
       {status === "available" && notes.length > 0 && (
-        <ul className="mt-1.5 max-h-40 list-disc space-y-1 overflow-y-auto pl-4 text-muted-foreground">
+        <ul className="mt-3 max-h-56 list-disc space-y-1.5 overflow-y-auto pl-4 text-[15px] text-muted">
           {notes.map((note) => <li key={note}>{note}</li>)}
         </ul>
       )}
-      {status === "failed" && <p role="alert" className="mt-1 text-danger">{message}</p>}
+      {status === "failed" && <p role="alert" className="mt-2 text-accent">{message}</p>}
       {(status === "available" || status === "failed") && (
-        <button
-          type="button"
-          onClick={() => bridge()?.installUpdate()}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-gold px-3 py-2 font-semibold text-neutral-950 transition hover:brightness-110"
-        >
-          <Download className="h-4 w-4" aria-hidden />
-          {status === "failed" ? "Yeniden dene" : "Güncelle"}
-        </button>
+        <button type="button" onClick={() => bridge()?.installUpdate()} className="button-ink mt-4 w-full">{status === "failed" ? "Yeniden dene" : "Güncelle"}</button>
       )}
       {status === "downloading" && (
         <>
-          <p className="mt-1 text-muted-foreground">İndiriliyor… %{percent}</p>
-          <div role="progressbar" aria-label="İndirme" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-            <div className="h-full bg-gold transition-[width]" style={{ width: `${percent}%` }} />
+          <p className="mt-2 text-muted">İndiriliyor, %{percent}</p>
+          <div role="progressbar" aria-label="İndirme" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="mt-3 h-2 overflow-hidden rounded-full bg-line">
+            <div className="h-full bg-accent transition-[width]" style={{ width: `${percent}%` }} />
           </div>
         </>
       )}
-      {status === "restarting" && <p role="status" className="mt-1 text-muted-foreground">Kuruluyor, birazdan yeniden açılacak…</p>}
+      {status === "restarting" && <p role="status" className="mt-2 text-muted">Kuruluyor, birazdan yeniden açılacak…</p>}
     </section>
   )
 }

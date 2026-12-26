@@ -1,6 +1,6 @@
-import { Geist, Geist_Mono } from "next/font/google"
+import { Barlow, Barlow_Condensed } from "next/font/google"
 
-const sans = Geist({ subsets: ["latin", "latin-ext"], variable: "--font-geist-sans" })
-const mono = Geist_Mono({ subsets: ["latin", "latin-ext"], variable: "--font-geist-mono" })
+const barlow = Barlow({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600", "700"], variable: "--font-barlow" })
+const condensed = Barlow_Condensed({ subsets: ["latin", "latin-ext"], weight: ["600", "700"], variable: "--font-condensed" })
 
-export const fonts = `${sans.variable} ${mono.variable}`
+export const fonts = `${barlow.variable} ${condensed.variable}`

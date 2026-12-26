@@ -1,10 +1,9 @@
 "use client"
 
 import { useState } from "react"
-import { Check, Copy, Eye, KeyRound, Link2, Monitor, Shield, Unlink } from "lucide-react"
+import { Copy, Eye, Users } from "lucide-react"
 import { CODE_LENGTH, CODE_MINUTES, RECOVERY_LENGTH, cleanCode, formatRecovery, type Member } from "@kulliyat/core"
 import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog"
-import { PageHeader } from "@/components/page-header"
 import type { ShowToast, useTracker } from "@/lib/hooks"
 import { tracker } from "@/lib/tracker"
 
@@ -16,36 +15,35 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 export function CoopView({ state, showToast }: { state: ReturnType<typeof useTracker>; showToast: ShowToast }) {
   const connected = state.worldId !== null && state.worldId !== state.ownId
   return (
-    <div className="flex-1 overflow-y-auto">
-      <PageHeader title="Ruh çağırma" description="Dünyanı başka bir cihaza ya da arkadaşına aç, istersen onların dünyasına katıl." />
-      <div className="grid grid-cols-2 items-start gap-6 px-8 py-6">
-        {connected ? (
-          <section className="panel col-span-2 mx-auto w-full max-w-xl text-center">
-            <Link2 className="mx-auto mb-3 h-7 w-7 text-online" aria-hidden />
-            <h2 className="text-lg font-semibold">Başka bir dünyaya bağlısın</h2>
-            <p className="mt-1 mb-6 text-sm text-muted-foreground">
-              {state.role === "editor" ? "Yoldaş olarak birlikte ekleyip işaretliyorsunuz." : "Gözlemci olarak ilerlemeyi canlı izliyorsun."} Kendi kayıtların duruyor.
-            </p>
-            <button
-              type="button"
-              className="button-danger"
-              onClick={async () => {
-                await tracker.disconnect()
-                showToast({ type: "info", message: "Kendi dünyandasın." })
-              }}
-            >
-              <Unlink className="h-4 w-4" aria-hidden /> Bağlantıyı kes
-            </button>
-          </section>
-        ) : (
-          <>
+    <main className="min-h-0 flex-1 overflow-y-auto px-16 pt-8 pb-12">
+      <h1 className="title text-[64px]">Birlikte oyna</h1>
+      {connected ? (
+        <section className="mt-5 max-w-xl">
+          <p className="text-lg text-muted">
+            {state.role === "editor" ? "Yoldaşının listesindesin; ikiniz de ekleyip sayabilirsiniz." : "Yoldaşının listesini canlı izliyorsun, değiştiremezsin."} Kendi listen duruyor.
+          </p>
+          <button
+            type="button"
+            className="button-line mt-6"
+            onClick={async () => {
+              await tracker.disconnect()
+              showToast({ type: "info", message: "Kendi listene döndün." })
+            }}
+          >
+            Bağlantıyı kes
+          </button>
+        </section>
+      ) : (
+        <>
+          <p className="mt-3 mb-7 text-lg text-muted">Telefonunu ya da arkadaşını listene bağla; sayılar iki tarafta da aynı anda değişir.</p>
+          <div className="grid grid-cols-2 items-start gap-6">
             <Share members={state.members} ready={state.status === "ready"} />
             <Connect ready={state.status === "ready"} showToast={showToast} />
             <Recovery ready={state.status === "ready"} count={state.bosses.length} showToast={showToast} />
-          </>
-        )}
-      </div>
-    </div>
+          </div>
+        </>
+      )}
+    </main>
   )
 }
 
@@ -68,47 +66,37 @@ function Share({ members, ready }: { members: Member[]; ready: boolean }) {
   }
 
   return (
-    <section className="panel">
-      <h2 className="mb-1 font-semibold">Kendi dünyanı paylaş</h2>
+    <section className="card">
+      <h2 className="title text-[30px]">Listeni paylaş</h2>
       {invite ? (
-        <div className="flex flex-col items-center gap-4 pt-3 text-center">
-          <p className="text-sm text-gold">{ROLES[invite.role]} daveti</p>
-          <output className="rounded-xl border border-gold/40 bg-black/40 px-6 py-4 font-mono text-3xl tracking-[0.25em] select-all">{invite.code}</output>
-          <button
-            type="button"
-            className="button-gold"
-            onClick={() => navigator.clipboard.writeText(invite.code).then(() => setCopied(true), () => setError("Kod kopyalanamadı. Elle yazabilirsin."))}
-          >
-            {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
-            {copied ? "Kopyalandı" : "Kodu kopyala"}
-          </button>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            Diğer cihazda “Mühre bağlan” bölümüne bu kodu gir. Kod {CODE_MINUTES} dakika geçerlidir; kurulan bağlantı sen kaldırana kadar sürer.
-          </p>
-          <button type="button" onClick={() => setInvite(null)} className="button-plain">Başka bir davet oluştur</button>
+        <div className="mt-4 flex flex-col gap-4">
+          <p className="text-muted">{ROLES[invite.role]} kodu. Öteki cihazda “Kodla bağlan”a yaz. {CODE_MINUTES} dakika geçerli; kurulan bağlantı sen kaldırana kadar sürer.</p>
+          <output className="rounded-xl bg-ground py-5 text-center font-mono text-4xl tracking-[0.25em] select-all">{invite.code}</output>
+          <div className="flex gap-3">
+            <button type="button" className="button-accent flex-1" onClick={() => navigator.clipboard.writeText(invite.code).then(() => setCopied(true), () => setError("Kopyalanamadı, elle yaz."))}>
+              <Copy className="size-4" aria-hidden /> {copied ? "Kopyalandı" : "Kodu kopyala"}
+            </button>
+            <button type="button" onClick={() => setInvite(null)} className="button-line">Yeni kod</button>
+          </div>
         </div>
       ) : (
-        <>
-          <p className="mb-4 text-sm text-muted-foreground">Karşı tarafın ne yapabileceğini seç.</p>
-          <div className="flex flex-col gap-3">
-            <InviteButton icon={Shield} title="Yoldaş daveti" detail="Seninle birlikte ekler ve işaretler" disabled={busy || !ready} onClick={() => share("editor")} />
-            <InviteButton icon={Eye} title="Gözlemci daveti" detail="Yalnız izler, değiştiremez" disabled={busy || !ready} onClick={() => share("observer")} />
-          </div>
-        </>
+        <div className="mt-4 flex flex-col gap-3">
+          <InviteButton icon={Users} title="Birlikte sayalım" detail="Telefonun ya da arkadaşın da ekler ve sayar" disabled={busy || !ready} onClick={() => share("editor")} />
+          <InviteButton icon={Eye} title="Yalnız izlesin" detail="Canlı görür, değiştiremez" disabled={busy || !ready} onClick={() => share("observer")} />
+        </div>
       )}
-      <p role="alert" className="mt-3 text-center text-sm text-danger empty:hidden">{error}</p>
+      <p role="alert" className="mt-3 text-accent empty:hidden">{error}</p>
 
       {members.length > 0 && (
-        <div className="mt-6 border-t pt-5">
-          <h3 className="mb-3 text-sm font-semibold">Dünyana bağlı cihazlar</h3>
-          <ul className="space-y-2">
+        <div className="mt-6">
+          <h3 className="mb-2 font-semibold">Listene bağlı cihazlar</h3>
+          <ul>
             {members.map((member) => (
-              <li key={member.uid} className="flex items-center justify-between gap-3 rounded-xl border bg-black/20 py-1.5 pr-1.5 pl-4 text-sm">
+              <li key={member.uid} className="flex items-center justify-between gap-3 border-t py-1.5">
                 <span>
-                  {DEVICES[member.device] ?? "Cihaz"} · {ROLES[member.role]}
-                  <span className="text-muted-foreground"> · {new Date(member.joinedAt).toLocaleDateString("tr-TR")}</span>
+                  {DEVICES[member.device] ?? "Cihaz"}, {ROLES[member.role]} <span className="text-muted">({new Date(member.joinedAt).toLocaleDateString("tr-TR")})</span>
                 </span>
-                <button type="button" onClick={() => tracker.removeMember(member.uid)} className="button-danger px-3 py-1.5 text-xs">Kaldır</button>
+                <button type="button" onClick={() => tracker.removeMember(member.uid)} className="min-h-11 px-2 font-semibold text-accent">Kaldır</button>
               </li>
             ))}
           </ul>
@@ -122,11 +110,11 @@ type InviteButtonProps = { icon: typeof Eye; title: string; detail: string; disa
 
 function InviteButton({ icon: Icon, title, detail, disabled, onClick }: InviteButtonProps) {
   return (
-    <button type="button" disabled={disabled} onClick={onClick} className="button-gold justify-start gap-4 text-left">
-      <Icon className="h-5 w-5 shrink-0" aria-hidden />
+    <button type="button" disabled={disabled} onClick={onClick} className="flex min-h-16 items-center gap-4 rounded-xl border px-4 py-2.5 text-left not-disabled:hover:border-muted disabled:opacity-50">
+      <Icon className="size-5 shrink-0 text-accent" aria-hidden />
       <span>
-        <span className="block">{title}</span>
-        <span className="block text-xs font-normal text-muted-foreground">{detail}</span>
+        <span className="block font-semibold">{title}</span>
+        <span className="block text-[15px] text-muted">{detail}</span>
       </span>
     </button>
   )
@@ -143,7 +131,7 @@ function Connect({ ready, showToast }: { ready: boolean; showToast: ShowToast })
     setError("")
     try {
       const { role } = await tracker.connect(code)
-      showToast({ type: "info", message: `Bağlandın: ${role === "editor" ? "yoldaş" : "gözlemci"}.` })
+      showToast({ type: "info", message: role === "editor" ? "Bağlandın, birlikte sayıyorsunuz." : "Bağlandın, listeyi canlı izliyorsun." })
     } catch (problem) {
       setError(messageOf(problem))
       setBusy(false)
@@ -151,26 +139,18 @@ function Connect({ ready, showToast }: { ready: boolean; showToast: ShowToast })
   }
 
   return (
-    <form onSubmit={submit} className="panel flex flex-col gap-4">
-      <div>
-        <h2 className="mb-1 font-semibold">Mühre bağlan</h2>
-        <label htmlFor="pair-code" className="text-sm text-muted-foreground">Sana verilen {CODE_LENGTH} karakterli kodu gir.</label>
+    <form onSubmit={submit} className="card">
+      <h2 className="title text-[30px]">Kodla bağlan</h2>
+      <label htmlFor="pair-code" className="mt-2 mb-4 block text-muted">Sana verilen {CODE_LENGTH} karakterli kodu yaz.</label>
+      <div className="flex gap-3">
+        <input
+          id="pair-code" autoComplete="off" spellCheck={false} value={code} onChange={(event) => setCode(cleanCode(event.target.value))}
+          placeholder={"•".repeat(CODE_LENGTH)} aria-invalid={Boolean(error)} aria-describedby="pair-error"
+          className="field flex-1 bg-ground text-center font-mono text-2xl tracking-[0.25em]"
+        />
+        <button type="submit" disabled={!ready || busy || code.length !== CODE_LENGTH} className="button-accent h-13">{busy ? "Bağlanıyor…" : "Bağlan"}</button>
       </div>
-      <input
-        id="pair-code"
-        autoComplete="off"
-        spellCheck={false}
-        value={code}
-        onChange={(event) => setCode(cleanCode(event.target.value))}
-        placeholder={"•".repeat(CODE_LENGTH)}
-        aria-invalid={Boolean(error)}
-        aria-describedby="pair-error"
-        className="field py-4 text-center font-mono text-3xl tracking-[0.25em]"
-      />
-      <button type="submit" disabled={!ready || busy || code.length !== CODE_LENGTH} className="button-gold py-3">
-        <Monitor className="h-4 w-4" aria-hidden /> {busy ? "Bağlanıyor…" : "Bağlan"}
-      </button>
-      <p id="pair-error" role="alert" className="min-h-5 text-center text-sm text-danger">{error}</p>
+      <p id="pair-error" role="alert" className="mt-3 text-accent empty:hidden">{error}</p>
     </form>
   )
 }
@@ -201,22 +181,22 @@ function Recovery({ ready, count, showToast }: { ready: boolean; count: number; 
     })
 
   return (
-    <section className="panel col-span-2">
-      <h2 className="mb-1 font-semibold">Kayıtlarını kaybetme</h2>
-      <p className="mb-4 text-sm text-muted-foreground">
+    <section className="card col-span-2">
+      <h2 className="title text-[30px]">Kayıtların kaybolmasın</h2>
+      <p className="mt-2 mb-4 text-muted">
         Bilgisayarı değiştirirsen ya da uygulamanın verisi silinirse listen kurtarma koduyla geri gelir. Kodu bir yere yaz ve kimseyle paylaşma.
       </p>
       <div className="grid grid-cols-2 gap-6">
         {saved ? (
           <div className="flex items-center gap-3">
-            <output className="field flex-1 text-center font-mono text-lg select-all">{formatRecovery(saved)}</output>
-            <button type="button" className="button-gold" onClick={() => navigator.clipboard.writeText(formatRecovery(saved)).then(() => showToast({ type: "info", message: "Kurtarma kodu kopyalandı." }), () => setError("Kod kopyalanamadı. Elle yazabilirsin."))}>
-              <Copy className="h-4 w-4" aria-hidden /> Kopyala
+            <output className="flex h-13 flex-1 items-center justify-center rounded-xl bg-ground font-mono text-lg select-all">{formatRecovery(saved)}</output>
+            <button type="button" className="button-line h-13" onClick={() => navigator.clipboard.writeText(formatRecovery(saved)).then(() => showToast({ type: "info", message: "Kurtarma kodu kopyalandı." }), () => setError("Kod kopyalanamadı. Elle yazabilirsin."))}>
+              <Copy className="size-4" aria-hidden /> Kopyala
             </button>
           </div>
         ) : (
-          <button type="button" disabled={busy || !ready} onClick={() => run(async () => setSaved(await tracker.recoveryCode()))} className="button-gold">
-            <KeyRound className="h-4 w-4" aria-hidden /> Kurtarma kodumu göster
+          <button type="button" disabled={busy || !ready} onClick={() => run(async () => setSaved(await tracker.recoveryCode()))} className="button-accent h-13">
+            Kurtarma kodumu göster
           </button>
         )}
         <form
@@ -239,12 +219,12 @@ function Recovery({ ready, count, showToast }: { ready: boolean; count: number; 
             value={formatRecovery(code)}
             onChange={(event) => setCode(cleanCode(event.target.value, RECOVERY_LENGTH))}
             placeholder="Kurtarma kodun varsa yaz"
-            className="field flex-1 font-mono"
+            className="field flex-1 bg-ground font-mono"
           />
-          <button type="submit" disabled={busy || !ready || code.length !== RECOVERY_LENGTH} className="button-gold">Geri getir</button>
+          <button type="submit" disabled={busy || !ready || code.length !== RECOVERY_LENGTH} className="button-line h-13">Geri getir</button>
         </form>
       </div>
-      <p role="alert" className="mt-3 text-center text-sm text-danger empty:hidden">{error}</p>
+      <p role="alert" className="mt-3 text-accent empty:hidden">{error}</p>
       <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
     </section>
   )

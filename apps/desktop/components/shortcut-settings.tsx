@@ -5,19 +5,19 @@ import { Check } from "lucide-react"
 import { bridge, type ShortcutName, type useDesktop } from "@/lib/electron"
 
 const ROWS: [ShortcutName, string][] = [
-  ["overlay", "Arayüzü göster / gizle"],
-  ["death", "+1 ölüm"],
-  ["slay", "Boss kesildi"],
-  ["undo", "Son işlemi geri al"],
+  ["death", "Öldüm"],
+  ["slay", "Kestim"],
+  ["undo", "Geri al"],
+  ["overlay", "Paneli göster ya da gizle"],
 ]
 
 export function ShortcutSettings({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
   const { shortcuts, setShortcuts } = desktop
   return (
-    <section className="panel space-y-4">
+    <section className="card space-y-4">
       <div>
-        <h2 className="font-semibold">Oyun içi kısayollar</h2>
-        <p className="text-sm text-muted-foreground">Kutuya tıkla ve kullanacağın tuşlara bas. Yalnız oyun üstü arayüz açıkken çalışırlar.</p>
+        <h2 className="title text-[30px]">Oyundaki tuşlar</h2>
+        <p className="mt-2 text-muted">Kutuya tıkla ve kullanacağın tuşa bas. Tuşlar yalnız oyundaki panel açıkken çalışır. Panel görünmüyorsa oyunu “kenarlıksız pencere” yap.</p>
       </div>
       {ROWS.map(([name, label]) => (
         <ShortcutField key={`${name}-${shortcuts[name]}`} name={name} label={label} current={shortcuts[name]} onSaved={(value) => setShortcuts({ ...shortcuts, [name]: value })} />
@@ -54,7 +54,7 @@ function ShortcutField({ name, label, current, onSaved }: FieldProps) {
 
   return (
     <form onSubmit={save}>
-      <label htmlFor={`shortcut-${name}`} className="mb-1.5 block text-sm">{label}</label>
+      <label htmlFor={`shortcut-${name}`} className="mb-1.5 block font-medium">{label}</label>
       <div className="flex gap-2">
         <input
           id={`shortcut-${name}`}
@@ -72,11 +72,11 @@ function ShortcutField({ name, label, current, onSaved }: FieldProps) {
               setError("")
             }
           }}
-          className="field font-mono"
+          className="field bg-ground font-semibold"
         />
-        <button type="submit" disabled={!changed} className="button-gold w-24">{changed ? "Kaydet" : <Check className="h-4 w-4" aria-label="Kayıtlı" />}</button>
+        <button type="submit" disabled={!changed} className="button-line w-28">{changed ? "Kaydet" : <Check className="size-4" aria-label="Kayıtlı" />}</button>
       </div>
-      <p id={`shortcut-error-${name}`} role="alert" className="mt-1.5 text-xs text-danger empty:hidden">{error}</p>
+      <p id={`shortcut-error-${name}`} role="alert" className="mt-1.5 text-[15px] text-accent empty:hidden">{error}</p>
     </form>
   )
 }

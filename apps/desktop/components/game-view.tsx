@@ -1,0 +1,226 @@
+"use client"
+
+import { useState } from "react"
+import { Check, Plus, Search, Trash2, Undo2 } from "lucide-react"
+import { bossId, formatDuration, isCatalogBoss, isKnownGame, resolveBoss, searchBosses, splitName, type LibraryBoss, type LibraryGame } from "@kulliyat/core"
+import { Backdrop, Cover } from "@/components/art"
+import { refOf } from "@/components/use-game"
+import { useConfirm } from "@/lib/hooks"
+import { paletteStyle } from "@/lib/look"
+import { tracker } from "@/lib/tracker"
+
+const DATE = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long" })
+const langOf = (boss: LibraryBoss) => (isCatalogBoss(boss.game, boss.name) ? "en" : "tr")
+const timeOf = (seconds: number) => (seconds >= 60 ? formatDuration(Math.floor(seconds / 60) * 60) : "")
+
+type Props = {
+  library: LibraryGame[]
+  game: LibraryGame
+  boss: LibraryBoss | null
+  sorted: LibraryBoss[]
+  canEdit: boolean
+  onSelect: (gameId: string, bossId?: string | null) => void
+  onAddGame: () => void
+  onAddBoss: (name: string) => void
+}
+
+export function GameView({ library, game, boss, sorted, canEdit, onSelect, onAddGame, onAddBoss }: Props) {
+  return (
+    <>
+      <Backdrop game={game} className="absolute inset-x-0 top-0 h-[540px]" />
+      <div className="relative flex min-h-0 flex-1">
+        <Rail library={library} selected={game} canEdit={canEdit} onSelect={onSelect} onAdd={onAddGame} />
+        <main key={game.id} className="min-w-0 flex-1 overflow-y-auto pt-6 pr-10 pb-10 pl-5">
+          {boss ? <Hero boss={boss} game={game} canEdit={canEdit} /> : <Empty game={game} />}
+          <BossList game={game} sorted={sorted} selected={boss} canEdit={canEdit} onSelect={(id) => onSelect(game.id, id)} onAdd={onAddBoss} />
+        </main>
+      </div>
+    </>
+  )
+}
+
+/** Oyunların kapakları. */
+function Rail({ library, selected, canEdit, onSelect, onAdd }: { library: LibraryGame[]; selected: LibraryGame; canEdit: boolean; onSelect: (id: string) => void; onAdd: () => void }) {
+  return (
+    <nav aria-label="Oyunlar" className="no-scrollbar flex w-[108px] shrink-0 flex-col items-center gap-2 overflow-y-auto pt-4 pb-6">
+      {library.map((game) => (
+        <button
+          key={game.id} type="button" title={game.title} aria-label={game.title} aria-pressed={game.id === selected.id} onClick={() => onSelect(game.id)} style={paletteStyle(game)}
+          className={`shrink-0 rounded-[14px] border-2 p-[3px] transition-opacity ${game.id === selected.id ? "border-accent" : "border-transparent opacity-70 hover:opacity-100"}`}
+        >
+          <Cover game={game} className="block h-[86px] w-[60px] rounded-[9px]" />
+        </button>
+      ))}
+      {canEdit && (
+        <button type="button" aria-label="Oyun ekle" title="Oyun ekle" onClick={onAdd} className="mt-1 grid h-[52px] w-[60px] shrink-0 place-items-center rounded-xl border bg-ground/85 hover:border-muted">
+          <Plus className="size-5" />
+        </button>
+      )}
+    </nav>
+  )
+}
+
+const Empty = ({ game }: { game: LibraryGame }) => (
+  <section className="flex min-h-[340px] flex-col justify-center">
+    <h1 lang={game.custom ? "tr" : "en"} className="title max-w-[760px] text-[clamp(64px,7.5vw,104px)] text-balance">{game.title}</h1>
+    <p className="mt-4 text-lg text-muted">Henüz boss yok. İlkini aşağıdaki kutuya yaz.</p>
+  </section>
+)
+
+/** Şu an savaşılan boss: ad, ölüm sayısı ve büyük düğmeler. */
+function Hero({ boss, game, canEdit }: { boss: LibraryBoss; game: LibraryGame; canEdit: boolean }) {
+  const target = refOf(boss, game)
+  const { title, epithet } = splitName(boss.name)
+  const time = timeOf(boss.seconds)
+  return (
+    <section aria-label="Seçili boss" className="flex min-h-[340px] flex-col justify-end">
+      <h1 lang={langOf(boss)} className={`title max-w-[820px] text-balance break-words text-shadow-[0_2px_28px_var(--ground)] ${title.length > 22 ? "text-[clamp(48px,5.2vw,72px)]" : "text-[clamp(64px,7.5vw,104px)]"}`}>{title}</h1>
+      {epithet && <p lang="en" className="mt-1.5 font-display text-2xl font-semibold text-muted">{epithet}</p>}
+      <p className="mt-6 flex items-end gap-4">
+        <span key={boss.deaths} className={`title text-[100px] leading-[0.76] text-accent ${boss.deaths ? "animate-pop" : ""}`}>{boss.deaths}</span>
+        <span className="leading-snug">
+          <span className="block font-semibold">ölüm</span>
+          <span className="block text-muted">
+            {boss.slain ? `Kesildi${boss.slainAt ? `, ${DATE.format(boss.slainAt)}` : ""}${time && `, ${time} sürdü`}` : time ? `${time} savaştın` : "Süre, oyundaki panel açıkken sayılır"}
+          </span>
+        </span>
+      </p>
+      {canEdit && (
+        <div className="mt-8 flex items-center gap-3">
+          {boss.slain ? (
+            <button type="button" onClick={() => tracker.restore(target)} className="button-line min-h-14 bg-ground/60 px-8 text-[17px]">Kesilmedi yap</button>
+          ) : (
+            <>
+              <button type="button" onClick={() => tracker.addDeath(target)} className="button-accent min-h-14 px-11 text-lg">Öldüm</button>
+              <button type="button" onClick={() => tracker.slay(target)} className="button-line min-h-14 bg-ground/60 px-7 text-[17px]">Kestim</button>
+              <button type="button" disabled={!boss.deaths} onClick={() => tracker.undoDeath(target)} aria-label="Son ölümü geri al" title="Son ölümü geri al" className="grid size-14 place-items-center rounded-xl border bg-ground/60 not-disabled:hover:border-muted disabled:opacity-40">
+                <Undo2 className="size-5" />
+              </button>
+            </>
+          )}
+          {boss.recorded && <RemoveBoss key={boss.id} boss={boss} />}
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** Listedeki boss sıfırlanır, elle eklenen boss silinir; ikisi de iki tıkla olur. */
+function RemoveBoss({ boss }: { boss: LibraryBoss }) {
+  const [asking, setAsking] = useConfirm()
+  const reset = isCatalogBoss(boss.game, boss.name)
+  const label = reset ? "Kaydı sıfırla" : "Bossu sil"
+  return (
+    <button
+      type="button" aria-label={label} title={label} onBlur={() => setAsking(false)}
+      onClick={() => {
+        if (asking) tracker.removeBoss(boss.id)
+        setAsking(!asking)
+      }}
+      className={asking ? "button-accent min-h-14 px-5" : "grid size-14 place-items-center rounded-xl text-muted hover:text-ink"}
+    >
+      {asking ? (reset ? "Sıfırlansın mı?" : "Silinsin mi?") : <Trash2 className="size-5" />}
+    </button>
+  )
+}
+
+const FILTERS = [["all", "Hepsi"], ["alive", "Kalan"], ["slain", "Kesilen"]] as const
+type Filter = (typeof FILTERS)[number][0]
+
+type ListProps = { game: LibraryGame; sorted: LibraryBoss[]; selected: LibraryBoss | null; canEdit: boolean; onSelect: (id: string) => void; onAdd: (name: string) => void }
+
+function BossList({ game, sorted, selected, canEdit, onSelect, onAdd }: ListProps) {
+  const [filter, setFilter] = useState<Filter>("all")
+  const [query, setQuery] = useState("")
+  const typed = query.trim()
+  const searching = typed.length >= 2
+  // Arama, listede görünmeyen küçük bossları da bulur; onlar seçilince eklenir.
+  const found = searching ? searchBosses(typed, { game: game.id, limit: 24 }).map(({ name }) => ({ name, boss: sorted.find((boss) => boss.id === bossId(game.id, name)) ?? null })) : []
+  const own = searching ? sorted.filter((boss) => !isCatalogBoss(boss.game, boss.name) && boss.name.toLocaleLowerCase("tr").includes(typed.toLocaleLowerCase("tr")) && !found.some((item) => item.boss?.id === boss.id)) : []
+  const rows = searching
+    ? [...own.map((boss) => ({ name: boss.name, boss })), ...found]
+    : sorted.filter((boss) => filter === "all" || boss.slain === (filter === "slain")).map((boss) => ({ name: boss.name, boss }))
+  const canCreate = canEdit && searching && !rows.some((row) => row.name.toLocaleLowerCase("tr") === typed.toLocaleLowerCase("tr"))
+
+  const choose = (row: (typeof rows)[number]) => {
+    if (row.boss) onSelect(row.boss.id)
+    else onAdd(row.name)
+    setQuery("")
+  }
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!searching) return
+    const match = isKnownGame(game.id) ? resolveBoss(typed, game.id) : null
+    const row = rows.find((item) => item.name === match?.name) ?? (rows.length === 1 ? rows[0] : null)
+    if (row) return choose(row)
+    if (rows.length || !canCreate) return
+    onAdd(typed)
+    setQuery("")
+  }
+
+  return (
+    <section aria-label="Bosslar" className="mt-11">
+      <div className="mb-3.5 flex items-center gap-5">
+        <h2 lang={game.custom ? "tr" : "en"} className="title shrink-0 text-[26px]">{game.title}</h2>
+        <span aria-hidden className="h-1.5 w-[120px] shrink-0 overflow-hidden rounded-full bg-line"><span className="block h-full rounded-full bg-accent" style={{ width: `${game.progress}%` }} /></span>
+        <span className="shrink-0 text-muted">{game.slain} / {game.bosses.length} kesildi, {game.deaths} ölüm</span>
+        <form onSubmit={submit} className="ml-auto flex h-11 w-full max-w-64 min-w-40 items-center gap-2.5 rounded-xl border bg-panel px-3.5 text-muted focus-within:border-accent">
+          <Search className="size-4 shrink-0" aria-hidden />
+          <input
+            type="text" aria-label="Boss ara ya da ekle" placeholder={canEdit ? "Boss ara ya da ekle" : "Boss ara"} maxLength={120} value={query}
+            onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === "Escape" && setQuery("")}
+            className="w-full min-w-0 bg-transparent text-ink outline-none placeholder:text-muted"
+          />
+        </form>
+        <div role="group" aria-label="Süz" className="flex shrink-0 rounded-xl bg-panel p-1">
+          {FILTERS.map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={filter === id && !searching} onClick={() => { setFilter(id); setQuery("") }} className={`h-9 rounded-lg px-3.5 font-medium transition-colors ${filter === id && !searching ? "bg-ink text-ground" : "text-muted hover:text-ink"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
+        {rows.map((row) => (row.boss
+          ? <BossCard key={row.boss.id} boss={row.boss} game={game} selected={row.boss.id === selected?.id} canEdit={canEdit} onSelect={() => choose(row)} />
+          : canEdit && <AddCard key={row.name} label={row.name} lang="en" onClick={() => choose(row)} />))}
+        {canCreate && <AddCard label={`“${typed}” adıyla ekle`} onClick={() => { onAdd(typed); setQuery("") }} />}
+      </ul>
+      {!rows.length && !canCreate && <p className="py-6 text-muted">{searching ? "Bu ada uyan boss yok." : filter === "slain" ? "Bu oyunda henüz boss kesmedin." : filter === "alive" ? "Kesilmeyen boss kalmadı." : ""}</p>}
+    </section>
+  )
+}
+
+const AddCard = ({ label, lang, onClick }: { label: string; lang?: string; onClick: () => void }) => (
+  <li>
+    <button type="button" onClick={onClick} className="flex h-15 w-full items-center gap-3.5 rounded-[14px] border border-dashed border-muted/60 px-3.5 text-left font-medium hover:border-ink">
+      <Plus className="size-5 shrink-0 text-accent" aria-hidden /> <span lang={lang} className="truncate">{label}</span>
+    </button>
+  </li>
+)
+
+function BossCard({ boss, game, selected, canEdit, onSelect }: { boss: LibraryBoss; game: LibraryGame; selected: boolean; canEdit: boolean; onSelect: () => void }) {
+  const { title, epithet } = splitName(boss.name)
+  const time = timeOf(boss.seconds)
+  const note = boss.slain && boss.slainAt ? [DATE.format(boss.slainAt), time].filter(Boolean).join(", ") : epithet || (time && `${time} savaştın`)
+  const target = refOf(boss, game)
+  return (
+    <li className={`flex h-15 items-center rounded-[14px] border transition-colors ${selected ? "border-accent bg-panel" : "bg-ground/60 hover:border-muted"}`}>
+      <button
+        type="button" disabled={!canEdit} aria-pressed={boss.slain} aria-label={`${title}: ${boss.slain ? "kesilmedi yap" : "kestim"}`} title={boss.slain ? "Kesilmedi yap" : "Kestim"}
+        onClick={() => (boss.slain ? tracker.restore(target) : tracker.slay(target))}
+        className="group grid h-full w-13 shrink-0 place-items-center disabled:cursor-default"
+      >
+        <span className={`grid size-[26px] place-items-center rounded-full border-2 ${boss.slain ? "border-accent bg-accent text-on-accent" : "border-muted text-transparent group-enabled:group-hover:text-muted"}`}><Check className="size-4" strokeWidth={3} /></span>
+      </button>
+      <button type="button" aria-pressed={selected} onClick={onSelect} className="flex h-full min-w-0 flex-1 items-center justify-between gap-4 pr-5 text-left">
+        <span className="min-w-0 leading-tight">
+          <span lang={langOf(boss)} className="block truncate font-semibold">{title}</span>
+          {note && <span lang={note === epithet ? "en" : "tr"} className="block truncate text-sm text-muted">{note}</span>}
+        </span>
+        <span aria-label={`${boss.deaths} ölüm`} className={`title text-[34px] leading-none ${boss.deaths ? "" : "text-muted/50"}`}>{boss.deaths}</span>
+      </button>
+    </li>
+  )
+}

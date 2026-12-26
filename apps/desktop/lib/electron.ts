@@ -27,6 +27,8 @@ type Bridge = {
   setOverlay(enabled: boolean): Promise<{ failed: string[] }>
   setShortcut(name: ShortcutName, value: string): Promise<{ ok: true; value: string } | { ok: false; message: string }>
   installUpdate(): void
+  /** Steam mağazasına ana süreç sorar; pencere başka siteye bağlanamaz. Ulaşılamazsa `null` döner. */
+  steam(url: string): Promise<unknown>
   onUpdateState(listener: (state: UpdateState) => void): () => void
   onOverlayState(listener: (state: OverlayState) => void): () => void
   onOverlayAction(listener: (action: OverlayAction) => void): () => void

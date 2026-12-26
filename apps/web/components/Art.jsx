@@ -16,7 +16,7 @@ export function Cover({ game, className = "", ...props }) {
 }
 
 /** Sayfanın üstündeki geniş oyun görseli: yoksa kapağın bulanık hâli, o da yoksa büyük baş harfler. */
-export function Backdrop({ game, bright = false, className = "" }) {
+export function Backdrop({ game, crop = "wide", bright = false, className = "" }) {
   const art = artOf(game);
   const [hero, onHeroError] = useWorking(art.hero);
   const [cover, onCoverError] = useWorking(art.cover);
@@ -25,7 +25,7 @@ export function Backdrop({ game, bright = false, className = "" }) {
       {hero ? (
         <img
           key={hero} src={hero} alt="" onError={onHeroError} fetchPriority="high"
-          style={{ "--wide": `${heroPosition(art.focus, "wide")}%`, "--tall": `${heroPosition(art.focus, "tall")}%` }}
+          style={{ "--wide": `${heroPosition(art.focus, crop)}%`, "--tall": `${heroPosition(art.focus, "tall")}%` }}
           className="size-full object-cover object-[var(--tall)_36%] md:object-[var(--wide)_36%]"
         />
       ) : cover ? (

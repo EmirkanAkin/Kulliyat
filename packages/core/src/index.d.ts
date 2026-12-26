@@ -64,7 +64,7 @@ export function paletteFromAccent(accent: string): Palette;
 export function accentFor(title: string): string;
 export function contrast(a: string, b: string): number;
 export function gameArt(game: { id: string; cover?: string | null; hero?: string | null }): { hero: string | null; cover: string | null; focus: number };
-export function heroPosition(focus: number, crop: "wide" | "tall"): number;
+export function heroPosition(focus: number, crop: "wide" | "square" | "tall"): number;
 export function initials(title: string): string;
 
 export type SteamGame = { steam: number; title: string; hero: string | null; cover: string | null };

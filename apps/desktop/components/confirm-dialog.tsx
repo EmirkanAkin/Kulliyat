@@ -17,15 +17,15 @@ export function ConfirmDialog({ confirmation, onClose }: { confirmation: Confirm
       ref={dialog}
       onClose={onClose}
       aria-labelledby="confirm-title"
-      className="m-auto w-full max-w-sm rounded-2xl border border-gold/30 bg-neutral-950 p-6 text-foreground shadow-2xl backdrop:bg-black/70"
+      className="m-auto w-full max-w-md rounded-[22px] bg-panel p-6 text-ink shadow-2xl backdrop:bg-black/75"
     >
-      <h2 id="confirm-title" className="mb-2 text-lg font-semibold">{confirmation?.title}</h2>
-      <p className="mb-6 text-sm leading-relaxed text-neutral-300">{confirmation?.message}</p>
+      <h2 id="confirm-title" className="title mb-3 text-3xl">{confirmation?.title}</h2>
+      <p className="mb-6 text-muted">{confirmation?.message}</p>
       <div className="flex justify-end gap-3">
-        <button type="button" onClick={onClose} className="button-plain">Vazgeç</button>
+        <button type="button" onClick={onClose} className="button-line">Vazgeç</button>
         <button
           type="button"
-          className="button-danger"
+          className="button-accent"
           onClick={() => {
             confirmation?.onConfirm()
             onClose()

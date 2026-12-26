@@ -135,7 +135,7 @@ export function gameArt({ id, cover, hero }) {
 }
 
 // ratio: görselin kutudan kaç kat geniş olduğu, at: karakterin kutuda duracağı yer.
-const CROPS = { wide: { ratio: 1.3, at: 0.64 }, tall: { ratio: 4.4, at: 0.5 } };
+const CROPS = { wide: { ratio: 1.3, at: 0.64 }, square: { ratio: 2.5, at: 0.6 }, tall: { ratio: 4.4, at: 0.5 } };
 
 /** Geniş görsel kırpılınca karakter görünür kalsın: yatay `object-position` yüzdesi. */
 export function heroPosition(focus, crop) {

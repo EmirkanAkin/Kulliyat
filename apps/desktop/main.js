@@ -32,7 +32,7 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-  // Kullanıcı kendi oyununa internetten kapak adresi verebilir.
+  // Kapaklar Steam'den gelir; kullanıcı kendi oyununa başka bir adresten görsel de verebilir.
   "img-src 'self' data: https:",
   "font-src 'self'",
   `connect-src 'self' https://*.googleapis.com${LOCAL}`,
@@ -102,7 +102,7 @@ function createMainWindow() {
     height: 768,
     minWidth: 1080,
     minHeight: 640,
-    backgroundColor: '#0a0a0a',
+    backgroundColor: '#081619',
     icon: path.join(__dirname, 'out', 'icon.png'),
   }, '');
   mainWindow.once('ready-to-show', () => (HIDDEN ? mainWindow.showInactive() : mainWindow.show()));
@@ -213,6 +213,22 @@ function setShortcut(name, value) {
   return free ? { ok: true, value: accelerator } : { ok: false, message: `${accelerator} başka bir program tarafından kullanılıyor.` };
 }
 
+// — Oyun arama —
+
+const STEAM = /^https:\/\/(?:store\.steampowered\.com\/api\/storesearch\/|api\.steampowered\.com\/IStoreBrowseService\/GetItems\/v1)\?/;
+
+/** Yalnız mağazadaki iki arama adresine sorulur. */
+async function askSteam(url) {
+  if (typeof url !== 'string' || !STEAM.test(url)) return null;
+  try {
+    const response = await net.fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(8000) });
+    return response.ok ? await response.json() : null;
+  } catch (error) {
+    console.error('Steam araması yapılamadı:', error.message);
+    return null;
+  }
+}
+
 // — Güncelleme —
 
 const updateView = ({ status, version, notes, percent, message }) => ({ status, version, notes, percent, message });
@@ -281,6 +297,7 @@ handle('set-overlay', async (enabled) => {
   if (!enabled) await closeOverlay();
   return { failed: enabled ? openOverlay() ?? [] : [] };
 });
+handle('steam', askSteam);
 handle('idle-seconds', () => powerMonitor.getSystemIdleTime());
 handle('set-shortcut', (data) => setShortcut(data?.name, data?.value));
 

@@ -1,15 +1,17 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { GripHorizontal, X } from "lucide-react"
+import { X } from "lucide-react"
 import { bridge } from "@/lib/electron"
 
 const KEY = "overlay_corner"
 const MARGIN = 24
-const WIDTH = 416
+const WIDTH = 320
 type Point = { x: number; y: number }
 
-/** Panelin başlığı hep ekranda kalır; çözünürlük değişse de tutulup taşınabilir. */
+export const TOOL = "grid size-9 place-items-center rounded-lg text-muted hover:bg-line hover:text-ink"
+
+/** Panel hep ekranda kalır; çözünürlük değişse de tutulup taşınabilir. */
 const clamp = ({ x, y }: Point): Point => ({
   x: Math.min(window.innerWidth - 160, Math.max(160 - WIDTH, x)),
   y: Math.min(window.innerHeight - 80, Math.max(0, y)),
@@ -27,7 +29,8 @@ function savedPosition(): Point {
   return clamp({ x: window.innerWidth - WIDTH - MARGIN, y: MARGIN })
 }
 
-export function PanelFrame({ children, actions }: { children: React.ReactNode; actions?: React.ReactNode }) {
+/** Boş yerinden tutulup taşınan panel. Araç düğmeleri yalnız fare üstündeyken görünür; oyunda yer kaplamaz. */
+export function PanelFrame({ children, tools }: { children: React.ReactNode; tools?: React.ReactNode }) {
   const [position, setPosition] = useState(savedPosition)
   const drag = useRef<Point | null>(null)
 
@@ -36,33 +39,28 @@ export function PanelFrame({ children, actions }: { children: React.ReactNode; a
       suppressHydrationWarning
       onPointerEnter={() => bridge()?.overlayHover(true)}
       onPointerLeave={() => { if (!drag.current) bridge()?.overlayHover(false) }}
-      style={{ transform: `translate(${position.x}px, ${position.y}px)` }}
-      className="absolute top-0 left-0 flex max-h-[70vh] w-[26rem] flex-col overflow-hidden rounded-2xl border border-gold/30 bg-neutral-950/95 shadow-2xl"
+      onPointerDown={(event) => {
+        if ((event.target as Element).closest("button, input, ul")) return
+        drag.current = { x: event.clientX - position.x, y: event.clientY - position.y }
+        event.currentTarget.setPointerCapture(event.pointerId)
+      }}
+      onPointerMove={(event) => {
+        if (drag.current) setPosition(clamp({ x: event.clientX - drag.current.x, y: event.clientY - drag.current.y }))
+      }}
+      onLostPointerCapture={() => {
+        drag.current = null
+        localStorage.setItem(KEY, JSON.stringify(position))
+      }}
+      style={{ transform: `translate(${position.x}px, ${position.y}px)`, width: WIDTH }}
+      className="group absolute top-0 left-0 cursor-grab touch-none active:cursor-grabbing"
     >
-      <div
-        className="flex h-11 shrink-0 cursor-grab touch-none items-center justify-between border-b border-gold/20 pr-2 pl-4 active:cursor-grabbing"
-        onPointerDown={(event) => {
-          if ((event.target as Element).closest("button")) return
-          drag.current = { x: event.clientX - position.x, y: event.clientY - position.y }
-          event.currentTarget.setPointerCapture(event.pointerId)
-        }}
-        onPointerMove={(event) => {
-          if (drag.current) setPosition(clamp({ x: event.clientX - drag.current.x, y: event.clientY - drag.current.y }))
-        }}
-        onLostPointerCapture={() => {
-          drag.current = null
-          localStorage.setItem(KEY, JSON.stringify(position))
-        }}
-      >
-        <GripHorizontal className="h-4 w-4 text-white/40" aria-hidden />
-        <div className="flex items-center gap-1">
-          {actions}
-          <button type="button" onClick={() => bridge()?.toggleOverlay()} aria-label="Arayüzü gizle" title="Gizle" className="grid h-8 w-8 place-items-center rounded-lg text-neutral-300 hover:bg-red-700 hover:text-white">
-            <X className="h-4 w-4" />
-          </button>
+      <div className="flex max-h-[70vh] flex-col overflow-hidden rounded-[20px] border bg-ground/92 shadow-2xl">{children}</div>
+      <div className="flex justify-end pt-1.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+        <div className="flex gap-0.5 rounded-xl border bg-ground/92 p-1">
+          {tools}
+          <button type="button" onClick={() => bridge()?.toggleOverlay()} aria-label="Paneli gizle" title="Gizle" className={TOOL}><X className="size-4" /></button>
         </div>
       </div>
-      {children}
     </section>
   )
 }
