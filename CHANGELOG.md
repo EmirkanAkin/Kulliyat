@@ -3,6 +3,7 @@
 **Yeni görünüm**
 - Web, masaüstü ve telefon baştan tasarlandı. Uygulama, seçtiğin oyunun görseline ve renklerine girer.
 - Telefonda üç bölüm var: şu an savaştığın boss, boss listesi ve birlikte oynama.
+- Boss listesi savaştıkların ve kestiklerinle açılır; henüz denemediklerin "Sırada bekleyenler" altında durur.
 
 **Oyunlar ve bosslar**
 - Hazır oyun sayısı 8'den 50'ye çıktı; Nightreign, Wukong, Silksong, Nioh, Hades, Expedition 33 ve ötekiler bosslarıyla gelir.
