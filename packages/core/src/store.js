@@ -333,11 +333,17 @@ export class TrackerStore {
     this.#save(boss, { deaths: increment(1), history: arrayUnion({ kind: "died", at: this.#eventTime() }) });
   };
 
-  /** Yanlış sayılan ölümü düzeltir; geçmişe yazmaz. */
-  correctDeaths = (boss, delta) => {
-    const current = this.#find(boss.id)?.deaths ?? 0;
-    const step = Math.max(delta, -current);
-    if (step) this.#save(boss, { deaths: this.#fs.increment(step) });
+  /** Yanlış sayılan son ölümü sayaçtan ve geçmişten çıkarır. */
+  undoDeath = (boss) => {
+    const { increment, arrayRemove } = this.#fs;
+    const current = this.#find(boss.id);
+    if (!current?.deaths) return;
+    const last = current.history.findLast((event) => event.kind === "died");
+    this.#save(boss, { deaths: increment(-1), ...(last && { history: arrayRemove(last) }) });
+    // Peş peşe basılırsa ikinci basış güncel sayıyı görsün; yoksa aynı ölüm iki kez geri alınır.
+    if (!this.canEdit) return;
+    const updated = { ...current, deaths: current.deaths - 1, history: current.history.filter((event) => event !== last) };
+    this.#set({ bosses: this.#state.bosses.map((item) => (item.id === boss.id ? updated : item)) });
   };
 
   slay = (boss) => {
@@ -368,8 +374,8 @@ export class TrackerStore {
     const current = this.#find(boss.id);
     if (current) {
       // Geçmiş çok uzarsa belge sınırına dayanmasın: sayaçlar artmaya devam eder, yeni olay yazılmaz.
-      const { history, ...rest } = changes;
-      this.#write(() => updateDoc(this.#boss(boss.id), history && current.history.length < HISTORY_LIMIT ? changes : rest));
+      const { history: _, ...rest } = changes;
+      this.#write(() => updateDoc(this.#boss(boss.id), current.history.length < HISTORY_LIMIT ? changes : rest));
       return;
     }
     const { name, game, gameTitle = null } = boss;

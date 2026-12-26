@@ -1,7 +1,7 @@
 import { initializeApp } from "firebase/app"
 import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth, signInAnonymously } from "firebase/auth"
 import {
-  arrayUnion, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, increment, initializeFirestore,
+  arrayRemove, arrayUnion, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, increment, initializeFirestore,
   onSnapshot, persistentLocalCache, persistentMultipleTabManager, serverTimestamp, setDoc, updateDoc, writeBatch,
 } from "firebase/firestore"
 import { TrackerStore } from "@kulliyat/core"
@@ -25,7 +25,7 @@ function createTracker() {
   }
 
   const store = new TrackerStore({
-    fs: { arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, increment, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch },
+    fs: { arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, increment, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch },
     db,
     device: "desktop",
     storage: {

@@ -110,7 +110,7 @@ export class TrackerStore {
   removeMember: (uid: string) => Promise<boolean>;
   addBoss: (name: string, game?: string | null, options?: { exact?: boolean }) => BossRef;
   addDeath: (boss: BossRef) => void;
-  correctDeaths: (boss: BossRef, delta: number) => void;
+  undoDeath: (boss: BossRef) => void;
   slay: (boss: BossRef) => void;
   restore: (boss: BossRef) => void;
   addSeconds: (boss: BossRef, seconds: number) => void;

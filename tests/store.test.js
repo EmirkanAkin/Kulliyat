@@ -75,16 +75,18 @@ test("yeni kullanıcı kendi dünyasını açar, boss ekler, ölür, keser, geri
   const malenia = boss(store.getState(), "Malenia, Blade of Miquella");
   assert.equal(malenia.game, "elden-ring");
   store.addDeath(malenia); store.addDeath(malenia); store.addDeath(malenia);
-  store.correctDeaths(malenia, -1);
+  await until(store, (state) => state.bosses[0].deaths === 3);
+  store.undoDeath(malenia);
   await until(store, (state) => state.bosses[0].deaths === 2);
   store.slay(malenia);
   await until(store, (state) => state.bosses[0].slain && state.bosses[0].slainAt);
   store.restore(malenia);
   await until(store, (state) => !state.bosses[0].slain && state.bosses[0].slainAt === null);
-  assert.deepEqual(store.getState().bosses[0].history.map((item) => item.kind), ["died", "died", "died", "slain", "restored"]);
+  assert.deepEqual(store.getState().bosses[0].history.map((item) => item.kind), ["died", "died", "slain", "restored"]);
   assert.throws(() => store.addBoss("Malenia, Blade of Miquella"), /zaten/);
-  store.correctDeaths(malenia, -50);
+  for (let i = 0; i < 5; i++) store.undoDeath(malenia); // sıfırın altına inmez
   await until(store, (state) => state.bosses[0].deaths === 0);
+  assert.deepEqual(store.getState().bosses[0].history.map((item) => item.kind), ["slain", "restored"]);
   await store.removeBoss(malenia.id);
   await until(store, (state) => state.bosses.length === 0);
 });

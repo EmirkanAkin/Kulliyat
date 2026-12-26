@@ -73,7 +73,7 @@ const BossRow = memo(function BossRow({ boss, gameTitle, canEdit }: { boss: Libr
         <div className="flex items-center justify-center gap-2">
           {canEdit && (
             <button type="button" disabled={boss.deaths === 0} aria-label={`${boss.name}: bir ölüm geri al`} title="Yanlış sayılan ölümü geri al"
-              onClick={() => tracker.correctDeaths(target, -1)}
+              onClick={() => tracker.undoDeath(target)}
               className={`grid h-7 w-7 place-items-center rounded-md bg-muted text-muted-foreground hover:text-foreground disabled:invisible ${REVEAL}`}>
               <Minus className="h-3.5 w-3.5" />
             </button>

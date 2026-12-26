@@ -1,240 +1,165 @@
 import { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, TextInput, KeyboardAvoidingView, Platform, Modal, Alert } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X, Copy, Check } from 'lucide-react-native';
 import * as Clipboard from 'expo-clipboard';
-import { cn } from '@/lib/utils';
-import { useAppContext } from '@/lib/kulliyat/context';
-import { PinDisplay } from '@/components/kulliyat/primitives';
-import { db } from '@/lib/kulliyat/firebase';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CODE_LENGTH, CODE_MINUTES, cleanCode, type Member } from '@kulliyat/core';
+import { Body, Button, IconButton, Panel, ScreenHeader, Title } from '@/components/ui';
+import { useTheme, useTracker } from '@/lib/hooks';
+import { SERIF } from '@/lib/theme';
+import { tracker } from '@/lib/tracker';
+
+type Invite = { code: string; role: 'editor' | 'observer' };
+const ROLES = { editor: 'Yoldaş', observer: 'Gözlemci' };
+const DEVICES: Record<string, string> = { web: 'Web', desktop: 'Masaüstü', mobile: 'Telefon' };
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : 'Bir sorun oluştu.');
 
 export default function PairingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { localUserId, connectToWorld, setObserver } = useAppContext();
-  const [entry, setEntry] = useState('');
-  
-  // share modal state
-  const [shareRole, setShareRole] = useState<'gozlemci' | 'editor' | null>(null);
-  const [pairingCode, setPairingCode] = useState('');
+  const { connected, role, members, status } = useTracker();
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.fill}>
+      <ScreenHeader title="Ruh çağırma" />
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
+        {connected ? (
+          <Panel>
+            <Title size={18}>Başka bir dünyaya bağlısın</Title>
+            <Body tone="muted">
+              {role === 'observer' ? 'Gözlemci olarak ilerlemeyi canlı izliyorsun.' : 'Yoldaş olarak birlikte ekleyip işaretliyorsunuz.'} Kendi kayıtların duruyor.
+            </Body>
+            <Button
+              label="Kendi dünyama dön"
+              icon="unlink"
+              onPress={async () => {
+                await tracker.disconnect();
+                router.back();
+              }}
+            />
+          </Panel>
+        ) : (
+          <>
+            <Share ready={status === 'ready'} />
+            <Connect ready={status === 'ready'} onConnected={() => router.back()} />
+            {members.length > 0 && <Members members={members} />}
+          </>
+        )}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+function Share({ ready }: { ready: boolean }) {
+  const { colors } = useTheme();
+  const [invite, setInvite] = useState<Invite | null>(null);
+  const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [isConnecting, setIsConnecting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [error, setError] = useState('');
 
-  const handleClose = () => router.back();
-
-  const handleShare = async (role: 'gozlemci' | 'editor') => {
-    setShareRole(role);
+  const share = async (role: Invite['role']) => {
+    setBusy(true);
+    setError('');
     setCopied(false);
-    
-    // Generate new code and save to pairing_sessions
-    const newCode = String(Math.floor(1000 + Math.random() * 9000));
-    setPairingCode(newCode);
-    
     try {
-      await setDoc(doc(db, 'pairing_sessions', newCode), {
-        hunterId: localUserId,
-        role: role,
-        createdAt: serverTimestamp()
-      });
-    } catch (e) {
-      console.error("Paylaşım hatası:", e);
+      setInvite(await tracker.share(role));
+    } catch (problem) {
+      setError(messageOf(problem));
     }
+    setBusy(false);
   };
 
-  const copyPin = async () => {
-    if (!pairingCode) return;
-    await Clipboard.setStringAsync(pairingCode);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
+  return (
+    <Panel>
+      <Title size={18}>Kendi dünyanı paylaş</Title>
+      {invite ? (
+        <>
+          <Body tone="gold">{ROLES[invite.role]} daveti</Body>
+          <View accessible accessibilityLabel={`Kod: ${invite.code.split('').join(' ')}`} style={styles.code}>
+            {invite.code.split('').map((char, index) => (
+              <View key={index} style={[styles.tile, { borderColor: colors.gold, backgroundColor: colors.raised }]}>
+                <Title size={26} style={{ color: colors.gold }}>{char}</Title>
+              </View>
+            ))}
+          </View>
+          <Button label={copied ? 'Kopyalandı' : 'Kodu kopyala'} icon={copied ? 'check' : 'copy'} onPress={() => Clipboard.setStringAsync(invite.code).then(setCopied, () => setCopied(false))} />
+          <Body size={13} tone="muted">
+            Diğer cihazda “Mühre bağlan” bölümüne bu kodu gir. Kod {CODE_MINUTES} dakika geçerlidir; kurulan bağlantı sen kaldırana kadar sürer.
+          </Body>
+          <Button label="Başka bir davet oluştur" onPress={() => setInvite(null)} />
+        </>
+      ) : (
+        <>
+          <Button label="Yoldaş daveti" detail="Seninle birlikte ekler ve işaretler" icon="shield" disabled={busy || !ready} onPress={() => share('editor')} style={styles.start} />
+          <Button label="Gözlemci daveti" detail="Yalnız izler, değiştiremez" icon="eye" disabled={busy || !ready} onPress={() => share('observer')} style={styles.start} />
+        </>
+      )}
+      {error !== '' && <Body accessibilityRole="alert" tone="death">{error}</Body>}
+    </Panel>
+  );
+}
 
-  const handleConnect = async () => {
-    if (entry.length !== 4) return;
-    setIsConnecting(true);
-    setErrorMsg('');
-    
+function Connect({ ready, onConnected }: { ready: boolean; onConnected: () => void }) {
+  const { colors } = useTheme();
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const connect = async () => {
+    setBusy(true);
+    setError('');
     try {
-      await connectToWorld(entry);
-      // Başarıyla bağlandı, roller connectToWorld içinde otomatik atanıyor
-      router.replace('/home');
-    } catch (e: any) {
-      setErrorMsg(e.message || 'Mühür bulunamadı veya bağlantı koptu.');
-    } finally {
-      setIsConnecting(false);
+      await tracker.connect(code);
+      onConnected();
+    } catch (problem) {
+      setError(messageOf(problem));
+      setBusy(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView 
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
-      className="flex-1" 
-      style={{ backgroundColor: '#0B0A08' }}
-    >
-      <View className="flex-row items-center justify-between px-5 pb-4 border-b border-[#1E1B15]" style={{ paddingTop: insets.top + 24 }}>
-        <Text
-          className="font-black text-lg uppercase tracking-[3px]"
-          style={{ color: '#D6C8A6' }}
-        >
-          RUH ÇAĞIRMA AYİNİ
-        </Text>
-        <TouchableOpacity onPress={handleClose} activeOpacity={0.8} className="p-1">
-          <X size={24} color="#7C735F" />
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView className="flex-1 px-5 pt-8">
-        <Text
-          className="text-center text-xs font-medium leading-relaxed tracking-[1px] mb-8"
-          style={{ color: '#D4AF37' }}
-        >
-          Başka bir dünyadaki avcıyla güçlerini birleştir veya kendi dünyanı başkalarına aç.
-        </Text>
-
-        {/* Share Section */}
-        <View 
-          className="border border-[#1E1B15] p-5 mb-6 flex-col items-center gap-4"
-          style={{ backgroundColor: '#0f0e0c' }}
-        >
-          <Text className="text-xs font-bold uppercase tracking-[2px]" style={{ color: '#D6C8A6' }}>
-            KENDİ DÜNYANI PAYLAŞ
-          </Text>
-
-          <TouchableOpacity
-            onPress={() => handleShare('gozlemci')}
-            activeOpacity={0.8}
-            className="w-full border py-3 items-center justify-center"
-            style={{ borderColor: '#221F19', backgroundColor: '#13110E' }}
-          >
-            <Text className="text-xs font-bold uppercase tracking-[2px]" style={{ color: '#7C735F' }}>
-              GÖZLEMCİ OLARAK
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={() => handleShare('editor')}
-            activeOpacity={0.8}
-            className="w-full border py-3 items-center justify-center"
-            style={{ borderColor: '#221F19', backgroundColor: '#13110E' }}
-          >
-            <Text className="text-xs font-bold uppercase tracking-[2px]" style={{ color: '#7C735F' }}>
-              KALICI OLARAK
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Connect Section */}
-        <View 
-          className="border border-[#1E1B15] p-5 flex-col items-center gap-4"
-          style={{ backgroundColor: '#0f0e0c' }}
-        >
-          <Text className="text-xs font-bold uppercase tracking-[2px]" style={{ color: '#D6C8A6' }}>
-            MÜHRE BAĞLAN
-          </Text>
-          
-          <Text className="text-[10px] tracking-[1px]" style={{ color: '#7C735F' }}>
-            Başka bir cihazın ilerlemesini al
-          </Text>
-
-          <TextInput
-            keyboardType="number-pad"
-            maxLength={4}
-            value={entry}
-            onChangeText={(text) => setEntry(text.replace(/\D/g, '').slice(0, 4))}
-            placeholder="Arkadaşının Kodunu Gir"
-            placeholderTextColor="rgba(124,115,95,0.5)"
-            caretHidden={true}
-            className="w-full border py-3 text-center text-lg mt-2"
-            style={{
-              backgroundColor: '#1E1B15',
-              borderColor: '#D4AF37',
-              color: '#D4AF37',
-              fontFamily: 'monospace',
-            }}
-          />
-
-          <TouchableOpacity
-            onPress={handleConnect}
-            disabled={entry.length !== 4 || isConnecting}
-            activeOpacity={0.8}
-            className={cn("w-full py-3 items-center justify-center mt-2", (entry.length !== 4 || isConnecting) ? "opacity-50" : "opacity-100")}
-            style={{ backgroundColor: '#D4AF37' }}
-          >
-            <Text className="text-xs font-bold uppercase tracking-[2px]" style={{ color: '#0b0a08' }}>
-              {isConnecting ? 'Bağlanıyor...' : 'Bağlan'}
-            </Text>
-          </TouchableOpacity>
-
-          {errorMsg ? (
-            <View className="w-full mt-2 border border-red-500/30 bg-red-500/10 py-3 rounded-[3px]">
-              <Text className="text-center text-[10px] font-semibold uppercase tracking-[1px]" style={{ color: '#ef4444' }}>
-                {errorMsg}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-      </ScrollView>
-
-      {/* Themed Share Modal */}
-      <Modal
-        visible={shareRole !== null}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={() => setShareRole(null)}
-      >
-        <View className="flex-1 items-center justify-center bg-black/80 px-5">
-          <View 
-            className="w-full border p-6 items-center flex-col gap-6"
-            style={{ backgroundColor: '#0B0A08', borderColor: '#221F19' }}
-          >
-            <TouchableOpacity 
-              onPress={() => setShareRole(null)} 
-              activeOpacity={0.8} 
-              className="absolute right-3 top-3 p-2"
-            >
-              <X size={20} color="#7C735F" />
-            </TouchableOpacity>
-
-            <View className="items-center gap-1 mt-2">
-              <Text className="text-xs font-bold uppercase tracking-[2px]" style={{ color: '#D6C8A6' }}>
-                {shareRole === 'gozlemci' ? 'GÖZLEMCİ DAVETİ' : 'YÖNETİCİ DAVETİ'}
-              </Text>
-              <Text className="text-[10px] text-center tracking-[1px] mt-2 leading-relaxed px-4" style={{ color: '#7C735F' }}>
-                Bu rün taşlarını {shareRole === 'gozlemci' ? 'dünyanı izlemesi' : 'yoldaşın olması'} için bir avcıyla paylaş.
-              </Text>
-            </View>
-
-            <PinDisplay pin={pairingCode || '....'} />
-
-            <TouchableOpacity
-              onPress={copyPin}
-              activeOpacity={0.8}
-              className="w-full border py-3 items-center justify-center flex-row gap-2 mt-2"
-              style={{ borderColor: copied ? '#D4AF37' : '#221F19', backgroundColor: '#13110E' }}
-            >
-              {copied ? (
-                <>
-                  <Check size={16} color="#D4AF37" />
-                  <Text className="text-xs font-bold uppercase tracking-[2px]" style={{ color: '#D4AF37' }}>
-                    Kopyalandı
-                  </Text>
-                </>
-              ) : (
-                <>
-                  <Copy size={16} color="#7C735F" />
-                  <Text className="text-xs font-bold uppercase tracking-[2px]" style={{ color: '#7C735F' }}>
-                    Mührü Kopyala
-                  </Text>
-                </>
-              )}
-            </TouchableOpacity>
-
-          </View>
-        </View>
-      </Modal>
-
-    </KeyboardAvoidingView>
+    <Panel>
+      <Title size={18}>Mühre bağlan</Title>
+      <Body tone="muted">Sana verilen {CODE_LENGTH} karakterli kodu gir.</Body>
+      <TextInput
+        accessibilityLabel="Mühür kodu"
+        autoCapitalize="characters"
+        autoComplete="off"
+        autoCorrect={false}
+        value={code}
+        onChangeText={(value) => setCode(cleanCode(value))}
+        placeholder={'•'.repeat(CODE_LENGTH)}
+        placeholderTextColor={colors.muted}
+        style={[styles.input, { color: colors.gold, backgroundColor: colors.raised, borderColor: error ? colors.death : colors.border }]}
+      />
+      {error !== '' && <Body accessibilityRole="alert" tone="death">{error}</Body>}
+      <Button label={busy ? 'Bağlanıyor…' : 'Bağlan'} icon="link" variant="primary" disabled={!ready || busy || code.length !== CODE_LENGTH} onPress={connect} />
+    </Panel>
   );
 }
+
+function Members({ members }: { members: Member[] }) {
+  return (
+    <Panel>
+      <Title size={18}>Dünyana bağlı cihazlar</Title>
+      {members.map((member) => (
+        <View key={member.uid} style={styles.member}>
+          <View style={styles.fill}>
+            <Body bold>{DEVICES[member.device] ?? 'Cihaz'} · {ROLES[member.role]}</Body>
+            <Body size={13} tone="muted">{new Date(member.joinedAt).toLocaleDateString('tr-TR')}</Body>
+          </View>
+          <IconButton icon="x" label="Bağlantıyı kaldır" onPress={() => tracker.removeMember(member.uid)} />
+        </View>
+      ))}
+    </Panel>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  content: { padding: 16, gap: 16 },
+  start: { justifyContent: 'flex-start' },
+  code: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  tile: { flex: 1, maxWidth: 52, height: 58, borderWidth: 1, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  input: { minHeight: 60, borderWidth: 1, borderRadius: 6, textAlign: 'center', fontSize: 26, letterSpacing: 8, fontFamily: SERIF },
+  member: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+});

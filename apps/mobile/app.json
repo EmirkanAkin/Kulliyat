@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Kulliyat",
+    "name": "Külliyat",
     "slug": "kulliyat",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
@@ -15,7 +15,8 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.emirkulliyat.bosstracker"
+      "bundleIdentifier": "com.emirkulliyat.bosstracker",
+      "buildNumber": "2"
     },
     "android": {
       "adaptiveIcon": {
@@ -23,10 +24,13 @@
         "backgroundColor": "#0B0A08"
       },
       "package": "com.emirkulliyat.bosstracker",
-      "softwareKeyboardLayoutMode": "pan"
+      "softwareKeyboardLayoutMode": "pan",
+      "versionCode": 2
     },
     "web": {
-      "favicon": "./assets/images/icon.png"
+      "favicon": "./assets/images/icon.png",
+      "bundler": "metro",
+      "output": "single"
     },
     "scheme": "kulliyat",
     "plugins": [
