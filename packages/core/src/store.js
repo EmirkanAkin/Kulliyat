@@ -3,6 +3,7 @@ import { gameId, gameInfo, isKnownGame } from "./games.js";
 import { convertLegacy } from "./legacy.js";
 import { applyOp, diedEvent, isTraceable } from "./ops.js";
 import { CODE_MINUTES, RECOVERY_LENGTH, cleanCode, createCode, isCompleteCode, normalizeRole } from "./pairing.js";
+import { ownGames } from "./stats.js";
 
 const KEYS = { own: "hunter_id", world: "paired_hunter_id", role: "paired_role", cache: "world_cache", outbox: "outbox" };
 const RETRY_MS = 5000;
@@ -234,7 +235,10 @@ export class TrackerStore {
         const data = snapshot.data() ?? {};
         arrived("hunter", {
           games: Object.entries(data.games ?? {})
-            .map(([id, game]) => ({ id, title: gameInfo(id, game.title).title, cover: game.cover ?? null, addedAt: game.addedAt ?? 0 }))
+            .map(([id, game]) => ({
+              id, title: gameInfo(id, game.title).title, cover: game.cover ?? null, hero: game.hero ?? null,
+              accent: game.accent ?? null, ground: game.ground ?? null, addedAt: game.addedAt ?? 0,
+            }))
             .sort((a, b) => a.addedAt - b.addedAt),
           activeGame: data.activeGame ?? null,
           tracked: data.tracked ?? null,
@@ -467,7 +471,7 @@ export class TrackerStore {
    */
   addBoss = (typed, game, { exact = false } = {}) => {
     const wantedGame = game ? gameId(game) : null;
-    const known = exact ? null : resolveBoss(typed, wantedGame ?? undefined);
+    const known = exact ? null : resolveBoss(typed, wantedGame ?? undefined, { prefer: ownGames(this.#state) });
     const name = known?.name ?? String(typed).trim().slice(0, 120);
     if (!name) throw new TrackerError("empty", "Boss adını yaz.");
     const target = wantedGame ?? known?.game ?? gameId("");
@@ -564,13 +568,21 @@ export class TrackerStore {
 
   // — Oyunlar ve takip —
 
-  addGame = (title, cover = null) => {
+  /** Oyunu kütüphaneye ekler. Listede olmayan oyunun görselleri ve renkleri `look` ile verilir. */
+  addGame = (title, look = null) => {
     const clean = String(title).trim().slice(0, 80);
     if (!clean) throw new TrackerError("empty", "Oyun adını yaz.");
     const id = gameId(clean);
     if (this.#state.games.some((game) => game.id === id)) throw new TrackerError("duplicate", "Bu oyun zaten kütüphanende.");
-    if (cover && !/^https:\/\/\S+$/.test(cover)) throw new TrackerError("bad_cover", "Kapak adresi https:// ile başlamalı.");
-    this.#updateWorld({ [`games.${id}`]: { title: isKnownGame(id) ? null : clean, cover: cover?.slice(0, 500) || null, addedAt: this.#now() } });
+    const { cover, hero, accent, ground } = typeof look === "string" ? { cover: look } : look ?? {};
+    const image = (url) => {
+      if (url && !/^https:\/\/\S+$/.test(url)) throw new TrackerError("bad_cover", "Görsel adresi https:// ile başlamalı.");
+      return url?.slice(0, 500) || null;
+    };
+    const color = (value) => (/^#[0-9a-f]{6}$/i.test(value ?? "") ? value : null);
+    this.#updateWorld({ [`games.${id}`]: {
+      title: isKnownGame(id) ? null : clean, cover: image(cover), hero: image(hero), accent: color(accent), ground: color(ground), addedAt: this.#now(),
+    } });
     return id;
   };
 

@@ -10,7 +10,9 @@ export type Boss = BossRef & {
   history: HistoryEvent[];
   createdAt?: number;
 };
-export type AddedGame = { id: string; title: string; cover: string | null; addedAt: number };
+/** Listede olmayan oyunun görünümü: geniş görsel, kapak, vurgu ve zemin rengi. */
+export type GameLook = { cover?: string | null; hero?: string | null; accent?: string | null; ground?: string | null };
+export type AddedGame = { id: string; title: string; addedAt: number } & Required<GameLook>;
 export type Member = { uid: string; role: "editor" | "observer"; device: string; joinedAt: number };
 export type TrackerState = {
   status: "loading" | "ready" | "error";
@@ -29,11 +31,10 @@ export type TrackerState = {
 };
 export type Notice = { type: "error" | "info"; message: string };
 
-export type GameInfo = { id: string; title: string; fullTitle: string; studio: string; color: string };
+export type GameInfo = { id: string; title: string; fullTitle: string; studio: string; steam?: number };
 export type LibraryBoss = Boss & { recorded: boolean };
-export type LibraryGame = GameInfo & {
+export type LibraryGame = GameInfo & GameLook & {
   custom: boolean;
-  cover?: string | null;
   bosses: LibraryBoss[];
   slain: number;
   deaths: number;
@@ -49,10 +50,24 @@ export function searchGames(query: string): GameInfo[];
 
 export function bossId(game: string, name: string): string;
 export function bossesOf(game: string): string[];
-export function searchBosses(query: string, options?: { game?: string; limit?: number }): { name: string; game: string }[];
-export function resolveBoss(query: string, game?: string): { name: string; game: string } | null;
-export function suggestGame(query: string): string | null;
+export function searchBosses(query: string, options?: { game?: string; prefer?: string[]; limit?: number }): { name: string; game: string }[];
+export function resolveBoss(query: string, game?: string, options?: { prefer?: string[] }): { name: string; game: string } | null;
+export function suggestGame(query: string, options?: { prefer?: string[] }): string | null;
 export function isCatalogBoss(game: string, name: string): boolean;
+
+export type Palette = { ground: string; panel: string; line: string; text: string; muted: string; accent: string; onAccent: string };
+export const ACCENTS: string[];
+export const SAMPLE: { width: number; height: number };
+export function gamePalette(game: { id: string; title?: string; accent?: string | null; ground?: string | null }): Palette;
+export function paletteFromPixels(pixels: ArrayLike<number>): Palette;
+export function paletteFromAccent(accent: string): Palette;
+export function accentFor(title: string): string;
+export function contrast(a: string, b: string): number;
+export function gameArt(game: { id: string; cover?: string | null; hero?: string | null }): { hero: string | null; cover: string | null };
+export function initials(title: string): string;
+
+export type SteamGame = { steam: number; title: string; hero: string | null; cover: string | null };
+export function searchSteam(query: string, options?: { request?: typeof fetch; limit?: number }): Promise<SteamGame[]>;
 
 export const CODE_LENGTH: number;
 export const CODE_MINUTES: number;
@@ -65,6 +80,7 @@ export function normalizeRole(role: unknown): Role;
 
 export function isActive(boss: Boss, tracked: string | null): boolean;
 export function summary(bosses: Boss[]): { total: number; slain: number; deaths: number; seconds: number };
+export function ownGames(state: Pick<TrackerState, "activeGame" | "tracked" | "bosses" | "games">): string[];
 export function buildLibrary(games: AddedGame[], bosses: Boss[]): LibraryGame[];
 export function formatDuration(seconds: number): string;
 
@@ -123,7 +139,7 @@ export class TrackerStore {
   restore: (boss: BossRef) => void;
   addSeconds: (boss: BossRef, seconds: number) => void;
   removeBoss: (id: string) => Promise<boolean>;
-  addGame: (title: string, cover?: string | null) => string;
+  addGame: (title: string, look?: GameLook | string | null) => string;
   removeGame: (id: string) => Promise<boolean>;
   reset: () => Promise<boolean>;
   setActiveGame: (id: string | null) => Promise<boolean>;

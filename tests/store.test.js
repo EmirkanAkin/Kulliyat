@@ -247,18 +247,21 @@ test("eski sürümden kalan bağlantı açık bir mesajla sona erer", async () =
 test("oyun ekleme, özel oyun, oyun silme ve sıfırlama", async () => {
   const { store } = await client("desktop");
   store.addGame("Dark Souls II");
-  store.addGame("Hollow Knight", "https://ornek.com/kapak.png");
+  store.addGame("Ori", { cover: "https://ornek.com/kapak.png", hero: "https://ornek.com/genis.jpg", accent: "#86c5ee", ground: "kırmızı" });
   await until(store, (state) => state.games.length === 2);
   assert.throws(() => store.addGame("dark souls ii"), /zaten/);
   assert.throws(() => store.addGame("X", "http://ornek.com/a.png"), /https/);
-  store.addBoss("Hornet", "Hollow Knight");
+  assert.throws(() => store.addGame("Y", { hero: "javascript:1" }), /https/);
+  const { title, cover, hero, accent, ground } = store.getState().games.find((game) => game.id === "ori");
+  assert.deepEqual([title, cover, hero, accent, ground], ["Ori", "https://ornek.com/kapak.png", "https://ornek.com/genis.jpg", "#86c5ee", null]);
+  store.addBoss("Kuro", "Ori");
   store.addBoss("Pursuer", "Dark Souls II");
   await until(store, (state) => state.bosses.length === 2);
-  store.setActiveGame("hollow-knight");
-  store.track(boss(store.getState(), "Hornet"));
-  store.addSeconds(boss(store.getState(), "Hornet"), 61.4);
-  await until(store, (state) => state.tracked && boss(state, "Hornet").seconds === 61);
-  await store.removeGame("hollow-knight");
+  store.setActiveGame("ori");
+  store.track(boss(store.getState(), "Kuro"));
+  store.addSeconds(boss(store.getState(), "Kuro"), 61.4);
+  await until(store, (state) => state.tracked && boss(state, "Kuro").seconds === 61);
+  await store.removeGame("ori");
   await until(store, (state) => state.games.length === 1 && state.bosses.length === 1 && !state.activeGame && !state.tracked);
   await store.reset();
   await until(store, (state) => state.games.length === 0 && state.bosses.length === 0);

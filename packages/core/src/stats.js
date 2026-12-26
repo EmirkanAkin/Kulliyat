@@ -15,19 +15,30 @@ export function summary(bosses) {
   };
 }
 
+/** Oyuncunun oyunları, en son oynadığı başta: boss adı birkaç oyuna uyuyorsa bunlar öne geçer. */
+export function ownGames({ activeGame, tracked, bosses, games }) {
+  const last = (boss) => boss.history?.at(-1)?.at ?? boss.createdAt ?? 0;
+  return [...new Set([
+    bosses.find((boss) => boss.id === tracked)?.game,
+    activeGame,
+    ...[...bosses].sort((a, b) => last(b) - last(a)).map((boss) => boss.game),
+    ...games.map((game) => game.id),
+  ].filter(Boolean))];
+}
+
 /** Kütüphane: eklenen oyunlar ve kaydı olan oyunlar; bilinen oyunlarda bütün boss listesiyle. */
 export function buildLibrary(games, bosses) {
   const library = new Map();
-  const open = (id, title, cover) => {
+  const open = (id, title, look = {}) => {
     if (!library.has(id)) {
       const names = bossesOf(id).map((name) => ({
         id: bossId(id, name), name, game: id, deaths: 0, slain: false, slainAt: null, seconds: 0, added: false, history: [], recorded: false,
       }));
-      library.set(id, { ...gameInfo(id, title), custom: !isKnownGame(id), cover, bosses: names });
+      library.set(id, { ...gameInfo(id, title), custom: !isKnownGame(id), cover: look.cover ?? null, hero: look.hero ?? null, accent: look.accent ?? null, ground: look.ground ?? null, bosses: names });
     }
     return library.get(id);
   };
-  for (const game of games) open(game.id, game.title, game.cover);
+  for (const game of games) open(game.id, game.title, game);
   for (const boss of bosses) {
     const list = open(boss.game, boss.gameTitle).bosses;
     const index = list.findIndex((known) => known.id === boss.id);

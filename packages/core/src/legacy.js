@@ -1,6 +1,5 @@
-import { bossId, searchBosses } from "./catalog.js";
+import { bossId, exactBoss } from "./catalog.js";
 import { gameId, isKnownGame } from "./games.js";
-import { fold } from "./text.js";
 
 const count = (value) => (Number.isFinite(Number(value)) ? Math.max(0, Math.floor(Number(value))) : 0);
 
@@ -21,7 +20,7 @@ export function convertLegacy(data, now) {
     const typed = String(old?.isim ?? "").trim().slice(0, 120);
     if (!typed) return;
     const game = gameId(old.oyun);
-    const known = searchBosses(typed, { game, limit: Infinity }).find((boss) => fold(boss.name) === fold(typed));
+    const known = exactBoss(game, typed);
     const name = known?.name ?? typed;
     const id = bossId(game, name);
     const next = {
