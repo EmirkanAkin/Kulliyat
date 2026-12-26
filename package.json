@@ -6,7 +6,7 @@
   "license": "MIT",
   "description": "Soulslike boss ve ölüm takipçisi: web, masaüstü ve mobil",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "test": "node --test packages/core/test/*.test.js",

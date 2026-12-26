@@ -77,7 +77,7 @@ Her boss ayrı bir kayıttır ve ölümler toplama işlemiyle yazılır; iki cih
 - Kimliğin cihazda durur. Tarayıcı verisini ya da uygulamayı silersen kayıtlarına dönemezsin; önce ikinci bir cihaz bağla.
 
 ## Geliştirme
-Firebase hesabı gerekmez, emülatörle çalışır. Node.js 22+, Java 25+ ve
+Firebase hesabı gerekmez, emülatörle çalışır. Node.js 24+ (npm 11+), Java 25+ ve
 [Firebase CLI](https://firebase.google.com/docs/cli) kur.
 
 ```bash
