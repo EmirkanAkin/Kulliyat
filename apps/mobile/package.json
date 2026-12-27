@@ -48,6 +48,8 @@
     "minimatch@9": "^11.0.27",
     "minimatch@10": "^11.0.27",
     "glob@13": "^15.0.14",
-    "css-select": "^7.0.0"
+    "css-select": "^7.0.0",
+    "decode-uri-component": "^0.5.1",
+    "tar": "^8.2.1"
   }
 }
