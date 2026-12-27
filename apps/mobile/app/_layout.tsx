@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NoticeBar } from '@/components/notice';
+import { useAutoUpdate } from '@/components/update-card';
 import { ListProvider, useTheme } from '@/lib/hooks';
 import { FONTS } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
@@ -34,6 +35,7 @@ export default function RootLayout() {
     [FONTS.bold]: require('@/assets/fonts/Barlow-SemiBold.ttf'),
     [FONTS.title]: require('@/assets/fonts/BarlowCondensed-SemiBold.ttf'),
   });
+  useAutoUpdate();
   useEffect(() => {
     tracker.start();
   }, []);

@@ -1,5 +1,14 @@
-## 2.3.1
+## 2.4.0
 
+**Güncelleme**
+- Ayarlar'da sürümün yazar. "Denetle" deyince yenisi var mı bakar, güncelsen söyler, yenisi varsa oradan kurar.
+- Masaüstünde yeni sürüm çıkınca bildirimi yenilikleriyle birlikte kendiliğinden açılır.
+
+**Telefon**
+- Düğmeler, yazılar ve liste küçüldü; alttaki çubuk inceldi.
+- Yeni Ayarlar bölümü: sürüm, kurtarma kodu ve kayıtları silme artık orada.
+
+**Düzeltmeler**
 - Oyundaki panelde ölüm sayısı artarken bir an eski sayıya dönmüyor.
 - Hiç ölmediğin bir bossun tikini kaldırınca boss yeniden "Sırada bekleyenler" altına iniyor.
 - Düğmeler her oyunun renginde zeminden açıkça ayrılıyor. Üst çubuk da ayrı bir şerit oldu, arkadaki görsele karışmıyor.

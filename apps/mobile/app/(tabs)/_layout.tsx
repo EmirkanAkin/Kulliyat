@@ -9,6 +9,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Şu an' }} />
       <Tabs.Screen name="bosses" options={{ title: 'Bosslar' }} />
       <Tabs.Screen name="together" options={{ title: 'Birlikte' }} />
+      <Tabs.Screen name="settings" options={{ title: 'Ayarlar' }} />
     </Tabs>
   );
 }

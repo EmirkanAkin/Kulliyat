@@ -21,15 +21,15 @@ export function Notes() {
       <UpdateCard />
       {lines.map((line) => (
         <Panel key={line} style={styles.line}>
-          <Body accessibilityRole="alert" size={14}>{line}</Body>
+          <Body accessibilityRole="alert" size={13}>{line}</Body>
         </Panel>
       ))}
       {!offline && needsRecovery(list) && (
         <Panel style={styles.line}>
-          <Body size={14}>Listen yalnız bu telefonda. Uygulama silinirse kaybolmasın diye kurtarma kodunu al.</Body>
+          <Body size={13}>Listen yalnız bu telefonda. Kaybolmasın diye kurtarma kodunu al.</Body>
           <View style={styles.actions}>
-            <Button label="Sonra" onPress={tracker.remindLater} style={styles.fill} />
-            <Button label="Kodu al" onPress={() => router.navigate('/together')} style={styles.fill} />
+            <Button label="Sonra" variant="text" onPress={tracker.remindLater} />
+            <Button label="Kodu al" onPress={() => router.navigate('/settings')} />
           </View>
         </Panel>
       )}
@@ -38,8 +38,7 @@ export function Notes() {
 }
 
 const styles = StyleSheet.create({
-  notes: { gap: 8, marginHorizontal: GUTTER, marginTop: 10 },
-  actions: { flexDirection: 'row', gap: 10 },
-  fill: { flex: 1 },
-  line: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 9 },
+  notes: { gap: 8, marginHorizontal: GUTTER, marginTop: 8 },
+  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 4 },
+  line: { borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8, gap: 4 },
 });

@@ -11,6 +11,7 @@ export type UpdateState = {
   percent?: number
   message?: string
 }
+export type UpdateCheck = "available" | "current" | "failed" | "unsupported"
 /** Az önce yapılan güncellemenin sonucu. */
 export type Updated = { ok: boolean; version: string } | null
 
@@ -26,6 +27,8 @@ type Bridge = {
   getState(): Promise<{ overlay: OverlayState; shortcuts: Shortcuts; version: string; update: UpdateState; updated: Updated }>
   setOverlay(enabled: boolean): Promise<{ failed: string[] }>
   setShortcut(name: ShortcutName, value: string): Promise<{ ok: true; value: string } | { ok: false; message: string }>
+  /** Yeni sürüme şimdi bakar; bulunursa `onUpdateState` da haber verir. */
+  checkUpdate(): Promise<UpdateCheck>
   installUpdate(): void
   /** Steam mağazasına ana süreç sorar; pencere başka siteye bağlanamaz. Ulaşılamazsa `null` döner. */
   steam(url: string): Promise<unknown>

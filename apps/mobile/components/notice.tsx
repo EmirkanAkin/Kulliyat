@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Notice } from '@kulliyat/core';
 import { useTheme } from '@/lib/hooks';
-import { BAR_SPACE, GUTTER } from '@/lib/theme';
+import { BAR_HEIGHT, GUTTER } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
 import { Body } from './ui';
 
@@ -23,10 +23,10 @@ export function NoticeBar() {
 
   const bad = notice?.type === 'error';
   return (
-    <View pointerEvents="none" accessibilityLiveRegion="polite" style={[styles.place, { bottom: insets.bottom + BAR_SPACE }]}>
+    <View pointerEvents="none" accessibilityLiveRegion="polite" style={[styles.place, { bottom: insets.bottom + BAR_HEIGHT + 12 }]}>
       {notice && (
         <View style={[styles.bar, { backgroundColor: bad ? colors.panel : colors.text, borderColor: bad ? colors.accent : colors.text }]}>
-          <Body weight="medium" style={{ color: bad ? colors.text : colors.ground }}>{notice.message}</Body>
+          <Body size={14} weight="medium" style={{ color: bad ? colors.text : colors.ground }}>{notice.message}</Body>
         </View>
       )}
     </View>
@@ -35,5 +35,5 @@ export function NoticeBar() {
 
 const styles = StyleSheet.create({
   place: { position: 'absolute', left: GUTTER, right: GUTTER, alignItems: 'center' },
-  bar: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 12 },
+  bar: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 9 },
 });

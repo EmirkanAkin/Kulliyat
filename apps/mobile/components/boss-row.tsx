@@ -36,7 +36,7 @@ export const BossRow = memo(function BossRow({ boss, game, selected, canEdit, on
       }}
       renderLeftActions={boss.slain ? undefined : () => (
         <View style={[styles.death, { backgroundColor: colors.accent }]}>
-          <Icon name="skull" size={24} color={colors.onAccent} />
+          <Icon name="skull" size={20} color={colors.onAccent} />
         </View>
       )}
       renderRightActions={boss.recorded ? () => (
@@ -49,7 +49,7 @@ export const BossRow = memo(function BossRow({ boss, game, selected, canEdit, on
           }}
           style={styles.remove}
         >
-          <Icon name="trash-2" size={20} color={colors.text} />
+          <Icon name="trash-2" size={18} color={colors.text} />
         </Pressable>
       ) : undefined}
     >
@@ -63,15 +63,15 @@ export const BossRow = memo(function BossRow({ boss, game, selected, canEdit, on
           style={styles.check}
         >
           <View style={[styles.circle, { borderColor: boss.slain ? colors.accent : colors.muted, backgroundColor: boss.slain ? colors.accent : 'transparent' }]}>
-            {boss.slain && <Icon name="check" size={16} weight={3} color={colors.onAccent} />}
+            {boss.slain && <Icon name="check" size={13} weight={3} color={colors.onAccent} />}
           </View>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${boss.deaths} ölüm`} onPress={() => onOpen(boss)} style={styles.open}>
           <View style={styles.name}>
-            <Body size={16} weight="bold" numberOfLines={1} style={styles.tight}>{title}</Body>
-            {!!note && <Body size={14} tone="muted" numberOfLines={1} style={styles.tight}>{note}</Body>}
+            <Body size={15} weight="bold" numberOfLines={1} style={styles.tight}>{title}</Body>
+            {!!note && <Body size={12} tone="muted" numberOfLines={1} style={styles.tight}>{note}</Body>}
           </View>
-          <Title size={34} style={{ opacity: boss.deaths ? 1 : 0.35 }}>{boss.deaths}</Title>
+          <Title size={22} style={{ opacity: boss.deaths ? 1 : 0.35 }}>{boss.deaths}</Title>
         </Pressable>
       </View>
     </Swipeable>
@@ -79,12 +79,12 @@ export const BossRow = memo(function BossRow({ boss, game, selected, canEdit, on
 });
 
 const styles = StyleSheet.create({
-  row: { minHeight: 60, flexDirection: 'row', alignItems: 'stretch', borderWidth: 1, borderRadius: 14 },
-  check: { width: 54, alignItems: 'center', justifyContent: 'center' },
-  circle: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  open: { flex: 1, minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: 14, paddingRight: 18, paddingVertical: 8 },
+  row: { minHeight: 50, flexDirection: 'row', alignItems: 'stretch', borderWidth: 1, borderRadius: 12 },
+  check: { width: 46, alignItems: 'center', justifyContent: 'center' },
+  circle: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  open: { flex: 1, minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: 12, paddingRight: 14, paddingVertical: 5 },
   name: { flex: 1, minWidth: 0 },
-  tight: { lineHeight: 20 },
-  death: { flex: 1, justifyContent: 'center', paddingLeft: 26, borderRadius: 14 },
-  remove: { width: 72, alignItems: 'center', justifyContent: 'center' },
+  tight: { lineHeight: 18 },
+  death: { flex: 1, justifyContent: 'center', paddingLeft: 22, borderRadius: 12 },
+  remove: { width: 60, alignItems: 'center', justifyContent: 'center' },
 });

@@ -23,7 +23,8 @@ type Props = {
 
 /** Pencerenin başlık çubuğu da burasıdır: boş yerinden tutulup taşınır. */
 export function TopBar({ note, active, onChange, update, overlayOpen, overlayDisabled, onOverlay }: Props) {
-  const [notes, setNotes] = useState(false)
+  // Yeni sürüm bulununca bildirim kendiliğinden açılır.
+  const [notes, setNotes] = useState(true)
   return (
     <header className="drag-region relative z-20 flex h-[72px] shrink-0 items-center gap-2 border-b border-edge bg-panel pr-3 pl-8 shadow-[0_6px_20px_rgb(0_0_0/0.45)]">
       <span className="title mr-4 text-[30px] font-bold">Külliyat</span>
@@ -46,7 +47,7 @@ export function TopBar({ note, active, onChange, update, overlayOpen, overlayDis
           <button type="button" aria-expanded={notes} onClick={() => setNotes(!notes)} className="button-accent min-h-11 px-4">
             <Download className="size-4" aria-hidden /> Yeni sürüm
           </button>
-          {notes && <UpdateCard update={update} />}
+          {notes && <UpdateCard update={update} onLater={() => setNotes(false)} />}
         </div>
       )}
       <button type="button" onClick={onOverlay} disabled={overlayDisabled} aria-pressed={overlayOpen} className={overlayOpen ? "button-accent min-h-11 px-4.5" : "button-raised min-h-11 px-4.5"}>

@@ -35,7 +35,7 @@
 | **Windows** | [Kulliyat-Portable.exe](https://github.com/EmirkanAkin/enhanced-boss-tracker/releases/latest/download/Kulliyat-Portable.exe) dosyasını indir ve çalıştır, kurulum gerekmez |
 | **Android** | [Kulliyat.apk](https://github.com/EmirkanAkin/enhanced-boss-tracker/releases/latest/download/Kulliyat.apk) dosyasını indir ve aç; "bilinmeyen kaynak" izni ister |
 
-Güncellemeler uygulamanın içinden gelir. Windows paketi henüz kod imzalı değil; SmartScreen uyarısında
+Güncellemeler uygulamanın içinden gelir; **Ayarlar** bölümünden elle de denetlenir. Windows paketi henüz kod imzalı değil; SmartScreen uyarısında
 **Ek bilgi → Yine de çalıştır** de.
 
 ## Görünüm
@@ -65,7 +65,7 @@ Shadow of the Colossus.
 2. Çıkan 6 karakterli kodu öteki cihazda **Kodla bağlan** kutusuna yaz. Kod 15 dakika geçerlidir.
 3. Bağlantı sen kaldırana kadar sürer. Bağlanan cihazın kendi kayıtları silinmez; ayrılınca geri gelir.
 
-Aynı bölümdeki **kurtarma kodu** 16 karakterlidir ve süresi dolmaz. Bir yere not al: uygulamayı silsen ya da cihaz
+Aynı bölümdeki (telefonda **Ayarlar**) **kurtarma kodu** 16 karakterlidir ve süresi dolmaz. Bir yere not al: uygulamayı silsen ya da cihaz
 değiştirsen de listen bu kodla geri gelir.
 
 ## Oyun içi kısayollar
@@ -80,7 +80,7 @@ kenarlıksız pencereye al.
 - Kayıtlarını yalnız sen ve davet ettiğin cihazlar görür. Rolü arayüz değil, sunucu denetler.
 - Boss adları, sayılar, tarihler ve cihaz türü saklanır. Ad, e-posta ya da konum istenmez.
 - Kurtarma kodunu kimseyle paylaşma; kodu giren kişi listenin sahibi olur.
-- **Bütün kayıtlarımı sil** (webde **Kodla bağlan**, telefonda **Birlikte**, masaüstünde **Ayarlar** içinde) listeni,
+- **Bütün kayıtlarımı sil** (webde **Kodla bağlan**, telefonda ve masaüstünde **Ayarlar** içinde) listeni,
   kurtarma kodunu ve bağlı cihazları sunucudan siler.
 
 ## Geliştirme

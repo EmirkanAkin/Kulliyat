@@ -32,7 +32,7 @@ test('yeni sürümü bulur; özeti olmayan ya da başka yerden gelen dosyayı ka
   assert.equal((await findUpdate('2.0.0', { fetch: answer(release()) })).version, '2.1.0');
   assert.equal(await findUpdate('2.1.0', { fetch: answer(release()) }), null);
   for (const bad of [{ digest: null }, { browser_download_url: 'https://example.com/a.exe' }, { size: 0 }, { name: 'baska.exe' }]) {
-    assert.equal(await findUpdate('2.0.0', { fetch: answer(release(bad)) }), null);
+    await assert.rejects(findUpdate('2.0.0', { fetch: answer(release(bad)) }));
   }
 });
 

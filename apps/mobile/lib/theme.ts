@@ -5,9 +5,12 @@ export const FONTS = {
   bold: 'Barlow-SemiBold',
   title: 'BarlowCondensed',
 };
-/** Parmakla rahat basılan en küçük ölçü. */
-export const TOUCH = 48;
+/** Düğmelerin görünen boyu; basılan alan `HIT` kadar dışarı taşar. */
+export const TOUCH = 40;
+export const HIT = 5;
 /** Ekranın iki yanındaki boşluk. */
-export const GUTTER = 20;
-/** Alttaki çubuğun altında kalmaması için listelerin sonuna bırakılan yer. */
-export const BAR_SPACE = 92;
+export const GUTTER = 18;
+/** Alttaki çubuğun boyu. */
+export const BAR_HEIGHT = 56;
+/** Listelerin sonundaki boşluk. */
+export const LIST_END = 20;

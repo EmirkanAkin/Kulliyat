@@ -11,7 +11,7 @@ import { Gate } from '@/components/gate';
 import { Body, Button, Title } from '@/components/ui';
 import { useList, useTheme } from '@/lib/hooks';
 import { titleSize } from '@/lib/look';
-import { BAR_SPACE, GUTTER, TOUCH } from '@/lib/theme';
+import { GUTTER, HIT, LIST_END } from '@/lib/theme';
 
 const FILTERS = [['all', 'Hepsi'], ['alive', 'Kalan'], ['slain', 'Kesilen']] as const;
 type Filter = (typeof FILTERS)[number][0];
@@ -38,24 +38,24 @@ function Bosses({ game }: { game: LibraryGame }) {
 
   return (
     <View style={styles.fill}>
-      <Backdrop game={game} height={insets.top + 230} fade="list" />
+      <Backdrop game={game} height={insets.top + 180} fade="list" />
       <GameStrip />
       <FlatList
         data={[...met.filter((boss) => filter === 'all' || boss.slain === (filter === 'slain')), ...(shown ? rest : [])]}
         keyExtractor={(boss) => boss.id}
-        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + BAR_SPACE }]}
+        contentContainerStyle={styles.list}
         renderItem={({ item }) => <BossRow boss={item} game={game} selected={item.id === selected?.id} canEdit={canEdit} onOpen={open} />}
         ListHeaderComponent={
           <>
             <View style={styles.head}>
-              <Title accessibilityRole="header" size={titleSize(game.title, 260, 42)} style={styles.fill}>{game.title}</Title>
+              <Title accessibilityRole="header" size={titleSize(game.title, 230, 28)} style={styles.fill}>{game.title}</Title>
               {canEdit && <Button label="Boss ekle" icon="plus" onPress={() => router.push('/add-boss')} />}
             </View>
-            <Body tone="muted" style={styles.sum}>{game.slain} / {game.bosses.length} kesildi, {game.deaths} ölüm</Body>
+            <Body size={13} tone="muted" style={styles.sum}>{game.slain} / {game.bosses.length} kesildi, {game.deaths} ölüm</Body>
             <View style={[styles.filters, { backgroundColor: colors.raised, borderColor: colors.edge }]}>
               {FILTERS.map(([id, label]) => (
-                <Pressable key={id} accessibilityRole="button" aria-selected={id === filter} onPress={() => setFilter(id)} style={[styles.filter, id === filter && { backgroundColor: colors.text }]}>
-                  <Body weight="medium" style={{ color: id === filter ? colors.ground : colors.text }}>{label}</Body>
+                <Pressable key={id} accessibilityRole="button" aria-selected={id === filter} hitSlop={{ top: HIT + 2, bottom: HIT + 2 }} onPress={() => setFilter(id)} style={[styles.filter, id === filter && { backgroundColor: colors.text }]}>
+                  <Body size={13} weight="medium" style={{ color: id === filter ? colors.ground : colors.text }}>{label}</Body>
                 </Pressable>
               ))}
             </View>
@@ -65,7 +65,7 @@ function Bosses({ game }: { game: LibraryGame }) {
         ListFooterComponent={
           <View style={styles.foot}>
             {rest.length > 0 && !shown && <Button label={`Sırada bekleyen ${rest.length} boss`} onPress={() => setOpened(game.id)} />}
-            {canEdit && <Button label="Oyunu listeden kaldır" onPress={() => confirmGame(game)} />}
+            {canEdit && <Button label="Oyunu listeden kaldır" variant="text" onPress={() => confirmGame(game)} />}
           </View>
         }
       />
@@ -75,11 +75,11 @@ function Bosses({ game }: { game: LibraryGame }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  list: { gap: 8, paddingHorizontal: GUTTER, paddingTop: 44 },
+  list: { gap: 6, paddingHorizontal: GUTTER, paddingTop: 28, paddingBottom: LIST_END },
   head: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
-  sum: { marginTop: -2, marginBottom: 14 },
-  filters: { flexDirection: 'row', borderRadius: 14, borderWidth: 1, padding: 3, marginBottom: 4 },
-  filter: { flex: 1, minHeight: TOUCH - 4, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
+  sum: { marginBottom: 10 },
+  filters: { flexDirection: 'row', borderRadius: 10, borderWidth: 1, padding: 2, marginBottom: 4 },
+  filter: { flex: 1, minHeight: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
   empty: { paddingVertical: 20 },
-  foot: { gap: 8, marginTop: 4 },
+  foot: { gap: 4, marginTop: 4 },
 });

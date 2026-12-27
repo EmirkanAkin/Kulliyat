@@ -85,10 +85,10 @@ export default function AddGameScreen() {
         renderItem={({ item }) => (
           <GameTheme game={item}>
             <Pressable accessibilityRole="button" onPress={() => choose(item)} style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}>
-              <Cover game={item} width={48} height={70} />
+              <Cover game={item} width={36} height={52} radius={7} />
               <View style={styles.fill}>
-                <Body size={17} weight="bold">{item.fullTitle ?? item.title}</Body>
-                <Body size={14} tone="muted">{noteFor(item, added(item.id))}</Body>
+                <Body weight="bold">{item.fullTitle ?? item.title}</Body>
+                <Body size={13} tone="muted">{noteFor(item, added(item.id))}</Body>
               </View>
             </Pressable>
           </GameTheme>
@@ -114,10 +114,10 @@ function PreviewBody({ look, accents, error, onAccent, onAdd, onBack }: BodyProp
   const colors = useTheme();
   return (
     <View style={[styles.preview, { backgroundColor: colors.ground, paddingBottom: insets.bottom + 20 }]}>
-      <Backdrop game={look} height={560} fade="now" />
+      <Backdrop game={look} height={520} fade="now" />
       <View>
-        <Title accessibilityRole="header" size={titleSize(look.title, 340, 56)}>{look.title}</Title>
-        <Body tone="muted" size={17}>Böyle görünecek</Body>
+        <Title accessibilityRole="header" size={titleSize(look.title, 340, 36)}>{look.title}</Title>
+        <Body size={14} tone="muted">Böyle görünecek</Body>
       </View>
       <View style={styles.swatches}>
         <Body weight="bold">Rengi</Body>
@@ -137,8 +137,8 @@ function PreviewBody({ look, accents, error, onAccent, onAdd, onBack }: BodyProp
         </View>
       </View>
       {error !== '' && <Body accessibilityRole="alert" tone="accent">{error}</Body>}
-      <Button label="Oyunu ekle" variant="accent" size="huge" onPress={onAdd} />
-      <Button label="Geri dön" size="large" onPress={onBack} />
+      <Button label="Oyunu ekle" variant="accent" size="large" onPress={onAdd} />
+      <Button label="Geri dön" variant="text" onPress={onBack} />
     </View>
   );
 }
@@ -149,9 +149,9 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: GUTTER, paddingTop: 12, gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   wait: { paddingVertical: 8 },
-  preview: { flex: 1, justifyContent: 'flex-end', gap: 14, paddingHorizontal: GUTTER },
+  preview: { flex: 1, justifyContent: 'flex-end', gap: 10, paddingHorizontal: GUTTER },
   swatches: { gap: 8, marginTop: 8, marginBottom: 8 },
   colors: { flexDirection: 'row', marginHorizontal: -4 },
-  swatch: { flex: 1, height: 48, borderWidth: 2, borderRadius: 14, padding: 4 },
+  swatch: { flex: 1, height: 40, borderWidth: 2, borderRadius: 11, padding: 3 },
   color: { borderRadius: 8 },
 });

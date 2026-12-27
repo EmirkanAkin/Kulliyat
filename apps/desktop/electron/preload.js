@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('kulliyat', {
   setOverlay: (enabled) => ipcRenderer.invoke('set-overlay', enabled === true),
   setShortcut: (name, value) => ipcRenderer.invoke('set-shortcut', { name, value }),
   steam: (url) => ipcRenderer.invoke('steam', String(url)),
+  checkUpdate: () => ipcRenderer.invoke('check-update'),
   installUpdate: () => ipcRenderer.send('update-install'),
   onUpdateState: listen('update-state'),
   onOverlayState: listen('overlay-state'),

@@ -24,7 +24,7 @@ function readNotes(body) {
     .map((line) => line.slice(2).replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*`]/g, '').trim());
 }
 
-/** Yeni sürüm varsa bilgilerini, yoksa `null` döndürür. Özeti olmayan dosya kabul edilmez. */
+/** Yeni sürüm varsa bilgilerini, yoksa `null` döndürür. Özeti olmayan ya da başka yerden gelen dosyada hata verir. */
 async function findUpdate(current, { fetch, testServer } = {}) {
   const origin = testServer ?? 'https://api.github.com';
   const response = await fetch(`${origin}/repos/${REPO}/releases/latest`, {
@@ -36,7 +36,7 @@ async function findUpdate(current, { fetch, testServer } = {}) {
   const asset = release.assets?.find(({ name }) => name === ASSET);
   const sha256 = /^sha256:([0-9a-f]{64})$/i.exec(asset?.digest ?? '')?.[1]?.toLowerCase();
   const downloads = testServer ?? `https://github.com/${REPO}/releases/download`;
-  if (!sha256 || !asset.browser_download_url.startsWith(`${downloads}/`) || !(asset.size > 0 && asset.size <= MAX_SIZE)) return null;
+  if (!sha256 || !asset.browser_download_url.startsWith(`${downloads}/`) || !(asset.size > 0 && asset.size <= MAX_SIZE)) throw new Error('Yayındaki dosya kabul edilmedi');
   return { version: release.tag_name.replace(/^v/, ''), notes: readNotes(release.body), url: asset.browser_download_url, size: asset.size, sha256 };
 }
 

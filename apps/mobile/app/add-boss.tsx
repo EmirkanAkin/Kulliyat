@@ -75,10 +75,10 @@ function Choice({ title, note, plus, onPress }: { title: string; note: string; p
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, { borderColor: colors.line, backgroundColor: pressed ? colors.panel : 'transparent' }]}>
       <View style={styles.fill}>
-        <Body size={17} weight="bold">{title}</Body>
-        {!!note && <Body size={14} tone="muted">{note}</Body>}
+        <Body weight="bold">{title}</Body>
+        {!!note && <Body size={13} tone="muted">{note}</Body>}
       </View>
-      <Icon name={plus ? 'plus' : 'chevron-right'} size={20} color={plus ? colors.accent : colors.muted} />
+      <Icon name={plus ? 'plus' : 'chevron-right'} size={16} color={plus ? colors.accent : colors.muted} />
     </Pressable>
   );
 }
@@ -87,5 +87,5 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   search: { paddingHorizontal: GUTTER, gap: 8 },
   list: { paddingHorizontal: GUTTER, paddingTop: 14 },
-  row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, paddingVertical: 8 },
+  row: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, paddingVertical: 5 },
 });

@@ -6,6 +6,7 @@ import type { LibraryGame } from "@kulliyat/core"
 import { Cover } from "@/components/art"
 import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog"
 import { ShortcutSettings } from "@/components/shortcut-settings"
+import { VersionInfo } from "@/components/version-info"
 import type { useDesktop } from "@/lib/electron"
 import type { ShowToast } from "@/lib/hooks"
 import { paletteStyle } from "@/lib/look"
@@ -37,7 +38,10 @@ export function SettingsView({ library, canEdit, desktop, showToast, onAddGame }
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto px-16 pt-8 pb-12">
-      <h1 className="title mb-7 text-[64px]">Ayarlar</h1>
+      <div className="mb-7 flex items-center justify-between gap-6">
+        <h1 className="title text-[64px]">Ayarlar</h1>
+        {desktop.version && <VersionInfo version={desktop.version} update={desktop.update} />}
+      </div>
       <div className="grid grid-cols-2 items-start gap-6">
         <ShortcutSettings desktop={desktop} />
         <section className="card">
@@ -65,7 +69,6 @@ export function SettingsView({ library, canEdit, desktop, showToast, onAddGame }
           {!canEdit && <p className="mt-2 text-[15px] text-muted">Yoldaşının listesini izlerken oyun ekleyip silemezsin.</p>}
         </section>
       </div>
-      {desktop.version && <p className="mt-6 text-[15px] text-muted">Külliyat {desktop.version}</p>}
       <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
     </main>
   )

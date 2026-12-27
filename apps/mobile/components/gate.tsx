@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GAMES, type LibraryGame } from '@kulliyat/core';
 import { GameTheme, useList, useTheme } from '@/lib/hooks';
-import { BAR_SPACE, GUTTER } from '@/lib/theme';
+import { GUTTER, LIST_END } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
 import { Backdrop, Cover } from './art';
 import { Body, Button, Title } from './ui';
@@ -42,18 +42,18 @@ function Welcome() {
   const { canEdit, select } = useList();
   const cover = (width - 2 * GUTTER - 3 * GAP) / 4;
   return (
-    <ScrollView contentContainerStyle={[styles.welcome, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + BAR_SPACE + 12 }]}>
-      <Backdrop game={GAMES[0]} height={560} fade="now" />
+    <ScrollView contentContainerStyle={[styles.welcome, { paddingTop: insets.top + 16 }]}>
+      <Backdrop game={GAMES[0]} height={520} fade="now" />
       <UpdateCard />
-      <Title accessibilityRole="header" size={76} style={styles.hello}>Kaç kere{'\n'}öldün?</Title>
+      <Title accessibilityRole="header" size={48} style={styles.hello}>Kaç kere{'\n'}öldün?</Title>
       {canEdit ? (
         <>
-          <Title size={28}>Hangi oyundasın?</Title>
+          <Title size={20}>Hangi oyundasın?</Title>
           <View style={styles.covers}>
             {GAMES.slice(0, SHOWN).map((game) => (
               <GameTheme key={game.id} game={game}>
                 <Pressable accessibilityRole="button" accessibilityLabel={game.title} onPress={() => select(tracker.addGame(game.title))} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-                  <Cover game={game} width={cover} height={cover * 1.5} radius={11} />
+                  <Cover game={game} width={cover} height={cover * 1.5} radius={9} />
                 </Pressable>
               </GameTheme>
             ))}
@@ -61,7 +61,7 @@ function Welcome() {
           <Button label="Başka oyun ekle" size="large" onPress={() => router.push('/add-game')} />
         </>
       ) : (
-        <Body tone="muted" size={17}>Yoldaşının listesinde henüz oyun yok.</Body>
+        <Body tone="muted">Yoldaşının listesinde henüz oyun yok.</Body>
       )}
     </ScrollView>
   );
@@ -70,7 +70,7 @@ function Welcome() {
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 32 },
   text: { textAlign: 'center' },
-  welcome: { flexGrow: 1, justifyContent: 'flex-end', gap: 18, paddingHorizontal: GUTTER },
-  hello: { marginTop: 'auto', lineHeight: 72 },
+  welcome: { flexGrow: 1, justifyContent: 'flex-end', gap: 14, paddingHorizontal: GUTTER, paddingBottom: LIST_END },
+  hello: { marginTop: 'auto', lineHeight: 48 },
   covers: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
 });

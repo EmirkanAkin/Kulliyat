@@ -41,7 +41,7 @@ export default function BossScreen() {
       <ScreenHeader title={splitName(boss.name).title} />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
         <View style={styles.sum}>
-          <Title size={72} style={{ color: colors.accent, lineHeight: 66 }}>{boss.deaths}</Title>
+          <Title size={48} style={{ color: colors.accent, lineHeight: 46 }}>{boss.deaths}</Title>
           <View>
             <Body weight="bold">ölüm</Body>
             <Body tone="muted">{[boss.slain ? 'Kesildi' : 'Hâlâ yaşıyor', boss.seconds > 0 && `${formatDuration(boss.seconds)} savaştın`].filter(Boolean).join(', ')}</Body>
@@ -55,9 +55,9 @@ export default function BossScreen() {
             const color = event.kind === 'slain' ? colors.accent : colors.muted;
             return (
               <View key={`${event.at ?? event.label}-${index}`} style={[styles.event, { borderColor: colors.line }]}>
-                <Icon name={icon} size={18} color={color} />
-                <Body weight="medium" style={styles.fill}>{text}</Body>
-                <Body size={14} tone="muted">{when(event)}</Body>
+                <Icon name={icon} size={16} color={color} />
+                <Body size={14} weight="medium" style={styles.fill}>{text}</Body>
+                <Body size={13} tone="muted">{when(event)}</Body>
               </View>
             );
           })}
@@ -72,8 +72,8 @@ export default function BossScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { paddingHorizontal: GUTTER, gap: 24 },
+  content: { paddingHorizontal: GUTTER, gap: 18 },
   sum: { flexDirection: 'row', alignItems: 'flex-end', gap: 14 },
-  event: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1 },
+  event: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1 },
   more: { paddingTop: 12 },
 });

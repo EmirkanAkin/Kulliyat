@@ -1,6 +1,6 @@
 {
   "name": "kulliyat-mobile",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "private": true,
   "license": "MIT",
   "main": "expo-router/entry",
@@ -10,6 +10,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "tsc --noEmit && node scripts/apk-imza.mjs",
+    "test": "node --test tests/*.test.ts",
     "guncelle": "node scripts/guncelle.mjs",
     "build:apk": "eas build --platform android --profile preview"
   },

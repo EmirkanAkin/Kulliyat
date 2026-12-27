@@ -238,13 +238,17 @@ function setUpdate(next) {
   mainWindow?.webContents.send('update-state', updateView(update));
 }
 
+/** Açılışta, altı saatte bir ve Ayarlar'dan istenince çalışır; sonucu Ayarlar gösterir. */
 async function checkUpdate() {
-  if (!EXE || !['none', 'failed'].includes(update.status)) return;
+  if (!EXE) return 'unsupported';
+  if (!['none', 'failed'].includes(update.status)) return 'available';
   try {
     const found = await updater.findUpdate(app.getVersion(), { fetch: net.fetch, testServer: UPDATE_TEST });
     if (found) setUpdate({ status: 'available', ...found });
+    return found ? 'available' : 'current';
   } catch (error) {
     console.error('Güncelleme denetlenemedi:', error.message); // Bağlantı yoktur; sonra yeniden bakılır.
+    return 'failed';
   }
 }
 
@@ -297,6 +301,7 @@ handle('set-overlay', async (enabled) => {
   if (!enabled) await closeOverlay();
   return { failed: enabled ? openOverlay() ?? [] : [] };
 });
+handle('check-update', checkUpdate);
 handle('steam', askSteam);
 handle('idle-seconds', () => powerMonitor.getSystemIdleTime());
 handle('set-shortcut', (data) => setShortcut(data?.name, data?.value));
