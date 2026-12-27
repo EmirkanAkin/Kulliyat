@@ -9,7 +9,7 @@ const DEV = !app.isPackaged && process.argv.includes('--dev');
 // Testlerde pencereler ekranın dışında, odağı almadan açılır.
 const HIDDEN = process.env.KULLIYAT_HIDDEN === '1';
 const ORIGIN = DEV ? 'http://localhost:3000' : 'app://.';
-const OUT = path.join(__dirname, 'out');
+const OUT = path.join(__dirname, '..', 'out');
 const FADE_MS = 300;
 const FLUSH_MS = 400;
 const UPDATE_EVERY = 6 * 60 * 60 * 1000;
@@ -103,7 +103,7 @@ function createMainWindow() {
     minWidth: 1080,
     minHeight: 640,
     backgroundColor: '#081619',
-    icon: path.join(__dirname, 'out', 'icon.png'),
+    icon: path.join(OUT, 'icon.png'),
   }, '');
   mainWindow.once('ready-to-show', () => (HIDDEN ? mainWindow.showInactive() : mainWindow.show()));
   // Oyun üstündeki süre sayacı kapanmadan önce yazılsın.

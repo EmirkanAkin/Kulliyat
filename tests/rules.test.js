@@ -12,7 +12,7 @@ const member = (extra) => ({ role: "editor", code: "ABCDEF", device: "web", join
 
 before(async () => {
   setLogLevel("silent");
-  env = await initializeTestEnvironment({ projectId: "demo-kulliyat", firestore: { rules: await readFile("firestore.rules", "utf8"), host: "127.0.0.1", port: 8080 } });
+  env = await initializeTestEnvironment({ projectId: "demo-kulliyat", firestore: { rules: await readFile("firebase/firestore.rules", "utf8"), host: "127.0.0.1", port: 8080 } });
 });
 beforeEach(async () => {
   await env.clearFirestore();

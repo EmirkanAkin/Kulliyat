@@ -23,11 +23,11 @@ Mobil için `apps/mobile` içinde `EXPO_PUBLIC_EMULATOR` değerine bilgisayarın
 ## Kodun haritası
 | Klasör | İçeriği |
 | --- | --- |
-| [`packages/core`](../packages/core) | Ortak çekirdek: oyunlar, bosslar, veri düzeni, eşleşme. Bağımlılığı yoktur |
+| [`packages/core`](../packages/core) | Ortak çekirdek: veri düzeni, eşleşme, istatistik. Oyun ve boss listeleri [`src/data`](../packages/core/src/data) içinde. Bağımlılığı yoktur |
 | [`apps/web`](../apps/web) | Next.js 16, React 19, Tailwind CSS 4 |
-| [`apps/desktop`](../apps/desktop) | Electron 43 ve Next.js |
+| [`apps/desktop`](../apps/desktop) | Electron 43 ([`electron`](../apps/desktop/electron)) ve Next.js |
 | [`apps/mobile`](../apps/mobile) | Expo 54, React Native 0.81 |
-| [`firestore.rules`](../firestore.rules) | Kimin neyi okuyup yazabileceği |
+| [`firebase`](../firebase) | Kimin neyi okuyup yazabileceği |
 
 Her boss ayrı bir kayıttır ve ölümler toplama işlemiyle yazılır; iki cihaz aynı anda ölüm eklediğinde ikisi de sayılır.
 

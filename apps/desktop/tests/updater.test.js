@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { after, test } = require('node:test');
-const { ASSET, download, findUpdate, isNewer, readNotes, scheduleSwap, takeResult } = require('../updater');
+const { ASSET, download, findUpdate, isNewer, readNotes, scheduleSwap, takeResult } = require('../electron/updater');
 
 const content = Buffer.from('yeni sürüm');
 const sha256 = createHash('sha256').update(content).digest('hex');

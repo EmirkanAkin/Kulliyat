@@ -4,9 +4,10 @@ Electron 43 penceresi içinde Next.js arayüzü. Veri katmanı [`packages/core`]
 
 | Dosya | Görevi |
 | --- | --- |
-| `main.js` | Pencereler, oyun üstü panel, kısayollar, dosya sunumu |
-| `shortcuts.js` | Kısayol metinlerini denetler |
-| `preload.js` | Arayüze açılan tek köprü (`window.kulliyat`) |
+| `electron/main.js` | Pencereler, oyun üstü panel, kısayollar, dosya sunumu |
+| `electron/shortcuts.js` | Kısayol metinlerini denetler |
+| `electron/preload.js` | Arayüze açılan tek köprü (`window.kulliyat`) |
+| `electron/updater.js` | Yeni sürümü bulur, indirir, exe dosyasını değiştirir |
 | `app/`, `components/` | Arayüz; `overlay` oyun üstü pencerenin sayfasıdır |
 
 ```bash

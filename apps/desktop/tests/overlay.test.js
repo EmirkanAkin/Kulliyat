@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { DEFAULTS, parseShortcut, readShortcuts } = require('../shortcuts');
+const { DEFAULTS, parseShortcut, readShortcuts } = require('../electron/shortcuts');
 const { activeSeconds, IDLE_LIMIT } = require('../lib/session.ts');
 
 test('kısayollar: ilk açılış, eski ayar ve çakışma', () => {

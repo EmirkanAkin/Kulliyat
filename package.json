@@ -9,7 +9,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test packages/core/test/*.test.js",
+    "test": "node --test packages/core/tests/*.test.js",
     "test:emulator": "firebase emulators:exec --only firestore,auth --project demo-kulliyat \"node --test --test-concurrency=1 tests/*.test.js\"",
     "emulators": "firebase emulators:start --only firestore,auth --project demo-kulliyat"
   },

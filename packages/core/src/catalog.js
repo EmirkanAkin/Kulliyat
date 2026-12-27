@@ -1,7 +1,7 @@
-import { BOSS_ALIASES } from "./aliases.js";
-import { BOSSES } from "./bosses.js";
+import { BOSS_ALIASES } from "./data/aliases.js";
+import { BOSSES } from "./data/bosses.js";
 import { gameNames } from "./games.js";
-import { MINOR_BOSSES } from "./minor-bosses.js";
+import { MINOR_BOSSES } from "./data/minor-bosses.js";
 import { fold, slug } from "./text.js";
 
 /** Tanımada önemsiz sözcükler: "sword saint isshin" ile "Isshin, the Sword Saint" aynı sayılır. */

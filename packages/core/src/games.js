@@ -1,4 +1,4 @@
-import { GAME_ALIASES } from "./aliases.js";
+import { GAME_ALIASES } from "./data/aliases.js";
 import { fold, slug } from "./text.js";
 
 export const OTHER_GAME = "diger";

@@ -5,13 +5,13 @@
   "description": "Külliyat: Souls oyunları için oyun üstü boss ve ölüm takipçisi",
   "author": "Emirkan Akın",
   "license": "MIT",
-  "main": "main.js",
+  "main": "electron/main.js",
   "scripts": {
     "dev": "concurrently -k \"next dev\" \"wait-on http://localhost:3000 && electron . --dev\"",
     "build": "next build",
     "start": "next build && electron .",
     "lint": "eslint . && tsc --noEmit",
-    "test": "node --test test/*.test.js",
+    "test": "node --test tests/*.test.js",
     "build:portable": "next build && electron-builder --win portable --publish never"
   },
   "devDependencies": {
@@ -53,10 +53,7 @@
     ],
     "files": [
       "out/**/*",
-      "main.js",
-      "shortcuts.js",
-      "updater.js",
-      "preload.js",
+      "electron/**/*",
       "package.json",
       "!node_modules"
     ],

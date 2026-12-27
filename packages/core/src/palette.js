@@ -1,6 +1,6 @@
-import { ART } from "./art.js";
+import { ART } from "./data/art.js";
 import { isKnownGame } from "./games.js";
-import { PALETTES } from "./palettes.js";
+import { PALETTES } from "./data/palettes.js";
 import { fold } from "./text.js";
 
 /** Renk çıkarmak için görsel bu ölçüye küçültülür. */

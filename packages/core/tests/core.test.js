@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BOSS_ALIASES } from "../src/aliases.js";
-import { BOSSES } from "../src/bosses.js";
-import { MINOR_BOSSES } from "../src/minor-bosses.js";
+import { BOSS_ALIASES } from "../src/data/aliases.js";
+import { BOSSES } from "../src/data/bosses.js";
+import { MINOR_BOSSES } from "../src/data/minor-bosses.js";
 import {
   ACCENTS, GAMES, bossId, buildLibrary, bossesOf, cleanCode, convertLegacy, contrast, createCode, fold, formatDuration, gameArt, gameId, gameInfo, gamePalette, heroPosition, initials,
   isCompleteCode, normalizeRole, paletteFromPixels, resolveBoss, searchBosses, searchGames, searchSteam, slug, splitBosses, splitName, suggestGame, summary,
