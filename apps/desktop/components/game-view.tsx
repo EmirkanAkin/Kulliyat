@@ -3,10 +3,9 @@
 import { useRef, useState } from "react"
 import { Check, ChevronDown, Plus, Search, Trash2, Undo2 } from "lucide-react"
 import { bossId, formatDuration, isCatalogBoss, isKnownGame, resolveBoss, searchBosses, splitName, type LibraryBoss, type LibraryGame } from "@kulliyat/core"
-import { Backdrop, Cover } from "@/components/art"
+import { Backdrop, Cover, NoteField, paletteStyle } from "@kulliyat/ui"
 import { refOf } from "@/components/use-game"
 import { useConfirm } from "@/lib/hooks"
-import { paletteStyle } from "@/lib/look"
 import { tracker } from "@/lib/tracker"
 
 const DATE = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long" })
@@ -102,6 +101,7 @@ function Hero({ boss, game, canEdit }: { boss: LibraryBoss; game: LibraryGame; c
           {boss.recorded && <RemoveBoss key={boss.id} boss={boss} />}
         </div>
       )}
+      <div className="mt-4 flex max-w-[620px] flex-col text-shadow-[0_1px_12px_var(--ground)]"><NoteField key={boss.id} value={boss.note} canEdit={canEdit} onSave={(text) => tracker.setNote(target, text)} /></div>
     </section>
   )
 }

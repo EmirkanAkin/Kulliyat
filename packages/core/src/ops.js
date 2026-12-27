@@ -1,12 +1,12 @@
 // Boss üzerindeki her değişiklik küçük bir işlemdir: { type, boss: { id, name, game, gameTitle }, at }
 // İnternet yokken işlemler telefonda sırada bekler. Uygulama gönderimin tam ortasında kapanmış olabilir;
 // bu yüzden aynı işlem iki kez uygulanırsa ikincisi hiçbir şeyi değiştirmez.
-// Oyun listesi ve seçim de aynı sıraya girer: game-add { game }, game-remove { id }, select { id }, track { boss }.
+// Oyun listesi ve seçim de aynı sıraya girer: game-add { game }, game-remove { id }, select { id }, track { boss }. Not: note { boss, note }.
 import { isCatalogBoss } from "./catalog.js";
 import { gameInfo } from "./games.js";
 
 const EVENTS = { death: "died", slay: "slain", restore: "restored" };
-const NEW_BOSS = { deaths: 0, slain: false, slainAt: null, seconds: 0, added: false, history: [] };
+const NEW_BOSS = { deaths: 0, slain: false, slainAt: null, seconds: 0, added: false, note: "", history: [] };
 
 const has = (boss, kind, at) => boss.history.some((event) => event.kind === kind && event.at === at);
 
@@ -14,11 +14,11 @@ const has = (boss, kind, at) => boss.history.some((event) => event.kind === kind
 export const diedEvent = (boss, at) => boss.history.findLast((event) => event.kind === "died" && (event.at ?? null) === at);
 
 const LASTING = ["add", "remove", "game-add", "game-remove"];
-const CHOICES = ["select", "track"];
+const CHOICES = ["select", "track", "note"];
 
 /**
  * Olayı geçmişe yazılmayan işlemin uygulanıp uygulanmadığı sonradan anlaşılamaz. Seçimler de öyledir: gönderilmiş eski
- * bir seçim, o arada başka cihazda yapılanın yerine geçmesin.
+ * bir seçim ya da not, o arada başka cihazda yapılanın yerine geçmesin.
  */
 export const isTraceable = (op) => LASTING.includes(op.type) || (!CHOICES.includes(op.type) && Number.isFinite(op.at) && !op.silent);
 
@@ -31,6 +31,7 @@ function change(boss, op) {
     case "death": return { ...boss, deaths: boss.deaths + 1, history };
     case "slay": return { ...boss, slain: true, slainAt: op.at, history };
     case "restore": return { ...boss, slain: false, slainAt: null, added: keepsPlace(boss), history };
+    case "note": return (boss.note ?? "") === op.note ? boss : { ...boss, note: op.note };
     // Süre toplanarak değil ulaşacağı değerle verilir ki ikinci kez uygulanınca artmasın.
     case "time": return boss.seconds >= op.until ? boss : { ...boss, seconds: op.until };
     case "undo": {

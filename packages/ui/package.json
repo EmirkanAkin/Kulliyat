@@ -1,0 +1,10 @@
+{
+  "name": "@kulliyat/ui",
+  "version": "2.5.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

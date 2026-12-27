@@ -2,18 +2,17 @@
 
 import { useEffect, useState } from "react"
 import { GAMES, gameId, isKnownGame, needsRecovery, type GameLook } from "@kulliyat/core"
+import { StatsContent, paletteStyle } from "@kulliyat/ui"
 import { AddGame } from "@/components/add-game"
 import { CoopView } from "@/components/coop-view"
 import { GameView } from "@/components/game-view"
 import { SettingsView } from "@/components/settings-view"
-import { StatsView } from "@/components/stats-view"
 import { Toast } from "@/components/toast"
 import { TopBar, type NavId } from "@/components/top-bar"
 import { refOf, useSelection } from "@/components/use-game"
 import { Welcome } from "@/components/welcome"
 import { bridge, useDesktop } from "@/lib/electron"
 import { attempt, useToast, useTracker } from "@/lib/hooks"
-import { paletteStyle } from "@/lib/look"
 import { tracker } from "@/lib/tracker"
 
 const ROLE_TEXT = { owner: "", editor: "Birlikte sayıyorsunuz", observer: "Canlı izliyorsun" }
@@ -90,11 +89,13 @@ export function DesktopClient() {
       ) : null}
 
       {nav === "stats" ? (
-        <StatsView library={library} bosses={state.bosses} onSelect={(id, wanted) => { pick(id, wanted); setNav("bosses") }} />
+        <main className="min-h-0 flex-1 overflow-y-auto px-16 pt-8 pb-12">
+          <StatsContent library={library} bosses={state.bosses} onSelect={(id, wanted) => { pick(id, wanted); setNav("bosses") }} notify={(type, message) => showToast({ type, message })} />
+        </main>
       ) : nav === "coop" ? (
         <CoopView state={state} showToast={showToast} />
       ) : nav === "settings" ? (
-        <SettingsView library={library} canEdit={canEdit} desktop={desktop} showToast={showToast} onAddGame={() => setAdding(true)} />
+        <SettingsView library={library} count={state.bosses.length} canEdit={canEdit} desktop={desktop} showToast={showToast} onAddGame={() => setAdding(true)} />
       ) : game ? (
         <GameView library={library} game={game} boss={boss} met={met} waiting={waiting} canEdit={canEdit} onSelect={pick} onAddGame={() => setAdding(true)} onAddBoss={addBoss} />
       ) : status === "ready" ? (

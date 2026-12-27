@@ -24,6 +24,7 @@ Mobil için `apps/mobile` içinde `EXPO_PUBLIC_EMULATOR` değerine bilgisayarın
 | Klasör | İçeriği |
 | --- | --- |
 | [`packages/core`](../packages/core) | Ortak çekirdek: veri düzeni, eşleşme, istatistik. Oyun ve boss listeleri [`src/data`](../packages/core/src/data) içinde. Bağımlılığı yoktur |
+| [`packages/ui`](../packages/ui) | Web ve masaüstünün ortak ekran parçaları: istatistik, yayın kartı, not, yedek. Buradaki bir değişiklik ikisine de gider |
 | [`apps/web`](../apps/web) | Next.js 16, React 19, Tailwind CSS 4 |
 | [`apps/desktop`](../apps/desktop) | Electron 43 ([`electron`](../apps/desktop/electron)) ve Next.js |
 | [`apps/mobile`](../apps/mobile) | Expo 58, React Native 0.88 |
@@ -31,7 +32,11 @@ Mobil için `apps/mobile` içinde `EXPO_PUBLIC_EMULATOR` değerine bilgisayarın
 
 Her boss ayrı bir kayıttır ve ölümler toplama işlemiyle yazılır; iki cihaz aynı anda ölüm eklediğinde ikisi de sayılır.
 
+Yayın ekranı `apps/web/app/yayin` sayfasıdır. Adresteki anahtar `#` işaretinden sonra durur, bu yüzden site sunucusuna gitmez.
+Anahtar yalnız okuma izni verir; kuralı `firestore.rules` içindeki `isWatcher()` işlevidir.
+
 ## Yeni sürüm
+- **Güvenlik kuralları değiştiyse** önce onlar gönderilir (`npx firebase-tools@16 deploy --only firestore:rules`), uygulamalar sonra.
 - **Mobil:** `package.json` ve `app.json` sürümünü artır (Ayarlar'da bu yazar), commit et, `apps/mobile` içinde `npm run guncelle -- "Ne değişti"` çalıştır. Telefonlar uygulama içinden alır.
 - **Masaüstü:** `apps/desktop/package.json` sürümünü artır, `CHANGELOG.md` başına yeni bölümü yaz, `v2.3.0` gibi bir etiket
   gönder. GitHub Actions paketi derler; açık uygulamalar yeni sürümü kendisi bulur.

@@ -23,6 +23,9 @@
 - **Oyununun rengine girer:** Her oyunun kendi görseli ve renkleri vardır. Eklediğin oyunun görseli Steam'den gelir.
 - **Oyunun üstünde çalışır:** Masaüstü sürümü küçük bir panel açar; oyundan çıkmadan ölüm eklersin, savaş süresi de
   ölçülür.
+- **Koldan da sayar:** Kolundan iki tuş seçersin; birlikte basılı tutunca ölüm eklenir, klavyeye uzanman gerekmez.
+- **Yayında gösterir:** Bir adresi OBS'e yapıştırırsın; bossun adı ve ölüm sayın yayında kendiliğinden değişir.
+- **Taktiğini unutmaz:** Her bossa not yazarsın; not oyundaki panelde de görünür.
 - **Üç cihaz, tek liste:** Bir kodla telefonunu, bilgisayarını ya da arkadaşını bağlarsın; sayılar hepsinde aynı anda
   değişir. Yoldaş seninle birlikte sayar, gözlemci yalnız izler.
 - **İnternetsiz de sayar:** Telefonda bağlantı yokken eklediğin oyun, boss ve ölüm kaybolmaz, internet gelince gönderilir.
@@ -76,10 +79,21 @@ değiştirsen de listen bu kodla geri gelir.
 Kısayollar **Ayarlar** bölümünden değişir ve yalnız takip açıkken çalışır. Panel tam ekran oyunda görünmüyorsa oyunu
 kenarlıksız pencereye al.
 
+**Oyun kolu:** **Ayarlar → Oyun kolu** bölümünden iki tuş seç, oyunda ikisini birlikte yarım saniye basılı tut. Xbox kolları
+ve Windows'un tanıdığı öteki kollar okunur; tuşlar oyuna da gider, bu yüzden oyunun kullanmadığı bir ikili seç.
+
+## Yayın ekranı
+1. **Birlikte oyna** (webde **Kodla bağlan**, telefonda **Birlikte**) bölümünden yayın adresini al.
+2. OBS'te kaynak olarak **Tarayıcı** ekle, adresi yapıştır, boyutu 640 × 220 yap.
+3. Hangi cihazdan sayarsan say, yayındaki sayı birkaç saniye içinde değişir.
+
+Adresi bilen listeni izleyebilir ama değiştiremez. Adres yayında göründüyse **Adresi değiştir** de; eskisi çalışmaz olur.
+
 ## Güvenlik ve gizlilik
 - Kayıtlarını yalnız sen ve davet ettiğin cihazlar görür. Rolü arayüz değil, sunucu denetler.
 - Boss adları, sayılar, tarihler ve cihaz türü saklanır. Ad, e-posta ya da konum istenmez.
 - Kurtarma kodunu kimseyle paylaşma; kodu giren kişi listenin sahibi olur.
+- İstatistikler'deki resim ve yedek dosyası cihazında hazırlanır, bir yere gönderilmez.
 - **Bütün kayıtlarımı sil** (webde **Kodla bağlan**, telefonda ve masaüstünde **Ayarlar** içinde) listeni,
   kurtarma kodunu ve bağlı cihazları sunucudan siler.
 

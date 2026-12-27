@@ -24,7 +24,7 @@ const csp = [
 /** @type {import("next").NextConfig} */
 const config = {
   poweredByHeader: false,
-  transpilePackages: ["@kulliyat/core"],
+  transpilePackages: ["@kulliyat/core", "@kulliyat/ui"],
   // Ortak çekirdek bu klasörün dışında (packages/core) durduğu için kök, deponun köküdür.
   turbopack: { root: fileURLToPath(new URL("../../", import.meta.url)) },
   headers: async () => [

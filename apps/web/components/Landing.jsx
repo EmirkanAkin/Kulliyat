@@ -1,7 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- Görseller Steam'in kendi sunucusundan gelir. */
 import { GAMES, gameArt } from "@kulliyat/core";
-import { paletteStyle } from "../lib/look";
-import { Backdrop, Cover } from "./Art";
+import { Backdrop, Cover, paletteStyle } from "@kulliyat/ui";
 import { DownloadIcon } from "./icons";
 
 const REPO = "https://github.com/EmirkanAkin/enhanced-boss-tracker";

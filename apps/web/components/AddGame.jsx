@@ -1,7 +1,6 @@
 import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { ACCENTS, accentFor, bossesOf, gameId, isKnownGame, searchGames } from "@kulliyat/core";
-import { artOf, paletteStyle, readPalette } from "../lib/look";
-import { Backdrop, Cover } from "./Art";
+import { Backdrop, Cover, artOf, paletteStyle, readPalette } from "@kulliyat/ui";
 import { CloseIcon, ImageIcon, SearchIcon } from "./icons";
 
 const SHOWN = 8;

@@ -1,6 +1,7 @@
 @import "tailwindcss";
+@source "../../../packages/ui/src";
 
-/* Renkler seçili oyundan gelir: lib/look.js bu değişkenleri sayfanın köküne yazar. */
+/* Renkler seçili oyundan gelir: packages/ui/src/look.ts bu değişkenleri sayfanın köküne yazar. */
 @theme inline {
   --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-condensed), var(--font-barlow), sans-serif;

@@ -1,12 +1,14 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { formatDuration, splitName, type HistoryEvent } from '@kulliyat/core';
+import { NOTE_LIMIT, formatDuration, splitName, type HistoryEvent, type LibraryBoss } from '@kulliyat/core';
 import { confirmRemove } from '@/components/confirm';
 import { Icon, type IconName } from '@/components/icon';
-import { Body, Button, ScreenHeader, Title, useGoBack } from '@/components/ui';
+import { Body, Button, Field, ScreenHeader, Title, useGoBack } from '@/components/ui';
 import { useList, useTheme } from '@/lib/hooks';
 import { GUTTER } from '@/lib/theme';
+import { tracker } from '@/lib/tracker';
 
 const SHOWN_EVENTS = 100;
 const EVENTS: Record<HistoryEvent['kind'], { text: string; icon: IconName }> = {
@@ -17,7 +19,7 @@ const EVENTS: Record<HistoryEvent['kind'], { text: string; icon: IconName }> = {
 const when = ({ at, label }: HistoryEvent) =>
   label ?? (at ? new Date(at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '');
 
-/** Bir bossun geçmişi. */
+/** Bir bossun notu ve geçmişi. */
 export default function BossScreen() {
   const insets = useSafeAreaInsets();
   const colors = useTheme();
@@ -37,9 +39,9 @@ export default function BossScreen() {
 
   const history = [...boss.history].reverse();
   return (
-    <View style={styles.fill}>
+    <KeyboardAvoidingView behavior="padding" style={styles.fill}>
       <ScreenHeader title={splitName(boss.name).title} />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
         <View style={styles.sum}>
           <Title size={48} style={{ color: colors.accent, lineHeight: 46 }}>{boss.deaths}</Title>
           <View>
@@ -47,6 +49,8 @@ export default function BossScreen() {
             <Body tone="muted">{[boss.slain ? 'Kesildi' : 'Hâlâ yaşıyor', boss.seconds > 0 && `${formatDuration(boss.seconds)} savaştın`].filter(Boolean).join(', ')}</Body>
           </View>
         </View>
+
+        <Note key={boss.id} boss={boss} canEdit={canEdit} />
 
         <View>
           {history.length === 0 && <Body tone="muted">Henüz bir şey olmadı.</Body>}
@@ -66,7 +70,32 @@ export default function BossScreen() {
 
         {canEdit && boss.recorded && <Button label="Bu kaydı sil" icon="trash-2" onPress={() => confirmRemove(boss, back)} />}
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+/** Taktik, zayıf nokta, build. Klavye kapanınca ya da sayfadan çıkınca kaydedilir. */
+function Note({ boss, canEdit }: { boss: LibraryBoss; canEdit: boolean }) {
+  const [text, setText] = useState(boss.note);
+  const unsaved = useRef<string | null>(null);
+  const save = useRef(() => {});
+  useEffect(() => {
+    save.current = () => {
+      if (unsaved.current !== null) tracker.setNote({ id: boss.id, name: boss.name, game: boss.game, gameTitle: boss.gameTitle }, unsaved.current);
+      unsaved.current = null;
+    };
+  });
+  useEffect(() => () => save.current(), []);
+  if (!canEdit) return boss.note ? <Body>{boss.note}</Body> : null;
+  return (
+    <Field
+      accessibilityLabel="Boss notu" multiline maxLength={NOTE_LIMIT} autoCorrect placeholder="Not: taktik, zayıf nokta, build" value={text} style={styles.note}
+      onChangeText={(value) => {
+        setText(value);
+        unsaved.current = value;
+      }}
+      onBlur={() => save.current()}
+    />
   );
 }
 
@@ -74,6 +103,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { paddingHorizontal: GUTTER, gap: 18 },
   sum: { flexDirection: 'row', alignItems: 'flex-end', gap: 14 },
+  note: { minHeight: 72, paddingVertical: 10, textAlignVertical: 'top' },
   event: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1 },
   more: { paddingTop: 12 },
 });

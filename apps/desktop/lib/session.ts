@@ -1,4 +1,4 @@
-/** Bu kadar saniye klavye ve fareye dokunulmazsa savaş süresi durur. */
+/** Bu kadar saniye klavye, fare ve oyun koluna dokunulmazsa savaş süresi durur. */
 export const IDLE_LIMIT = 10 * 60
 // Bilgisayar uykudan döndüğünde aradaki saatler savaş süresi sayılmaz.
 const MAX_GAP_MS = 150_000

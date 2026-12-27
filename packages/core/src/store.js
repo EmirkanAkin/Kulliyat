@@ -1,9 +1,11 @@
+import { NOTE_LIMIT, cleanLook, makeBackup } from "./backup.js";
 import { bossId, resolveBoss } from "./catalog.js";
 import { gameId, isKnownGame } from "./games.js";
 import { convertLegacy } from "./legacy.js";
 import { applyWorldOp, diedEvent, isTraceable, keepsPlace, readGame } from "./ops.js";
 import { CODE_MINUTES, RECOVERY_LENGTH, cleanCode, createCode, isCompleteCode, normalizeRole } from "./pairing.js";
 import { ownGames } from "./stats.js";
+import { STREAM_LENGTH, readBoss } from "./stream.js";
 
 const KEYS = { own: "hunter_id", world: "paired_hunter_id", role: "paired_role", cache: "world_cache", outbox: "outbox", invites: "invites", saved: "recovery_saved", past: "past_worlds", later: "recovery_later" };
 const RETRY_MS = 5000;
@@ -13,6 +15,10 @@ const SLOW_MS = 8000;
 /** Bir listedeki en çok boss kaydı; hazır listelerin tamamı bunun yarısından azdır. */
 export const BOSS_LIMIT = 3000;
 const REMIND_MS = 7 * 86_400_000;
+/** Bir seferde yazılan geçmiş kaydı; istek boyutu sınırına dayanmasın. */
+const BATCH_EVENTS = 20_000;
+
+const SECRETS = { recovery: { folder: "recovery", name: "recovery" }, stream: { folder: "streams", name: "stream" } };
 
 const EMPTY_WORLD = { bosses: [], games: [], activeGame: null, tracked: null, members: [] };
 const FIRST_STATE = { status: "loading", error: null, uid: null, ownId: null, worldId: null, role: "owner", offline: false, remindRecovery: false, ...EMPTY_WORLD };
@@ -25,23 +31,6 @@ export class TrackerError extends Error {
 }
 
 const isDenied = (error) => error?.code === "permission-denied";
-
-const readBoss = (snapshot) => {
-  const data = snapshot.data();
-  return {
-    id: snapshot.id,
-    name: data.name,
-    game: data.game,
-    gameTitle: data.gameTitle ?? null,
-    deaths: data.deaths ?? 0,
-    slain: data.slain === true,
-    slainAt: data.slainAt ?? null,
-    seconds: data.seconds ?? 0,
-    added: data.added === true,
-    history: data.history ?? [],
-    createdAt: data.createdAt ?? 0,
-  };
-};
 
 /**
  * Üç uygulamanın ortak veri katmanı. Firebase işlevlerini, oturum açmayı ve yerel depoyu dışarıdan alır;
@@ -369,27 +358,45 @@ export class TrackerStore {
 
   /** Kendi dünyanın kurtarma kodu. Cihaz değişince ya da uygulama silinince kayıtlar bu kodla geri gelir. */
   recoveryCode = async () => {
+    const { ownId } = this.#state;
+    const code = await this.#secretCode("recovery", RECOVERY_LENGTH);
+    this.#recoverySeen(ownId);
+    return code;
+  };
+
+  /**
+   * Kendi dünyanın uzun kodunu verir, yoksa üretir. Kodun kopyası `private` altında durur, kod ise dünyayı gösterir.
+   * `renew` verilirse eskisi silinip yenisi yazılır.
+   */
+  async #secretCode(kind, length, renew = false) {
     const { getDoc, doc, writeBatch } = this.#fs;
     const { ownId } = this.#state;
     if (!ownId) throw new TrackerError("not_ready", "Bağlantı henüz hazır değil. Birazdan yeniden dene.");
-    const secret = doc(this.#db, "hunters", ownId, "private", "recovery");
+    const { folder, name } = SECRETS[kind];
+    const secret = doc(this.#db, "hunters", ownId, "private", name);
     try {
       const saved = await withTimeout(getDoc(secret));
-      if (saved.exists()) {
-        this.#recoverySeen(ownId);
-        return saved.data().code;
-      }
-      const code = createCode(this.#random, RECOVERY_LENGTH);
+      if (saved.exists() && !renew) return saved.data().code;
       const batch = writeBatch(this.#db);
-      batch.set(doc(this.#db, "recovery", code), { hunterId: ownId });
+      if (saved.exists()) {
+        batch.delete(doc(this.#db, folder, saved.data().code)).delete(secret);
+        await withTimeout(batch.commit());
+        return await this.#secretCode(kind, length);
+      }
+      const code = createCode(this.#random, length);
+      batch.set(doc(this.#db, folder, code), { hunterId: ownId });
       batch.set(secret, { code });
       await withTimeout(batch.commit());
-      this.#recoverySeen(ownId);
       return code;
     } catch (error) {
-      throw connectionError(error);
+      throw error instanceof TrackerError ? error : connectionError(error);
     }
-  };
+  }
+
+  // — Yayın —
+
+  /** Yayın ekranının anahtarı (bkz. `streamUrl`). `renew` eski adresi kapatır. */
+  streamKey = ({ renew = false } = {}) => this.#secretCode("stream", STREAM_LENGTH, renew);
 
   #recoverySeen(ownId) {
     this.#set({ remindRecovery: false });
@@ -479,7 +486,7 @@ export class TrackerStore {
       throw error;
     });
     if (world?.data()?.owner !== uid) return;
-    const parts = await Promise.all(["bosses", "members"].map((name) => withTimeout(getDocsFromServer(collection(this.#db, "hunters", id, name)))));
+    const parts = await Promise.all(["bosses", "members", "watchers"].map((name) => withTimeout(getDocsFromServer(collection(this.#db, "hunters", id, name)))));
     const refs = parts.flatMap((part) => part.docs.map((item) => item.ref));
     for (let start = 0; start < refs.length; start += 400) {
       const batch = writeBatch(this.#db);
@@ -487,10 +494,12 @@ export class TrackerStore {
       await withTimeout(batch.commit());
     }
     // Liste belgesi en son gider: yarıda kalırsa yeniden denenebilsin.
-    const secret = doc(this.#db, "hunters", id, "private", "recovery");
-    const saved = await withTimeout(getDocFromServer(secret));
     const batch = writeBatch(this.#db);
-    if (saved.exists()) batch.delete(doc(this.#db, "recovery", saved.data().code)).delete(secret);
+    for (const { folder, name } of Object.values(SECRETS)) {
+      const secret = doc(this.#db, "hunters", id, "private", name);
+      const saved = await withTimeout(getDocFromServer(secret));
+      if (saved.exists()) batch.delete(doc(this.#db, folder, saved.data().code)).delete(secret);
+    }
     batch.delete(this.#hunter(id));
     await withTimeout(batch.commit());
   }
@@ -657,6 +666,14 @@ export class TrackerStore {
     this.#set(applyWorldOp(this.#state, op));
   };
 
+  /** Bossun notunu yazar; boş metin notu siler. */
+  setNote = (boss, text) => {
+    const note = String(text).trim().slice(0, NOTE_LIMIT);
+    const { id, name, game, gameTitle = null } = boss;
+    if (note === (this.#find(id)?.note ?? "")) return;
+    this.#apply({ type: "note", boss: { id, name, game, gameTitle }, note, at: this.#eventTime() });
+  };
+
   /** Kaydı siler. Bilinen bosslar kütüphanede sıfırlanmış olarak kalır. */
   removeBoss = (id) => {
     if (this.#state.tracked === id) this.track(null);
@@ -728,6 +745,7 @@ export class TrackerStore {
     const event = (kind) => (op.silent ? {} : { history: arrayUnion({ kind, at: op.at }) });
     const changes = {
       add: () => ({ added: true }),
+      note: () => ({ note: op.note }),
       death: () => ({ deaths: increment(1), ...event("died") }),
       undo: () => {
         const last = current && diedEvent(current, op.at);
@@ -757,15 +775,10 @@ export class TrackerStore {
     if (!clean) throw new TrackerError("empty", "Oyun adını yaz.");
     const id = gameId(clean);
     if (this.#state.games.some((game) => game.id === id)) throw new TrackerError("duplicate", "Bu oyun zaten kütüphanende.");
-    const { cover, hero, accent, ground } = typeof look === "string" ? { cover: look } : look ?? {};
-    const image = (url) => {
-      if (url && !/^https:\/\/\S+$/.test(url)) throw new TrackerError("bad_cover", "Görsel adresi https:// ile başlamalı.");
-      return url?.slice(0, 500) || null;
-    };
-    const color = (value) => (/^#[0-9a-f]{6}$/i.test(value ?? "") ? value : null);
-    this.#apply({ type: "game-add", game: {
-      id, title: isKnownGame(id) ? null : clean, cover: image(cover), hero: image(hero), accent: color(accent), ground: color(ground), addedAt: this.#now(),
-    } });
+    const wanted = typeof look === "string" ? { cover: look } : look ?? {};
+    const saved = cleanLook(wanted);
+    if ((wanted.cover && !saved.cover) || (wanted.hero && !saved.hero)) throw new TrackerError("bad_cover", "Görsel adresi https:// ile başlamalı.");
+    this.#apply({ type: "game-add", game: { id, title: isKnownGame(id) ? null : clean, ...saved, addedAt: this.#now() } });
     return id;
   };
 
@@ -778,6 +791,46 @@ export class TrackerStore {
   track = (boss) => {
     const { id, name, game, gameTitle = null } = boss ?? {};
     return this.#apply({ type: "track", boss: boss ? { id, name, game, gameTitle } : null, at: this.#eventTime() });
+  };
+
+  // — Yedek —
+
+  /** Açık listenin dosyaya yazılacak hâli. */
+  backup = () => makeBackup(this.#state, this.#now());
+
+  /** Yedekteki oyunları ve bossları listeye yazar: aynı bossun kaydı yedektekiyle değişir, yedekte olmayanlara dokunulmaz. */
+  restoreBackup = async ({ games, bosses }) => {
+    const { getDocFromServer, writeBatch } = this.#fs;
+    if (!this.canEdit || !this.#live) throw new TrackerError("not_ready", "Bağlantı henüz hazır değil. Birazdan yeniden dene.");
+    const { worldId } = this.#state;
+    if (new Set([...this.#state.bosses, ...bosses].map((boss) => boss.id)).size > BOSS_LIMIT) {
+      throw new TrackerError("limit", `Bir listede en çok ${BOSS_LIMIT} boss durabilir.`);
+    }
+    try {
+      // Bağlantı yoksa baştan durur; yoksa yazılanlar sırada bekler ve sonradan habersizce gelir.
+      await withTimeout(getDocFromServer(this.#hunter(worldId)));
+      this.#recent = []; // yanıtı beklenen bir ölüm, yedekten gelen sayının üzerine eklenip kalmasın
+      let batch = writeBatch(this.#db);
+      let [count, events] = [0, 0];
+      const send = async () => {
+        if (count) await withTimeout(batch.commit(), 30_000);
+        batch = writeBatch(this.#db);
+        count = events = 0;
+      };
+      for (const { id, ...boss } of bosses) {
+        if (count === 400 || events + boss.history.length > BATCH_EVENTS) await send();
+        batch.set(this.#boss(id, worldId), boss);
+        count++;
+        events += boss.history.length;
+      }
+      if (games.length) {
+        batch.update(this.#hunter(worldId), Object.fromEntries(games.map(({ id, ...game }) => [`games.${id}`, game])));
+        count++;
+      }
+      await send();
+    } catch (error) {
+      throw connectionError(error);
+    }
   };
 
   #updateWorld(changes) {

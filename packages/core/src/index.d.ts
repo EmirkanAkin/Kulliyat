@@ -7,6 +7,7 @@ export type Boss = BossRef & {
   slainAt: number | null;
   seconds: number;
   added: boolean;
+  note: string;
   history: HistoryEvent[];
   createdAt?: number;
 };
@@ -92,6 +93,26 @@ export function ownGames(state: Pick<TrackerState, "activeGame" | "tracked" | "b
 export function buildLibrary(games: AddedGame[], bosses: Boss[]): LibraryGame[];
 export function formatDuration(seconds: number): string;
 
+/** Son oturum: aralarında üç saatten uzun boşluk olmayan son ölümler ve kesmeler. */
+export type Session = { start: number; end: number; deaths: number; slain: number; bosses: { id: string; name: string; game: string; deaths: number; slain: boolean }[] };
+export function lastSession(bosses: Boss[]): Session | null;
+export function sessionTime(session: Pick<Session, "start" | "end">): string;
+
+export const NOTE_LIMIT: number;
+export type Backup = { savedAt: number | null; games: (Required<GameLook> & { id: string; title: string | null; addedAt: number })[]; bosses: (Boss & { createdAt: number })[] };
+/** Yedek dosyasını okur ve denetler; Külliyat yedeği değilse hata fırlatır. */
+export function readBackup(content: string): Backup;
+
+/** Yayındaki sitenin adresi. */
+export const SITE: string;
+export const STREAM_LENGTH: number;
+/** OBS'e yapıştırılan adres. `plain`: zeminsiz görünüm. */
+export function streamUrl(key: string, options?: { plain?: boolean; site?: string }): string;
+export function readStreamHash(hash: string): { key: string | null; plain: boolean };
+export type StreamWorld = { bosses: Boss[]; games: AddedGame[]; tracked: string | null };
+export function bossOnStream(world: Pick<StreamWorld, "bosses" | "tracked">, before: (Pick<StreamWorld, "bosses" | "tracked"> & { shown: string | null }) | null): string | null;
+export function watchStream(options: { fs: object; db: object; uid: string; key: string; onChange: (world: StreamWorld) => void; onGone: () => void }): Promise<() => void>;
+
 export function fold(value: unknown): string;
 export function slug(value: unknown): string;
 export function splitName(name: string): { title: string; epithet: string };
@@ -145,6 +166,12 @@ export class TrackerStore {
   disconnect: () => Promise<void>;
   recoveryCode: () => Promise<string>;
   recover: (code: string) => Promise<void>;
+  /** Yayın ekranının anahtarı; `renew` eski adresi kapatıp yenisini verir. */
+  streamKey: (options?: { renew?: boolean }) => Promise<string>;
+  /** Listenin dosyaya yazılacak hâli. */
+  backup: () => object;
+  /** Yedekteki kayıtları listeye yazar; yedekte olmayanlara dokunmaz. */
+  restoreBackup: (backup: Backup) => Promise<void>;
   /** Kurtarma kodu hatırlatmasını bir hafta susturur. */
   remindLater: () => void;
   /** Sunucudaki ve cihazdaki her şeyi siler. Sonra sayfa yenilenir ya da `start` çağrılır. */
@@ -155,6 +182,8 @@ export class TrackerStore {
   undoDeath: (boss: BossRef) => void;
   slay: (boss: BossRef) => void;
   restore: (boss: BossRef) => void;
+  /** Bossun notunu yazar; boş metin notu siler. */
+  setNote: (boss: BossRef, text: string) => void;
   addSeconds: (boss: BossRef, seconds: number) => void;
   removeBoss: (id: string) => Promise<boolean>;
   addGame: (title: string, look?: GameLook | string | null) => string;

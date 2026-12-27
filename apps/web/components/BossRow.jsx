@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { formatDuration, isCatalogBoss, splitName } from "@kulliyat/core";
+import { NoteField } from "@kulliyat/ui";
 import { useConfirm } from "../lib/hooks";
-import { TrashIcon, UndoIcon } from "./icons";
+import { NoteIcon, TrashIcon, UndoIcon } from "./icons";
 
 const SLAY_MS = 450;
 
@@ -11,6 +12,7 @@ const nameLang = (boss) => (isCatalogBoss(boss.game, boss.name) ? "en" : "tr");
 export default function BossRow({ boss, canEdit, actions }) {
   const [slaying, setSlaying] = useState(false);
   const [asking, setAsking] = useConfirm();
+  const [noting, setNoting] = useState(false);
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -35,8 +37,14 @@ export default function BossRow({ boss, canEdit, actions }) {
         </span>
         {(epithet || time) && <span className="block text-[15px] text-muted">{epithet && <span lang="en">{epithet}</span>}{epithet && time && ", "}{time}</span>}
       </span>
+      {canEdit && !boss.note && (
+        <button type="button" onClick={() => setNoting(true)} aria-label={`${title}: not ekle`} title="Not ekle" className="icon-button md:hidden"><NoteIcon /></button>
+      )}
       {canEdit && (
         <span className="flex w-full items-center gap-2 md:w-auto">
+          {!boss.note && (
+            <button type="button" onClick={() => setNoting(true)} aria-label={`${title}: not ekle`} title="Not ekle" className="icon-raised quiet size-11 max-md:hidden"><NoteIcon /></button>
+          )}
           <button type="button" disabled={slain || deaths === 0} onClick={() => actions.undoDeath(boss)} aria-label={`${title}: son ölümü geri al`} title="Son ölümü geri al" className={`icon-raised quiet size-11 order-last md:order-none ${slain ? "md:invisible max-md:hidden" : ""}`}>
             <UndoIcon />
           </button>
@@ -59,6 +67,11 @@ export default function BossRow({ boss, canEdit, actions }) {
             </>
           )}
         </span>
+      )}
+      {(boss.note || noting) && (
+        <div className="flex w-full flex-col md:-mt-1 md:pl-[92px]">
+          <NoteField value={boss.note} canEdit={canEdit} startOpen={noting} onSave={(text) => actions.note(boss, text)} onClose={() => setNoting(false)} />
+        </div>
       )}
     </li>
   );

@@ -2,17 +2,15 @@
 
 import { useState } from "react";
 import { GAMES, gameId, gameInfo, ownGames } from "@kulliyat/core";
+import { Backdrop, StatsContent, paletteStyle } from "@kulliyat/ui";
 import AddGame from "../components/AddGame";
-import { Backdrop } from "../components/Art";
 import FireEmbers from "../components/FireEmbers";
 import GameView from "../components/GameView";
 import Header from "../components/Header";
 import Landing from "../components/Landing";
 import PairingDialog from "../components/PairingDialog";
-import Stats from "../components/Stats";
 import Toast from "../components/Toast";
 import { useMounted, usePreference, useSound, useToast, useTracker } from "../lib/hooks";
-import { paletteStyle } from "../lib/look";
 import { isReturning, tracker, whenReady } from "../lib/tracker";
 
 const ROLE_TEXT = { editor: "Yoldaşının listesindesin, birlikte ekleyip sayıyorsunuz.", observer: "Yoldaşının listesini canlı izliyorsun." };
@@ -78,6 +76,7 @@ export default function Home() {
     restore: tracker?.restore,
     retry: tracker?.start,
     remindLater: tracker?.remindLater,
+    note: tracker?.setNote,
     remove: (boss) => tracker.removeBoss(boss.id),
   };
 
@@ -114,7 +113,9 @@ export default function Home() {
           {state.canEdit && <button type="button" onClick={() => setDialog("add")} className="button-accent mt-6">Oyun ekle</button>}
         </main>
       ) : view === "stats" ? (
-        <Stats library={library} bosses={state.bosses} onSelect={select} />
+        <main className="relative mx-auto max-w-[1200px] px-5 pt-8 pb-14 md:px-6">
+          <StatsContent library={library} bosses={state.bosses} onSelect={select} notify={showToast} />
+        </main>
       ) : (
         <GameView
           state={state} game={game} prefer={prefer} actions={actions} onSelect={select} onAddGame={() => setDialog("add")} onRecovery={() => setDialog("recover")} onAddBoss={addBoss}
@@ -132,6 +133,8 @@ export default function Home() {
           canDelete={state.ownId !== null}
           members={state.members}
           count={state.bosses.length}
+          canEdit={state.canEdit}
+          notify={showToast}
           onClose={() => setDialog(null)}
           onRecovered={() => {
             setDialog(null);

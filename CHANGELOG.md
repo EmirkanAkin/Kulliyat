@@ -1,3 +1,21 @@
+## 2.5.0
+
+**Yayın ekranı**
+- Yayın açanlar için ayrı bir adres: OBS'te "Tarayıcı" kaynağına yapıştırınca bossun adı, ölüm sayın ve kesilen boss sayısı yayında görünür, kendiliğinden değişir.
+- Telefondan sayılan ölüm de yayına yansır. Adres yalnız gösterir; istersen değiştirirsin, eskisi çalışmaz olur.
+
+**Oyun kolu (masaüstü)**
+- Ayarlar'da koldan iki tuş seç; oyunda ikisini birlikte yarım saniye basılı tutunca ölüm eklenir, boss kesilir ya da son işlem geri alınır.
+- Kolla oynarken savaş süresi kendiliğinden durmuyor.
+
+**Bosslar**
+- Her bossa not yazılabiliyor: taktik, zayıf nokta, build. Not oyundaki panelde de görünür.
+- Web ve masaüstünde liste aynı sırada durur. Webde de Hepsi, Kalan, Kesilen süzgeci var.
+
+**Kayıtların**
+- İstatistikler'de son oturumun özeti var; web ve masaüstünde resim olarak kopyalanır ya da kaydedilir.
+- Web ve masaüstünde listeni dosya olarak yedekleyip geri yükleyebilirsin.
+
 ## 2.4.2
 
 **Telefon**

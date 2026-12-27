@@ -1,9 +1,9 @@
 import type { CSSProperties } from "react"
-import { SAMPLE, gameArt, gamePalette, paletteFromPixels, type GameLook, type Palette } from "@kulliyat/core"
+import { SAMPLE, gameArt, gamePalette, paletteFromPixels, type GameLook, type Palette } from "../../core/src/index.js"
 
 export type Look = { id: string; title: string } & GameLook
 
-// Steam'de olmayan oyunların kapakları uygulamanın içindedir.
+// Steam'de olmayan oyunların kapakları uygulamaların kendi `public` klasöründedir.
 const COVERS: Record<string, string> = { bloodborne: "/covers/bloodborne.webp", "demons-souls": "/covers/demons-souls.webp" }
 
 export function artOf(game: Look) {

@@ -1,6 +1,5 @@
 import { GAMES } from "@kulliyat/core"
-import { Backdrop, Cover } from "@/components/art"
-import { paletteStyle } from "@/lib/look"
+import { Backdrop, Cover, paletteStyle } from "@kulliyat/ui"
 
 /** Listesi boş olan kişinin gördüğü ekran. */
 export function Welcome({ canEdit, onPick, onAdd }: { canEdit: boolean; onPick: (title: string) => void; onAdd: () => void }) {

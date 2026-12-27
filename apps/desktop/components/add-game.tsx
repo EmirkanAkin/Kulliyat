@@ -3,9 +3,8 @@
 import { useEffect, useRef, useState } from "react"
 import { ImageIcon, Search, X } from "lucide-react"
 import { ACCENTS, accentFor, bossesOf, gameId, isKnownGame, searchGames, searchSteam, type GameLook, type LibraryGame, type Palette, type SteamGame } from "@kulliyat/core"
-import { Backdrop, Cover } from "@/components/art"
+import { Backdrop, Cover, artOf, paletteStyle, readPalette, type Look } from "@kulliyat/ui"
 import { bridge } from "@/lib/electron"
-import { artOf, paletteStyle, readPalette, type Look } from "@/lib/look"
 
 type Candidate = Look & { fullTitle?: string }
 

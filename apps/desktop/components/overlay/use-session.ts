@@ -9,8 +9,7 @@ const IDLE_CHECK_MS = 15_000
 
 /**
  * Takip edilen bossta geçen süreyi ölçer; dakikada bir ve arayüz kapanırken kaydeder.
- * Klavye ve fareye uzun süre dokunulmazsa durur: masadan kalkılan zaman savaş sayılmaz.
- * Kısayol tuşları da dokunuş sayılır; oyun koluyla oynayan biri her ölümde sayacı canlı tutar.
+ * Klavyeye, fareye ve oyun koluna uzun süre dokunulmazsa durur: masadan kalkılan zaman savaş sayılmaz.
  */
 export function useSession(boss: Boss | null, canEdit: boolean) {
   const [elapsed, setElapsed] = useState(0)

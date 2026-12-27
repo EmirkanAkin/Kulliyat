@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { bossId, bossOnStream, lastSession, readBackup, readStreamHash, sessionTime, streamUrl } from "../src/index.js";
+import { applyOp } from "../src/ops.js";
+
+const boss = (name, extra = {}) => ({ id: bossId("sekiro", name), name, game: "sekiro", gameTitle: null, deaths: 0, slain: false, slainAt: null, seconds: 0, added: false, note: "", history: [], createdAt: 1, ...extra });
+const HOUR = 3_600_000;
+const died = (...times) => ({ deaths: times.length, history: times.map((at) => ({ kind: "died", at })) });
+
+test("son oturum: üç saatten uzun ara verilince yenisi başlar", () => {
+  const evening = Date.UTC(2026, 11, 27, 17);
+  const isshin = boss("Isshin", { ...died(evening - 20 * HOUR, evening, evening + HOUR) });
+  const owl = boss("Owl", { deaths: 1, slain: true, slainAt: evening + 2 * HOUR, history: [{ kind: "died", at: evening + 1.5 * HOUR }, { kind: "slain", at: evening + 2 * HOUR }] });
+  // Tiki sonradan kaldırılan boss kesilmiş sayılmaz; zamanı yazılmamış eski kayıt oturuma girmez.
+  const genichiro = boss("Genichiro", { history: [{ kind: "slain", at: evening + 1.2 * HOUR }, { kind: "restored", at: evening + 1.3 * HOUR }, { kind: "died", label: "21:00" }] });
+  const session = lastSession([isshin, owl, genichiro]);
+  assert.deepEqual([session.start, session.end, session.deaths, session.slain], [evening, evening + 2 * HOUR, 3, 1]);
+  assert.deepEqual(session.bosses.map(({ name, deaths, slain }) => [name, deaths, slain]), [["Isshin", 2, false], ["Owl", 1, true]]);
+  assert.match(sessionTime(session), /^\d+ Aralık, \d\d\.\d\d - \d\d\.\d\d$/);
+  assert.equal(lastSession([boss("Owl")]), null);
+});
+
+test("yayın adresi: anahtar okunur, bozuk adres reddedilir", () => {
+  const url = streamUrl("ABCDEFGHJKMNPQRS", { plain: true });
+  assert.deepEqual(readStreamHash(new URL(url).hash), { key: "ABCDEFGHJKMNPQRS", plain: true });
+  assert.deepEqual(readStreamHash("#ABC"), { key: null, plain: false });
+});
+
+test("yayında görünen boss: seçilen, sonra ölünen, sonra kesilen", () => {
+  const [owl, isshin] = [boss("Owl", died(10)), boss("Isshin", died(20))];
+  let world = { bosses: [owl, isshin], tracked: null };
+  const step = (next, shown) => bossOnStream(next, { ...world, shown });
+  assert.equal(bossOnStream(world, null), isshin.id);
+  assert.equal(bossOnStream({ ...world, tracked: owl.id }, null), owl.id);
+  assert.equal(step({ bosses: [boss("Owl", died(10, 30)), isshin], tracked: null }, isshin.id), owl.id); // sitede sayılan ölüm
+  assert.equal(step({ ...world, tracked: owl.id }, isshin.id), owl.id);
+  assert.equal(step({ bosses: [owl, boss("Isshin", { slain: true, slainAt: 40 })], tracked: null }, owl.id), isshin.id);
+  world = { bosses: [owl, isshin], tracked: isshin.id };
+  assert.equal(step({ bosses: [owl, isshin], tracked: null }, isshin.id), isshin.id);
+  assert.equal(step({ bosses: [owl], tracked: null }, isshin.id), null);
+});
+
+test("yedek: bozuk alanlar düzelir, yabancı dosya reddedilir", () => {
+  const { games, bosses } = readBackup(JSON.stringify({ app: "kulliyat", version: 1, savedAt: 5, games: [{ title: "Sekiro", cover: "javascript:1", addedAt: 3 }, {}], bosses: [
+    { name: " Owl ", game: "sekiro", deaths: "9", seconds: 12.7, slain: false, slainAt: 5, note: "x".repeat(2000), history: [{ kind: "died", at: 4 }, { kind: "başka" }] }, { name: "" }, null,
+  ] }));
+  assert.deepEqual(games, [{ id: "sekiro", title: null, cover: null, hero: null, accent: null, ground: null, addedAt: 3 }]);
+  assert.equal(bosses.length, 1);
+  const [owl] = bosses;
+  assert.deepEqual([owl.id, owl.deaths, owl.seconds, owl.slainAt, owl.note.length, owl.history], ["sekiro__owl", 0, 12, null, 1000, [{ kind: "died", at: 4 }]]);
+  for (const bad of ["", "{}", "[]", '{"app":"kulliyat","version":2,"games":[],"bosses":[]}']) assert.throws(() => readBackup(bad), /yedek|yedeği/);
+});
+
+test("not: kaydı olmayan bossa da yazılır, ikinci kez uygulanınca bir şey değişmez", () => {
+  const op = { type: "note", boss: { id: "sekiro__owl", name: "Owl", game: "sekiro", gameTitle: null }, note: "ateşe zayıf", at: 5 };
+  const bosses = applyOp([], op);
+  assert.deepEqual([bosses[0].note, bosses[0].deaths, bosses[0].history], ["ateşe zayıf", 0, []]);
+  assert.equal(applyOp(bosses, op), bosses);
+});

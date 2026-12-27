@@ -4,7 +4,7 @@ import { after, beforeEach, test } from "node:test";
 import { deleteApp, initializeApp } from "firebase/app";
 import { connectAuthEmulator, deleteUser, getAuth, signInAnonymously, updateCurrentUser } from "firebase/auth";
 import * as fs from "firebase/firestore";
-import { BOSS_LIMIT, TrackerStore, bossId, splitBosses } from "../packages/core/src/index.js";
+import { BOSS_LIMIT, TrackerStore, bossId, readBackup, splitBosses, watchStream } from "../packages/core/src/index.js";
 
 const PROJECT = "demo-kulliyat";
 const HOST = "http://127.0.0.1:8080";
@@ -60,6 +60,22 @@ const seed = async (path, data) => {
 };
 const boss = (state, name) => state.bosses.find((item) => item.name === name);
 const hidden = (task) => { const { error } = console; console.error = () => {}; return task().finally(() => { console.error = error; }); };
+
+/** Yayın sayfası: ayrı bir oturum, yalnız izler. */
+async function watch(key) {
+  const app = initializeApp({ projectId: PROJECT, apiKey: "demo" }, `c${serial++}`);
+  apps.push(app);
+  const auth = getAuth(app);
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  const db = fs.getFirestore(app);
+  fs.connectFirestoreEmulator(db, "127.0.0.1", 8080);
+  const seen = { world: null, gone: false };
+  const stop = await watchStream({ fs, db, uid: (await signInAnonymously(auth)).user.uid, key, onChange: (world) => { seen.world = world; }, onGone: () => { seen.gone = true; } });
+  return { seen, stop };
+}
+const eventually = async (check, ms = 6000) => {
+  for (const end = Date.now() + ms; !check(); await wait(25)) assert.ok(Date.now() < end, `beklenen olmadı: ${check}`);
+};
 
 beforeEach(async () => {
   while (stores.length) stores.pop().stop();
@@ -463,6 +479,8 @@ test("her şeyi sil: sunucuda ve cihazda bir şey kalmaz, başkasının listesi 
   store.addGame("Sekiro"); store.addBoss("Malenia");
   const own = await store.share("observer");
   const code = await store.recoveryCode();
+  const key = await store.streamKey();
+  (await watch(key)).stop();
   await friend.store.connect(own.code);
   await friend.store.disconnect();
   await store.connect((await friend.store.share("editor")).code);
@@ -473,7 +491,7 @@ test("her şeyi sil: sunucuda ve cihazda bir şey kalmaz, başkasının listesi 
   assert.deepEqual([store.getState().uid, store.getState().bosses], [null, []]);
   for (const key of ["hunter_id", "paired_hunter_id", "paired_role", "world_cache", "outbox", "invites", "recovery_saved", "past_worlds", "recovery_later"]) assert.equal(await storage.get(key), null, key);
   const left = await stored();
-  assert.deepEqual(left.filter((path) => [ownId, uid, code, own.code].some((id) => path.includes(id))), []);
+  assert.deepEqual(left.filter((path) => [ownId, uid, code, own.code, key].some((id) => path.includes(id))), []);
   assert.ok(left.some((path) => path.startsWith(`hunters/${friend.store.getState().ownId}/bosses/`)), "arkadaşın listesi durur");
 
   await store.start();
@@ -619,4 +637,58 @@ test("liste sınırına gelince yeni boss eklenmez, eldekiler sayılmaya devam e
   assert.throws(() => store.addBoss("malenia"), { code: "limit" });
   store.addDeath(boss(store.getState(), "Boss 7"));
   await until(store, (state) => boss(state, "Boss 7").deaths === 1);
+});
+
+test("yayın ekranı: telefondan sayılan ölüm görünür, adres değişince eskisi kapanır", async () => {
+  const { store } = await client("desktop");
+  const key = await store.streamKey();
+  assert.equal(await store.streamKey(), key);
+  const { seen } = await watch(key);
+  await eventually(() => seen.world);
+  assert.deepEqual([seen.world.bosses, seen.world.tracked], [[], null]);
+
+  const phone = await client("mobile", undefined, { offline: true });
+  await phone.store.connect((await store.share("editor")).code);
+  await until(phone.store, (state) => state.status === "ready" && state.role === "editor");
+  phone.store.track(phone.store.addBoss("Owl", "Sekiro"));
+  phone.store.addDeath(boss(phone.store.getState(), "Owl"));
+  const started = Date.now();
+  await eventually(() => seen.world.bosses[0]?.deaths === 1 && seen.world.tracked === "sekiro__owl");
+  assert.ok(Date.now() - started < 3000);
+
+  const next = await store.streamKey({ renew: true });
+  assert.notEqual(next, key);
+  await eventually(() => seen.gone);
+  assert.equal((await watch(key)).seen.gone, true);
+  const again = await watch(next);
+  await eventually(() => again.seen.world?.bosses.length === 1);
+  again.stop();
+});
+
+test("boss notu öteki cihaza geçer, silinince boşalır", async () => {
+  const { store } = await client("web");
+  const owl = store.addBoss("Owl", "Sekiro");
+  store.setNote(owl, "  Ateşe zayıf  ");
+  const friend = await client("desktop");
+  await friend.store.connect((await store.share("editor")).code);
+  await until(friend.store, (state) => boss(state, "Owl")?.note === "Ateşe zayıf");
+  friend.store.setNote(owl, "");
+  await until(store, (state) => boss(state, "Owl").note === "");
+});
+
+test("yedek: dosyadan geri gelir, listedeki ötekilere dokunmaz", async () => {
+  const old = await client("web");
+  old.store.addGame("Kendi Oyunum");
+  const owl = old.store.addBoss("Owl", "Sekiro");
+  old.store.addDeath(owl); old.store.addDeath(owl); old.store.setNote(owl, "sabır");
+  old.store.addBoss("Dev", "Kendi Oyunum", { exact: true });
+  const file = JSON.stringify(old.store.backup());
+
+  const { store } = await client("desktop");
+  store.addBoss("Malenia");
+  store.addDeath(store.addBoss("Owl", "Sekiro"));
+  await store.restoreBackup(readBackup(file));
+  const state = await until(store, (now) => now.bosses.length === 3 && now.games.length === 1);
+  assert.deepEqual([boss(state, "Owl").deaths, boss(state, "Owl").note, boss(state, "Owl").history.length], [2, "sabır", 2]);
+  assert.deepEqual([state.games[0].title, boss(state, "Dev").gameTitle, state.bosses.some((item) => item.name.startsWith("Malenia") && item.added)], ["Kendi Oyunum", "Kendi Oyunum", true]);
 });

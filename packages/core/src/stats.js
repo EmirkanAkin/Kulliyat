@@ -48,7 +48,7 @@ export function buildLibrary(games, bosses) {
   const open = (id, title, look = {}) => {
     if (!library.has(id)) {
       const names = bossesOf(id).map((name) => ({
-        id: bossId(id, name), name, game: id, deaths: 0, slain: false, slainAt: null, seconds: 0, added: false, history: [], recorded: false,
+        id: bossId(id, name), name, game: id, deaths: 0, slain: false, slainAt: null, seconds: 0, added: false, note: "", history: [], recorded: false,
       }));
       library.set(id, { ...gameInfo(id, title), custom: !isKnownGame(id), cover: look.cover ?? null, hero: look.hero ?? null, accent: look.accent ?? null, ground: look.ground ?? null, bosses: names });
     }

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, Share as Sheet, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CODE_LENGTH, CODE_MINUTES, cleanCode, type Member } from '@kulliyat/core';
+import { CODE_LENGTH, CODE_MINUTES, cleanCode, streamUrl, type Member } from '@kulliyat/core';
+import { confirm } from '@/components/confirm';
 import { Icon, type IconName } from '@/components/icon';
 import { CopyButton, ErrorText, useTask } from '@/components/task';
 import { Body, Button, Field, Panel, Title } from '@/components/ui';
@@ -35,6 +36,7 @@ export default function TogetherScreen() {
             <Body size={14} tone="muted" style={styles.lead}>Bilgisayarını ya da arkadaşını listene bağla; sayılar iki tarafta da aynı anda değişir.</Body>
             <Share ready={ready} members={members} />
             <Connect ready={ready} onConnected={() => router.navigate('/')} />
+            <Stream ready={ready} />
           </>
         )}
       </ScrollView>
@@ -127,6 +129,25 @@ function Connect({ ready, onConnected }: { ready: boolean; onConnected: () => vo
       />
       <ErrorText>{error}</ErrorText>
       <Button label={busy ? 'Bağlanıyor…' : 'Bağlan'} variant="accent" disabled={!ready || busy || code.length !== CODE_LENGTH} onPress={connect} />
+    </Panel>
+  );
+}
+
+/** Yayın ekranının adresi bilgisayara gönderilir; konsolda oynayan da ölümünü telefondan sayıp yayında gösterir. */
+function Stream({ ready }: { ready: boolean }) {
+  const { busy, error, run } = useTask();
+  const send = (renew: boolean) => run(async () => {
+    await Sheet.share({ message: streamUrl(await tracker.streamKey({ renew })) });
+  });
+  return (
+    <Panel>
+      <View>
+        <Body weight="bold">Yayın ekranı</Body>
+        <Body size={13} tone="muted">Ölüm sayın yayında kendiliğinden değişir. Adresi bilgisayarına gönder, OBS&apos;te “Tarayıcı” kaynağına yapıştır. Adresi bilen listeni izleyebilir ama değiştiremez.</Body>
+      </View>
+      <Button label="Adresi gönder" disabled={busy || !ready} onPress={() => send(false)} />
+      <Button label="Adresi değiştir" variant="text" disabled={busy || !ready} onPress={() => confirm('Adres değişsin mi?', 'Eski yayın adresi çalışmaz olur, OBS\'e yenisini yapıştırman gerekir.', 'Değiştir', () => send(true))} />
+      <ErrorText>{error}</ErrorText>
     </Panel>
   );
 }

@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { GAMES, splitName } from "@kulliyat/core"
+import { paletteStyle } from "@kulliyat/ui"
 import { bridge, useDesktop, type OverlayAction } from "@/lib/electron"
 import { useTracker } from "@/lib/hooks"
-import { paletteStyle } from "@/lib/look"
 import { playSound } from "@/lib/sound"
 import { tracker } from "@/lib/tracker"
 import { lastDone, remember, type Done } from "@/lib/undo"

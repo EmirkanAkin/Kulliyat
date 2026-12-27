@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Copy, Eye, Users } from "lucide-react"
 import { CODE_LENGTH, CODE_MINUTES, RECOVERY_LENGTH, cleanCode, formatRecovery, type Member } from "@kulliyat/core"
+import { StreamBox } from "@kulliyat/ui"
 import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog"
 import type { ShowToast, useTracker } from "@/lib/hooks"
 import { tracker } from "@/lib/tracker"
@@ -38,7 +39,13 @@ export function CoopView({ state, showToast }: { state: ReturnType<typeof useTra
           <p className="mt-3 mb-7 text-lg text-muted">Telefonunu ya da arkadaşını listene bağla; sayılar iki tarafta da aynı anda değişir.</p>
           <div className="grid grid-cols-2 items-start gap-6">
             <Share members={state.members} ready={state.status === "ready"} />
-            <Connect ready={state.status === "ready"} showToast={showToast} />
+            <div className="grid gap-6">
+              <Connect ready={state.status === "ready"} showToast={showToast} />
+              <section className="card">
+                <h2 className="title mb-2 text-[30px]">Yayın ekranı</h2>
+                <StreamBox tracker={tracker} disabled={state.status !== "ready"} />
+              </section>
+            </div>
             <Recovery ready={state.status === "ready"} count={state.bosses.length} showToast={showToast} />
           </div>
         </>

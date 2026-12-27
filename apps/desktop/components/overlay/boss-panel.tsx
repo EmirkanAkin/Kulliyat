@@ -47,6 +47,7 @@ export function BossPanel({ boss, seconds, paused, held, canUndo, canEdit, short
             </button>
           )}
         </div>
+        {boss.note && <p className="mt-3 line-clamp-4 border-t pt-3 text-[15px] leading-snug whitespace-pre-wrap">{boss.note}</p>}
       </div>
       {canEdit && (
         <div className="flex flex-wrap gap-2 border-t p-3">

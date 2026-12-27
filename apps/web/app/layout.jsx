@@ -1,6 +1,5 @@
 import { Barlow, Barlow_Condensed } from "next/font/google";
-import { GAMES, gameArt } from "@kulliyat/core";
-import { SITE } from "@/lib/site";
+import { GAMES, SITE, gameArt } from "@kulliyat/core";
 import "./globals.css";
 
 const barlow = Barlow({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600", "700"], variable: "--font-barlow" });

@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { isActive, isKnownGame, needsRecovery } from "@kulliyat/core";
-import { paletteStyle } from "../lib/look";
+import { isKnownGame, needsRecovery, splitBosses } from "@kulliyat/core";
+import { Cover, paletteStyle } from "@kulliyat/ui";
 import { useConfirm } from "../lib/hooks";
-import { Cover } from "./Art";
 import BossForm from "./BossForm";
 import BossRow from "./BossRow";
 import { ChevronIcon, PlusIcon } from "./icons";
@@ -35,7 +34,37 @@ function Rail({ library, selected, canEdit, onSelect, onAdd }) {
   );
 }
 
-const Heading = ({ children }) => <h2 className="title mb-2.5 text-[30px]">{children}</h2>;
+const FILTERS = [["all", "Hepsi"], ["alive", "Kalan"], ["slain", "Kesilen"]];
+const EMPTY = { alive: "Kesilmeyen boss kalmadı.", slain: "Bu oyunda henüz boss kesmedin." };
+
+/**
+ * Sıra, sayfa açıkken değişmez: düğmeler satırların üstündedir, ölüm eklendikçe satırlar yer değiştirse yanlış bossa
+ * basılırdı. Listeye yeni giren boss başa gelir.
+ */
+function useSteadyOrder(bosses) {
+  const [order, setOrder] = useState(() => bosses.map((boss) => boss.id));
+  const byId = new Map(bosses.map((boss) => [boss.id, boss]));
+  const known = new Set(order);
+  const next = [...bosses.map((boss) => boss.id).filter((id) => !known.has(id)), ...order.filter((id) => byId.has(id))];
+  if (next.length !== order.length || next.some((id, index) => id !== order[index])) setOrder(next);
+  return next.map((id) => byId.get(id));
+}
+
+/** Oynanan bosslar; masaüstündeki ve telefondaki gibi en çok öldürenden başlar, kesilenler aralarında durur. */
+function Met({ bosses, filter, onFilter, canEdit, actions }) {
+  const ordered = useSteadyOrder(bosses);
+  const rows = ordered.filter((boss) => filter === "all" || boss.slain === (filter === "slain"));
+  return (
+    <section aria-label="Bosslar">
+      <div role="group" aria-label="Süz" className="mb-4 flex h-11 items-center rounded-xl border border-edge bg-raised px-1 md:w-fit">
+        {FILTERS.map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={filter === id} onClick={() => onFilter(id)} className={`h-9 flex-1 rounded-lg px-3.5 font-medium transition-colors md:flex-none ${filter === id ? "bg-ink text-ground" : "text-ink hover:bg-ground/40"}`}>{label}</button>
+        ))}
+      </div>
+      {rows.length ? <ul>{rows.map((boss) => <BossRow key={boss.id} boss={boss} canEdit={canEdit} actions={actions} />)}</ul> : <p className="py-4 text-muted">{EMPTY[filter]}</p>}
+    </section>
+  );
+}
 
 /** Oyunun henüz kaydı olmayan bossları; dokunulan boss listeye geçer. */
 function Remaining({ bosses, startOpen, canEdit, onStart }) {
@@ -88,10 +117,8 @@ const RecoveryNote = ({ onShow, onLater }) => (
 
 export default function GameView({ state, game, prefer, onRecovery, onSelect, onAddGame, onAddBoss, onRemoveGame, actions }) {
   const { library, canEdit, status, tracked } = state;
-  const active = game.bosses.filter((boss) => boss.recorded && isActive(boss, tracked)).sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
-  const slain = game.bosses.filter((boss) => boss.slain).sort((a, b) => b.deaths - a.deaths);
-  const waiting = game.bosses.filter((boss) => !boss.slain && !active.includes(boss));
-  const rows = (bosses) => <ul>{bosses.map((boss) => <BossRow key={boss.id} boss={boss} canEdit={canEdit} actions={actions} />)}</ul>;
+  const { met, waiting } = splitBosses(game.bosses, tracked);
+  const [filter, setFilter] = useState("all");
 
   return (
     <main className="relative mx-auto max-w-[1200px] px-5 pt-6 pb-14 md:px-6 md:pt-11">
@@ -110,9 +137,8 @@ export default function GameView({ state, game, prefer, onRecovery, onSelect, on
         <>
           {needsRecovery(state) && <RecoveryNote onShow={onRecovery} onLater={actions.remindLater} />}
           {canEdit ? <BossForm key={game.id} game={game} prefer={prefer} onAdd={onAddBoss} /> : <div className="h-8" />}
-          {active.length > 0 && <section><Heading>Hâlâ yaşıyor</Heading>{rows(active)}</section>}
-          {slain.length > 0 && <section className={active.length ? "mt-9" : ""}><Heading>Kesildi</Heading>{rows(slain)}</section>}
-          {waiting.length > 0 && <Remaining key={`sira-${game.id}`} bosses={waiting} startOpen={!active.length} canEdit={canEdit} onStart={onAddBoss} />}
+          {met.length > 0 && <Met key={`liste-${game.id}`} bosses={met} filter={filter} onFilter={setFilter} canEdit={canEdit} actions={actions} />}
+          {waiting.length > 0 && filter !== "slain" && <Remaining key={`sira-${game.id}`} bosses={waiting} startOpen={!met.some((boss) => !boss.slain)} canEdit={canEdit} onStart={onAddBoss} />}
           {canEdit && <RemoveGame key={`sil-${game.id}`} game={game} onRemove={onRemoveGame} />}
         </>
       )}

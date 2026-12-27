@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { CODE_LENGTH, CODE_MINUTES, RECOVERY_LENGTH, cleanCode, formatRecovery } from "@kulliyat/core";
+import { BackupBox, StreamBox } from "@kulliyat/ui";
 import { tracker, whenReady } from "../lib/tracker";
 import { BackIcon, CloseIcon, CopyIcon } from "./icons";
 
 const ROLES = { editor: "Yoldaş", observer: "Gözlemci" };
 const DEVICES = { web: "Web", desktop: "Masaüstü", mobile: "Telefon" };
-const TITLES = { menu: "Birlikte say", recover: "Kurtarma kodu", erase: "Her şeyi sil" };
+const TITLES = { menu: "Birlikte say", recover: "Kurtarma kodu", stream: "Yayın ekranı", backup: "Yedek dosyası", erase: "Her şeyi sil" };
 const codeField = "w-full rounded-xl border border-line bg-panel text-center font-mono text-ink placeholder:text-muted/60 focus:border-accent focus:outline-none";
 
 const Option = ({ title, note, ...props }) => (
@@ -64,7 +65,7 @@ function Connect({ onConnected }) {
   );
 }
 
-function Menu({ members, canDelete, onConnected, onInvite, onRecover, onErase }) {
+function Menu({ members, canDelete, onConnected, onInvite, onOpen }) {
   const { busy, error, run } = useTask();
   const share = (role) => run(async () => onInvite(await tracker.share(role)));
   return (
@@ -77,8 +78,13 @@ function Menu({ members, canDelete, onConnected, onInvite, onRecover, onErase })
         <Problem>{error}</Problem>
       </section>
       <section>
+        <Label>Yayın yapıyorsan</Label>
+        <Option onClick={() => onOpen("stream")} title="Yayın ekranı" note="Ölüm sayın OBS'te kendiliğinden değişir" />
+      </section>
+      <section className="flex flex-col gap-2">
         <Label>Kayıtların kaybolmasın</Label>
-        <Option onClick={onRecover} title="Kurtarma kodu" note="Cihaz değişse de listen bu kodla geri gelir" />
+        <Option onClick={() => onOpen("recover")} title="Kurtarma kodu" note="Cihaz değişse de listen bu kodla geri gelir" />
+        <Option onClick={() => onOpen("backup")} title="Yedek dosyası" note="Bütün listeni dosya olarak al ya da geri yükle" />
       </section>
       {members.length > 0 && (
         <section>
@@ -93,7 +99,7 @@ function Menu({ members, canDelete, onConnected, onInvite, onRecover, onErase })
           </ul>
         </section>
       )}
-      {canDelete && <button type="button" onClick={onErase} className="-my-2 min-h-11 text-left text-[15px] text-muted underline-offset-4 hover:underline">Bütün kayıtlarımı sil</button>}
+      {canDelete && <button type="button" onClick={() => onOpen("erase")} className="-my-2 min-h-11 text-left text-[15px] text-muted underline-offset-4 hover:underline">Bütün kayıtlarımı sil</button>}
     </>
   );
 }
@@ -165,8 +171,8 @@ function Erase({ count, onCancel }) {
   );
 }
 
-export default function PairingDialog({ start, members, count, canDelete, onClose, onConnected, onRecovered }) {
-  const [view, setView] = useState(start); // "menu" | "recover" | "erase" | { code, role }
+export default function PairingDialog({ start, members, count, canEdit, canDelete, notify, onClose, onConnected, onRecovered }) {
+  const [view, setView] = useState(start); // "menu" | "recover" | "stream" | "backup" | "erase" | { code, role }
   const dialog = useRef(null);
   useEffect(() => dialog.current.showModal(), []);
 
@@ -182,8 +188,10 @@ export default function PairingDialog({ start, members, count, canDelete, onClos
         <button type="button" onClick={() => dialog.current.close()} aria-label="Kapat" className="icon-button"><CloseIcon /></button>
       </header>
       <div className="flex flex-col gap-6 p-6">
-        {view === "menu" ? <Menu members={members} canDelete={canDelete} onConnected={onConnected} onInvite={setView} onRecover={() => setView("recover")} onErase={() => setView("erase")} />
+        {view === "menu" ? <Menu members={members} canDelete={canDelete} onConnected={onConnected} onInvite={setView} onOpen={setView} />
           : view === "recover" ? <Recovery count={count} onRecovered={onRecovered} />
+            : view === "stream" ? <StreamBox tracker={tracker} prepare={whenReady} site={location.origin} />
+            : view === "backup" ? <BackupBox tracker={tracker} canEdit={canEdit} count={count} notify={notify} />
             : view === "erase" ? <Erase count={count} onCancel={() => setView("menu")} />
               : <Invite invite={view} />}
       </div>

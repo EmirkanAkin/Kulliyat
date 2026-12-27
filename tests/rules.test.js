@@ -60,7 +60,9 @@ test("gözlemci ve yabancı yazamaz; yoldaş sahipliği değiştiremez", async (
 
 test("geçersiz boss kaydı reddedilir", async () => {
   const target = doc(as("sahip"), "hunters/sahip/bosses/sekiro__owl");
-  for (const bad of [{ deaths: -1 }, { deaths: "5" }, { name: "" }, { name: "x".repeat(121) }, { fazla: 1 }, { history: "x" }]) await assertFails(updateDoc(target, bad));
+  for (const bad of [{ deaths: -1 }, { deaths: "5" }, { name: "" }, { name: "x".repeat(121) }, { fazla: 1 }, { history: "x" }, { note: 5 }, { note: "x".repeat(1001) }]) await assertFails(updateDoc(target, bad));
+  await assertSucceeds(updateDoc(target, { note: "ateşe zayıf" }));
+  await assertSucceeds(updateDoc(doc(as("yoldas"), "hunters/sahip/bosses/sekiro__owl"), { deaths: 3 }));
 });
 
 test("üyelik yalnız geçerli kodla ve kodun rolüyle açılır", async () => {
@@ -149,4 +151,39 @@ test("kurtarma kodunu yalnız listenin sahibi siler", async () => {
   const batch = writeBatch(db);
   for (const path of ["recovery/KKKKKKKKKKKKKKKK", "hunters/sahip/private/recovery", "hunters/sahip"]) batch.delete(doc(db, path));
   await assertSucceeds(batch.commit());
+});
+
+test("yayın anahtarı: yalnız sahip üretir, anahtarı bilen yalnız okur, anahtar silinince okuyamaz", async () => {
+  const code = "ABCDEFGHJKMNPQRS";
+  const make = (uid) => {
+    const db = as(uid);
+    const batch = writeBatch(db);
+    batch.set(doc(db, `streams/${code}`), { hunterId: "sahip" });
+    batch.set(doc(db, "hunters/sahip/private/stream"), { code });
+    return batch.commit();
+  };
+  await assertFails(make("yabanci"));
+  await assertFails(make("yoldas"));
+  await assertSucceeds(make("sahip"));
+  for (const uid of ["yoldas", "yabanci"]) await assertFails(getDoc(doc(as(uid), "hunters/sahip/private/stream")));
+  await assertFails(getDocs(collection(as("yabanci"), "streams")));
+
+  const watcher = (uid, id = uid) => doc(as(uid), `hunters/sahip/watchers/${id}`);
+  await assertFails(setDoc(watcher("obs"), { code: "CCCCCCCCCCCCCCCC" }));
+  await assertFails(setDoc(watcher("obs", "baskasi"), { code }));
+  await assertFails(setDoc(watcher("obs"), { code, role: "editor" }));
+  await assertFails(getDocs(collection(as("obs"), "hunters/sahip/bosses")));
+  await assertSucceeds(setDoc(watcher("obs"), { code }));
+  await assertSucceeds(getDoc(doc(as("obs"), "hunters/sahip")));
+  await assertSucceeds(getDocs(collection(as("obs"), "hunters/sahip/bosses")));
+  await assertFails(updateDoc(doc(as("obs"), "hunters/sahip/bosses/sekiro__owl"), { deaths: 9 }));
+  await assertFails(updateDoc(doc(as("obs"), "hunters/sahip"), { tracked: null, activeGame: "x" }));
+  await assertFails(getDocs(collection(as("obs"), "hunters/sahip/members")));
+  await assertFails(getDocs(collection(as("obs"), "hunters/sahip/watchers")));
+  await assertSucceeds(getDocs(collection(as("sahip"), "hunters/sahip/watchers")));
+
+  await assertFails(deleteDoc(doc(as("obs"), `streams/${code}`)));
+  await assertSucceeds(deleteDoc(doc(as("sahip"), `streams/${code}`)));
+  await assertFails(getDoc(doc(as("obs"), "hunters/sahip")));
+  await assertFails(getDocs(collection(as("obs"), "hunters/sahip/bosses")));
 });
