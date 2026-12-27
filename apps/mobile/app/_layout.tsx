@@ -11,7 +11,7 @@ import { ListProvider, useTheme } from '@/lib/hooks';
 import { FONTS } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
 
-export const unstable_settings = { initialRouteName: '(tabs)' };
+export const unstable_settings = { anchor: '(tabs)' };
 
 function Screens() {
   const { ground } = useTheme();

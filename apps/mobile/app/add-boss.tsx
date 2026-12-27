@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { bossId, fold, gameInfo, isKnownGame, searchBosses, splitName } from '@kulliyat/core';
@@ -39,7 +39,7 @@ export default function AddBossScreen() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.fill}>
+    <KeyboardAvoidingView behavior="padding" style={styles.fill}>
       <ScreenHeader title="Boss ekle" />
       <View style={styles.search}>
         <Field

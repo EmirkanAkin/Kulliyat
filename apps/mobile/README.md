@@ -1,6 +1,6 @@
 # Külliyat · Mobil
 
-Expo 54 ve React Native. Veri katmanı [`packages/core`](../../packages/core) içindedir.
+Expo 58 ve React Native. Veri katmanı [`packages/core`](../../packages/core) içindedir.
 
 ```bash
 cp .env.example .env.local   # Firebase değerlerini doldur

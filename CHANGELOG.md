@@ -1,3 +1,12 @@
+## 2.4.2
+
+**Telefon**
+- Bu sürüm için yeni APK gerekir. Eskisini silmeden üzerine kur, kayıtların yerinde kalır.
+- Klavye açılınca yazdığın alan altında kalmıyor.
+- Bir bossu kaydırınca yanlışlıkla sayfası açılmıyor.
+- Uygulama artık kullanmadığı izinleri istemiyor.
+- Uygulamanın altyapısı yenilendi (Expo 58).
+
 ## 2.4.1
 
 **Masaüstü**

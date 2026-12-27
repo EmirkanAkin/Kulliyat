@@ -2,17 +2,11 @@
   "expo": {
     "name": "Külliyat",
     "slug": "kulliyat",
-    "version": "2.4.1",
+    "version": "2.4.2",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
     "icon": "./assets/images/icon.png",
     "backgroundColor": "#0B0A08",
-    "splash": {
-      "image": "./assets/images/icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0B0A08"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.emirkulliyat.bosstracker",
@@ -24,8 +18,8 @@
         "backgroundColor": "#0B0A08"
       },
       "package": "com.emirkulliyat.bosstracker",
-      "softwareKeyboardLayoutMode": "pan",
-      "versionCode": 3
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"],
+      "versionCode": 4
     },
     "web": {
       "favicon": "./assets/images/icon.png",
@@ -34,7 +28,10 @@
     },
     "scheme": "kulliyat",
     "plugins": [
-      "expo-router"
+      "expo-router",
+      ["expo-splash-screen", { "image": "./assets/images/icon.png", "imageWidth": 160, "backgroundColor": "#0B0A08" }],
+      "expo-font",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true
@@ -45,7 +42,7 @@
         "projectId": "2ad2aeb1-c5b4-45b0-830d-11953c18da52"
       }
     },
-    "runtimeVersion": "1",
+    "runtimeVersion": "2",
     "updates": {
       "url": "https://u.expo.dev/2ad2aeb1-c5b4-45b0-830d-11953c18da52",
       "checkAutomatically": "ON_LOAD",

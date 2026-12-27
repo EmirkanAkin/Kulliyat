@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, type ScrollViewInstance } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GameTheme, useList, useTheme } from '@/lib/hooks';
@@ -14,7 +14,7 @@ export function GameStrip() {
   const insets = useSafeAreaInsets();
   const colors = useTheme();
   const { library, game, select, canEdit } = useList();
-  const strip = useRef<ScrollView>(null);
+  const strip = useRef<ScrollViewInstance>(null);
   const index = library.findIndex((item) => item.id === game?.id);
   useEffect(() => strip.current?.scrollTo({ x: Math.max(0, index * STEP - STEP * 1.5), animated: true }), [index]);
 

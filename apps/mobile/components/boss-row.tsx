@@ -1,6 +1,7 @@
 import { memo, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Swipeable } from 'react-native-gesture-handler';
+import Swipeable, { SwipeDirection, type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { formatDuration, splitName, type LibraryBoss, type LibraryGame } from '@kulliyat/core';
 import { die, slay } from '@/lib/actions';
 import { refOf, useTheme } from '@/lib/hooks';
@@ -14,10 +15,25 @@ type Props = { boss: LibraryBoss; game: LibraryGame; selected: boolean; canEdit:
 
 const day = (at: number) => new Date(at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
 
+/** Kafatası, satır sağa açıkken görünür; yoksa silme düğmesinin arkasından rengi taşar. */
+function DeathAction({ shift }: { shift: SharedValue<number> }) {
+  const colors = useTheme();
+  const visible = useAnimatedStyle(() => ({ opacity: shift.value > 0 ? 1 : 0 }));
+  return (
+    <Animated.View style={[styles.death, { backgroundColor: colors.accent }, visible]}>
+      <Icon name="skull" size={20} color={colors.onAccent} />
+    </Animated.View>
+  );
+}
+
 /** Sağa kaydırınca ölüm sayar, sola kaydırınca kaydı siler. */
 export const BossRow = memo(function BossRow({ boss, game, selected, canEdit, onOpen }: Props) {
   const colors = useTheme();
-  const swipe = useRef<Swipeable>(null);
+  const swipe = useRef<SwipeableMethods>(null);
+  // Kaydırıp bırakmak satıra dokunmak sayılmasın.
+  const dragged = useRef(false);
+  const drag = () => { dragged.current = true; };
+  const release = () => { setTimeout(() => { dragged.current = false; }, 100); };
   const target = refOf(boss, game);
   const { title, epithet } = splitName(boss.name);
   const time = boss.seconds >= 60 ? formatDuration(Math.floor(boss.seconds / 60) * 60) : '';
@@ -29,16 +45,17 @@ export const BossRow = memo(function BossRow({ boss, game, selected, canEdit, on
       enabled={canEdit}
       overshootLeft={false}
       overshootRight={false}
-      onSwipeableOpen={(side) => {
-        if (side !== 'left') return;
+      onSwipeableOpenStartDrag={drag}
+      onSwipeableCloseStartDrag={drag}
+      onSwipeableWillOpen={release}
+      onSwipeableWillClose={release}
+      onSwipeableOpen={(direction) => {
+        // Yön, parmağın gittiği taraftır: sağa kaydırınca soldaki kafatası açılır.
+        if (direction !== SwipeDirection.RIGHT) return;
         swipe.current?.close();
         die(target);
       }}
-      renderLeftActions={boss.slain ? undefined : () => (
-        <View style={[styles.death, { backgroundColor: colors.accent }]}>
-          <Icon name="skull" size={20} color={colors.onAccent} />
-        </View>
-      )}
+      renderLeftActions={boss.slain ? undefined : (_, shift) => <DeathAction shift={shift} />}
       renderRightActions={boss.recorded ? () => (
         <Pressable
           accessibilityRole="button"
@@ -66,7 +83,7 @@ export const BossRow = memo(function BossRow({ boss, game, selected, canEdit, on
             {boss.slain && <Icon name="check" size={13} weight={3} color={colors.onAccent} />}
           </View>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${boss.deaths} ölüm`} onPress={() => onOpen(boss)} style={styles.open}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${boss.deaths} ölüm`} onPress={() => { if (!dragged.current) onOpen(boss); }} style={styles.open}>
           <View style={styles.name}>
             <Body size={15} weight="bold" numberOfLines={1} style={styles.tight}>{title}</Body>
             {!!note && <Body size={12} tone="muted" numberOfLines={1} style={styles.tight}>{note}</Body>}

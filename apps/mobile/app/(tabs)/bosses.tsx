@@ -61,7 +61,7 @@ function Bosses({ game }: { game: LibraryGame }) {
             </View>
           </>
         }
-        ListEmptyComponent={rest.length ? null : <Body tone="muted" style={styles.empty}>{EMPTY[filter]}</Body>}
+        ListEmptyComponent={rest.length ? undefined : <Body tone="muted" style={styles.empty}>{EMPTY[filter]}</Body>}
         ListFooterComponent={
           <View style={styles.foot}>
             {rest.length > 0 && !shown && <Button label={`Sırada bekleyen ${rest.length} boss`} onPress={() => setOpened(game.id)} />}

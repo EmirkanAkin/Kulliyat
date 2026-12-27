@@ -71,7 +71,7 @@ export default function AddGameScreen() {
 
   if (chosen) return <Preview game={chosen} error={error} onAdd={(accent) => add(chosen, accent)} onBack={() => setChosen(null)} />;
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.fill}>
+    <KeyboardAvoidingView behavior="padding" style={styles.fill}>
       <ScreenHeader title="Oyun ekle" />
       <View style={styles.search}>
         <Field autoFocus accessibilityLabel="Oyun adı" maxLength={80} value={query} onChangeText={setQuery} placeholder="Oyunun adını yaz" returnKeyType="search" />
@@ -93,7 +93,7 @@ export default function AddGameScreen() {
             </Pressable>
           </GameTheme>
         )}
-        ListFooterComponent={searching ? <Body tone="muted" style={styles.wait}>Steam’de aranıyor…</Body> : null}
+        ListFooterComponent={searching ? <Body tone="muted" style={styles.wait}>Steam’de aranıyor…</Body> : undefined}
       />
     </KeyboardAvoidingView>
   );

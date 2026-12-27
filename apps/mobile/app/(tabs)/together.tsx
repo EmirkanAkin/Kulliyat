@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CODE_LENGTH, CODE_MINUTES, cleanCode, type Member } from '@kulliyat/core';
@@ -20,7 +20,7 @@ export default function TogetherScreen() {
   const { connected, role, members, status } = useList();
   const ready = status === 'ready';
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.fill}>
+    <KeyboardAvoidingView behavior="padding" style={styles.fill}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}>
         <Title accessibilityRole="header" size={28}>Birlikte oyna</Title>
         {connected ? (

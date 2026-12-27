@@ -10,7 +10,7 @@ type Props = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>
 const ICONS: Record<string, IconName> = { index: 'sword', bosses: 'list', together: 'users', settings: 'settings' };
 
 /** Ekranın altına oturan, içerikten çizgiyle ayrılan çubuk. */
-export function TabBar({ state, descriptors, navigation }: Props) {
+export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
   const colors = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -24,8 +24,8 @@ export function TabBar({ state, descriptors, navigation }: Props) {
             accessibilityRole="tab"
             aria-selected={active}
             onPress={() => {
-              const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-              if (!active && !event.defaultPrevented) navigation.navigate(route.name);
+              const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+              if (!active && !event.defaultPrevented) navigateToTab(route.key);
             }}
             style={({ pressed }) => [styles.tab, { opacity: pressed ? 0.7 : 1 }]}
           >
