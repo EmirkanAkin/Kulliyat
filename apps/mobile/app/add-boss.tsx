@@ -7,6 +7,7 @@ import { Icon } from '@/components/icon';
 import { Body, Field, ScreenHeader } from '@/components/ui';
 import { messageOf } from '@/lib/actions';
 import { useList, useTheme } from '@/lib/hooks';
+import { useT } from '@/lib/language';
 import { GUTTER } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
 
@@ -15,6 +16,7 @@ type Row = { name: string; game: string };
 
 /** Boss arar; başka oyunun bossu seçilirse o oyuna geçer, bulunmayan ad seçili oyuna eklenir. */
 export default function AddBossScreen() {
+  const t = useT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { library, game, select } = useList();
@@ -40,11 +42,11 @@ export default function AddBossScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-      <ScreenHeader title="Boss ekle" />
+      <ScreenHeader title={t('Boss ekle')} />
       <View style={styles.search}>
         <Field
           autoFocus
-          accessibilityLabel="Boss adı"
+          accessibilityLabel={t('Boss adı')}
           maxLength={120}
           value={query}
           onChangeText={(value) => {
@@ -53,18 +55,18 @@ export default function AddBossScreen() {
           }}
           onSubmitEditing={() => (rows.length ? choose(rows[0]) : canCreate && choose({ name: typed, game: game.id }))}
           returnKeyType="done"
-          placeholder="Bossun adını yaz"
+          placeholder={t('Bossun adını yaz')}
         />
         {error !== '' && <Body accessibilityRole="alert" tone="accent">{error}</Body>}
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 32 }]}>
-        {typed.length < 2 && <Body tone="muted">Adın birkaç harfi yeter, yanlış yazsan da bulunur.</Body>}
+        {typed.length < 2 && <Body tone="muted">{t('Adın birkaç harfi yeter, yanlış yazsan da bulunur.')}</Body>}
         {rows.map((row) => {
           const { title, epithet } = splitName(row.name);
           const place = row.game === game?.id ? epithet : gameInfo(row.game).title;
           return <Choice key={bossId(row.game, row.name)} title={title} note={place} onPress={() => choose(row)} />;
         })}
-        {canCreate && <Choice title={`“${typed}” adıyla ekle`} note={game.title} plus onPress={() => choose({ name: typed, game: game.id })} />}
+        {canCreate && <Choice title={t('“{name}” adıyla ekle', { name: typed })} note={game.title} plus onPress={() => choose({ name: typed, game: game.id })} />}
       </ScrollView>
     </KeyboardAvoidingView>
   );

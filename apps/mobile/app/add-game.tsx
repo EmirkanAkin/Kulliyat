@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ACCENTS, accentFor, bossesOf, gameId, isKnownGame, searchGames, searchSteam, type SteamGame } from '@kulliyat/core';
+import { ACCENTS, accentFor, bossesOf, gameId, isKnownGame, searchGames, searchSteam, type SteamGame, type Translate } from '@kulliyat/core';
 import { Backdrop, Cover } from '@/components/art';
 import { Body, Button, Field, ScreenHeader, Title } from '@/components/ui';
 import { messageOf } from '@/lib/actions';
 import { GameTheme, useList, useTheme } from '@/lib/hooks';
+import { useT } from '@/lib/language';
 import { titleSize, type Look } from '@/lib/look';
 import { GUTTER } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
@@ -33,10 +34,11 @@ function useSteam(query: string) {
   return { games: result.query === query ? result.games : [], searching: Platform.OS !== 'web' && query.length >= 2 && result.query !== query };
 }
 
-const noteFor = (game: Candidate, added: boolean) =>
-  added ? 'Listende var' : isKnownGame(game.id) ? `${bossesOf(game.id).length} boss hazır` : game.hero || game.cover ? 'Görseli hazır, bossları sen eklersin' : 'Adıyla eklenir';
+const noteFor = (game: Candidate, added: boolean, t: Translate) =>
+  added ? t('Listende var') : isKnownGame(game.id) ? t('{n} boss hazır', { n: bossesOf(game.id).length }) : game.hero || game.cover ? t('Görseli hazır, bossları sen eklersin') : t('Adıyla eklenir');
 
 export default function AddGameScreen() {
+  const t = useT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { library, select } = useList();
@@ -72,9 +74,9 @@ export default function AddGameScreen() {
   if (chosen) return <Preview game={chosen} error={error} onAdd={(accent) => add(chosen, accent)} onBack={() => setChosen(null)} />;
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-      <ScreenHeader title="Oyun ekle" />
+      <ScreenHeader title={t('Oyun ekle')} />
       <View style={styles.search}>
-        <Field autoFocus accessibilityLabel="Oyun adı" maxLength={80} value={query} onChangeText={setQuery} placeholder="Oyunun adını yaz" returnKeyType="search" />
+        <Field autoFocus accessibilityLabel={t('Oyun adı')} maxLength={80} value={query} onChangeText={setQuery} placeholder={t('Oyunun adını yaz')} returnKeyType="search" />
         {error !== '' && <Body accessibilityRole="alert" tone="accent">{error}</Body>}
       </View>
       <FlatList
@@ -88,12 +90,12 @@ export default function AddGameScreen() {
               <Cover game={item} width={36} height={52} radius={7} />
               <View style={styles.fill}>
                 <Body weight="bold">{item.fullTitle ?? item.title}</Body>
-                <Body size={13} tone="muted">{noteFor(item, added(item.id))}</Body>
+                <Body size={13} tone="muted">{noteFor(item, added(item.id), t)}</Body>
               </View>
             </Pressable>
           </GameTheme>
         )}
-        ListFooterComponent={searching ? <Body tone="muted" style={styles.wait}>Steam’de aranıyor…</Body> : undefined}
+        ListFooterComponent={searching ? <Body tone="muted" style={styles.wait}>{t("Steam'de aranıyor…")}</Body> : undefined}
       />
     </KeyboardAvoidingView>
   );
@@ -110,6 +112,7 @@ function Preview({ game, error, onAdd, onBack }: { game: Candidate; error: strin
 type BodyProps = { look: Candidate & { accent: string }; accents: string[]; error: string; onAccent: (accent: string) => void; onAdd: () => void; onBack: () => void };
 
 function PreviewBody({ look, accents, error, onAccent, onAdd, onBack }: BodyProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const colors = useTheme();
   return (
@@ -117,16 +120,16 @@ function PreviewBody({ look, accents, error, onAccent, onAdd, onBack }: BodyProp
       <Backdrop game={look} height={520} fade="now" />
       <View>
         <Title accessibilityRole="header" size={titleSize(look.title, 340, 36)}>{look.title}</Title>
-        <Body size={14} tone="muted">Böyle görünecek</Body>
+        <Body size={14} tone="muted">{t('Böyle görünecek')}</Body>
       </View>
       <View style={styles.swatches}>
-        <Body weight="bold">Rengi</Body>
+        <Body weight="bold">{t('Rengi')}</Body>
         <View accessibilityRole="radiogroup" style={styles.colors}>
           {accents.map((color, index) => (
             <Pressable
               key={color}
               accessibilityRole="radio"
-              accessibilityLabel={index ? `Renk ${index + 1}` : 'Önerilen renk'}
+              accessibilityLabel={index ? t('Renk {n}', { n: index + 1 }) : t('Önerilen renk')}
               aria-checked={color === look.accent}
               onPress={() => onAccent(color)}
               style={[styles.swatch, { borderColor: color === look.accent ? colors.text : 'transparent' }]}
@@ -137,8 +140,8 @@ function PreviewBody({ look, accents, error, onAccent, onAdd, onBack }: BodyProp
         </View>
       </View>
       {error !== '' && <Body accessibilityRole="alert" tone="accent">{error}</Body>}
-      <Button label="Oyunu ekle" variant="accent" size="large" onPress={onAdd} />
-      <Button label="Geri dön" variant="text" onPress={onBack} />
+      <Button label={t('Oyunu ekle')} variant="accent" size="large" onPress={onAdd} />
+      <Button label={t('Geri dön')} variant="text" onPress={onBack} />
     </View>
   );
 }

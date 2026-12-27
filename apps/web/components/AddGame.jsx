@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { ACCENTS, accentFor, bossesOf, gameId, isKnownGame, searchGames } from "@kulliyat/core";
-import { Backdrop, Cover, artOf, paletteStyle, readPalette } from "@kulliyat/ui";
+import { Backdrop, Cover, artOf, nameLang, paletteStyle, readPalette, useT } from "@kulliyat/ui";
 import { CloseIcon, ImageIcon, SearchIcon } from "./icons";
 
 const SHOWN = 8;
@@ -40,20 +40,21 @@ function useImageColors(url) {
   return read.url === url ? read.palette : null;
 }
 
-function noteFor(game, added) {
-  if (added) return "Listende var";
-  if (isKnownGame(game.id)) return `${bossesOf(game.id).length} boss hazır`;
-  return game.hero || game.cover ? "Görseli hazır, bossları sen eklersin" : "Adıyla eklenir";
+function noteFor(game, added, t) {
+  if (added) return t("Listende var");
+  if (isKnownGame(game.id)) return t("{n} boss hazır", { n: bossesOf(game.id).length });
+  return game.hero || game.cover ? t("Görseli hazır, bossları sen eklersin") : t("Adıyla eklenir");
 }
 
 function Result({ game, active, added, onClick }) {
+  const t = useT();
   return (
     <li>
       <button type="button" aria-pressed={active} onClick={onClick} className={`flex w-full items-center gap-4 rounded-[14px] border-2 p-2 text-left ${active ? "border-accent" : "border-transparent hover:border-line"}`}>
         <span style={paletteStyle(game)} className="shrink-0"><Cover game={game} className="block h-[76px] w-[52px] rounded-lg" /></span>
         <span className="min-w-0">
-          <span lang={isKnownGame(game.id) ? "en" : "tr"} className="block text-lg leading-tight font-semibold">{game.fullTitle ?? game.title}</span>
-          <span className="text-[15px] text-muted">{noteFor(game, added)}</span>
+          <span lang={nameLang(game)} className="block text-lg leading-tight font-semibold">{game.fullTitle ?? game.title}</span>
+          <span className="text-[15px] text-muted">{noteFor(game, added, t)}</span>
         </span>
       </button>
     </li>
@@ -61,10 +62,11 @@ function Result({ game, active, added, onClick }) {
 }
 
 function Swatches({ colors, value, onChange }) {
+  const t = useT();
   return (
-    <div role="group" aria-label="Vurgu rengi" className="flex gap-2">
+    <div role="group" aria-label={t("Vurgu rengi")} className="flex gap-2">
       {colors.map((color, index) => (
-        <button key={color} type="button" aria-label={index ? `Renk ${index + 1}` : "Önerilen renk"} aria-pressed={color === value} onClick={() => onChange(color)} className={`size-12 rounded-2xl border-2 p-1 ${color === value ? "border-ink" : "border-transparent"}`}>
+        <button key={color} type="button" aria-label={index ? t("Renk {n}", { n: index + 1 }) : t("Önerilen renk")} aria-pressed={color === value} onClick={() => onChange(color)} className={`size-12 rounded-2xl border-2 p-1 ${color === value ? "border-ink" : "border-transparent"}`}>
           <span className="block size-full rounded-[10px]" style={{ background: color }} />
         </button>
       ))}
@@ -73,6 +75,7 @@ function Swatches({ colors, value, onChange }) {
 }
 
 export default function AddGame({ library, onAdd, onClose }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [chosenId, setChosenId] = useState(null);
   const [accent, setAccent] = useState(null);
@@ -113,44 +116,44 @@ export default function AddGame({ library, onAdd, onClose }) {
       <div className="flex h-full flex-col md:grid md:grid-cols-[400px_1fr]">
         <section className="flex min-h-0 flex-1 flex-col bg-panel px-5 pt-5 md:px-7 md:pt-7">
           <div className="mb-4 flex items-center justify-between">
-            <h2 id="add-title" className="title text-5xl">Oyun ekle</h2>
-            <button type="button" onClick={() => dialog.current.close()} aria-label="Kapat" className="icon-button hover:bg-ground md:hidden"><CloseIcon /></button>
+            <h2 id="add-title" className="title text-5xl">{t("Oyun ekle")}</h2>
+            <button type="button" onClick={() => dialog.current.close()} aria-label={t("Kapat")} className="icon-button hover:bg-ground md:hidden"><CloseIcon /></button>
           </div>
           <label className="flex h-14 shrink-0 items-center gap-3 rounded-[14px] border border-muted/70 bg-ground px-4 text-muted focus-within:border-accent">
             <SearchIcon />
-            <input autoFocus type="text" aria-label="Oyun adı" placeholder="Oyunun adını yaz" maxLength={80} autoComplete="off" value={query} onChange={(event) => { setQuery(event.target.value); choose(null); }} className="min-w-0 flex-1 bg-transparent text-lg text-ink outline-none placeholder:text-muted" />
+            <input autoFocus type="text" aria-label={t("Oyun adı")} placeholder={t("Oyunun adını yaz")} maxLength={80} autoComplete="off" value={query} onChange={(event) => { setQuery(event.target.value); choose(null); }} className="min-w-0 flex-1 bg-transparent text-lg text-ink outline-none placeholder:text-muted" />
           </label>
           <ul className="-mx-2 mt-4 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-5">
             {results.map((game) => <Result key={game.id} game={game} added={added(game.id)} active={game.id === chosen?.id} onClick={() => choose(game.id)} />)}
-            {searching && <li role="status" className="px-2 py-3 text-muted">Steam&apos;de aranıyor…</li>}
+            {searching && <li role="status" className="px-2 py-3 text-muted">{t("Steam'de aranıyor…")}</li>}
           </ul>
         </section>
 
         {look && (
-          <section aria-label="Önizleme" className="flex min-w-0 shrink-0 flex-col gap-4 border-t p-5 md:gap-6 md:border-0 md:p-8">
+          <section aria-label={t("Önizleme")} className="flex min-w-0 shrink-0 flex-col gap-4 border-t p-5 md:gap-6 md:border-0 md:p-8">
             <div className="relative hidden min-h-0 flex-1 overflow-hidden rounded-[22px] border md:block">
               <Backdrop game={look} crop="square" className="absolute inset-0" />
-              <button type="button" onClick={() => dialog.current.close()} aria-label="Kapat" className="icon-raised absolute top-4 right-4 size-11"><CloseIcon /></button>
+              <button type="button" onClick={() => dialog.current.close()} aria-label={t("Kapat")} className="icon-raised absolute top-4 right-4 size-11"><CloseIcon /></button>
               <div className="absolute inset-x-7 bottom-7 flex flex-wrap items-end justify-between gap-4">
                 <div className="min-w-0">
                   <h3 className="title text-[clamp(44px,5vw,62px)] break-words">{look.title}</h3>
-                  <p className="mt-2 text-[17px] text-muted">Böyle görünecek</p>
+                  <p className="mt-2 text-[17px] text-muted">{t("Böyle görünecek")}</p>
                 </div>
-                <span aria-hidden="true" className="button-accent min-h-14 px-9 text-[19px]">Öldüm</span>
+                <span aria-hidden="true" className="button-accent min-h-14 px-9 text-[19px]">{t("Öldüm")}</span>
               </div>
             </div>
             {custom && (
               <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
                 <p>
-                  <span className="block font-semibold">Vurgu rengi</span>
-                  <span className="hidden text-[15px] text-muted md:block">{colors ? "İlki oyunun görselinden bulundu" : "İlki oyunun adına göre seçildi"}</span>
+                  <span className="block font-semibold">{t("Vurgu rengi")}</span>
+                  <span className="hidden text-[15px] text-muted md:block">{colors ? t("İlki oyunun görselinden bulundu") : t("İlki oyunun adına göre seçildi")}</span>
                 </p>
                 <Swatches colors={[suggested, ...ACCENTS.filter((color) => color !== suggested).slice(0, 3)]} value={picked} onChange={setAccent} />
               </div>
             )}
             {custom && image !== null && (
               <label className="block">
-                <span className="mb-1.5 block text-[15px] text-muted">Görselin internet adresi. Bir resme sağ tıklayıp “resim adresini kopyala” diyebilirsin.</span>
+                <span className="mb-1.5 block text-[15px] text-muted">{t("Görselin internet adresi. Bir resme sağ tıklayıp “resim adresini kopyala” diyebilirsin.")}</span>
                 <input autoFocus type="url" placeholder="https://" maxLength={500} value={image} onChange={(event) => { setImage(event.target.value.trim()); setAccent(null); }} className="field" />
               </label>
             )}
@@ -160,9 +163,9 @@ export default function AddGame({ library, onAdd, onClose }) {
                 onClick={() => { if (onAdd(look.title, custom ? { cover: artOf(look).cover, hero: look.hero, accent: look.accent, ground: look.ground } : null)) dialog.current.close(); }}
                 className="button-ink min-h-14 flex-1 px-10 text-lg md:flex-none"
               >
-                {added(chosen.id) ? "Listende var" : "Oyunu ekle"}
+                {added(chosen.id) ? t("Listende var") : t("Oyunu ekle")}
               </button>
-              {custom && image === null && <button type="button" onClick={() => setImage("")} className="button-raised min-h-14"><ImageIcon /> Kendi görselini koy</button>}
+              {custom && image === null && <button type="button" onClick={() => setImage("")} className="button-raised min-h-14"><ImageIcon /> {t("Kendi görselini koy")}</button>}
             </div>
           </section>
         )}

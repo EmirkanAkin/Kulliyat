@@ -1,5 +1,6 @@
 import { BOSS_ALIASES } from "./data/aliases.js";
 import { BOSSES } from "./data/bosses.js";
+import { KINDS } from "./data/kinds.js";
 import { gameNames } from "./games.js";
 import { MINOR_BOSSES } from "./data/minor-bosses.js";
 import { fold, slug } from "./text.js";
@@ -188,3 +189,11 @@ export function suggestGame(query, { prefer = [] } = {}) {
 export const exactBoss = (game, name) => CATALOG.find((boss) => boss.game === game && fold(boss.name) === fold(name)) ?? null;
 
 export const isCatalogBoss = (game, name) => bossesOf(game).some((known) => slug(known) === slug(name));
+
+const kinds = new Map(Object.entries(BOSSES).flatMap(([game, names]) => {
+  const { main, side = [], dlc = [] } = KINDS[game] ?? {};
+  return names.map((name) => [bossId(game, name), dlc.includes(name) ? "dlc" : side.includes(name) || (main && !main.includes(name)) ? "side" : "main"]);
+}));
+
+/** Bossun türü: "main", "side" ya da "dlc". Bilinen oyunda listede olmayan boss yan sayılır, ana yüzdeyi değiştirmez. */
+export const kindOf = ({ id, game }) => kinds.get(id) ?? (game in BOSSES ? "side" : "main");

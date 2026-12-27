@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react"
 import { ImageIcon, Search, X } from "lucide-react"
-import { ACCENTS, accentFor, bossesOf, gameId, isKnownGame, searchGames, searchSteam, type GameLook, type LibraryGame, type Palette, type SteamGame } from "@kulliyat/core"
-import { Backdrop, Cover, artOf, paletteStyle, readPalette, type Look } from "@kulliyat/ui"
+import { ACCENTS, accentFor, bossesOf, gameId, isKnownGame, searchGames, searchSteam, type GameLook, type LibraryGame, type Palette, type SteamGame, type Translate } from "@kulliyat/core"
+import { Backdrop, Cover, artOf, nameLang, paletteStyle, readPalette, useT, type Look } from "@kulliyat/ui"
 import { bridge } from "@/lib/electron"
 
 type Candidate = Look & { fullTitle?: string }
@@ -47,15 +47,16 @@ function useImageColors(url: string | null) {
   return read.url === url ? read.palette : null
 }
 
-function noteFor(game: Candidate, added: boolean) {
-  if (added) return "Listende var"
-  if (isKnownGame(game.id)) return `${bossesOf(game.id).length} boss hazır`
-  return game.hero || game.cover ? "Görseli hazır, bossları sen eklersin" : "Adıyla eklenir"
+function noteFor(game: Candidate, added: boolean, t: Translate) {
+  if (added) return t("Listende var")
+  if (isKnownGame(game.id)) return t("{n} boss hazır", { n: bossesOf(game.id).length })
+  return game.hero || game.cover ? t("Görseli hazır, bossları sen eklersin") : t("Adıyla eklenir")
 }
 
 type Props = { library: LibraryGame[]; onAdd: (title: string, look: GameLook | null) => boolean; onClose: () => void }
 
 export function AddGame({ library, onAdd, onClose }: Props) {
+  const t = useT()
   const [query, setQuery] = useState("")
   const [chosenId, setChosenId] = useState<string | null>(null)
   const [accent, setAccent] = useState<string | null>(null)
@@ -98,11 +99,11 @@ export function AddGame({ library, onAdd, onClose }: Props) {
     >
       <div className="grid h-full grid-cols-[400px_1fr]">
         <section className="flex min-h-0 flex-col bg-panel px-7 pt-7">
-          <h2 id="add-title" className="title mb-4 text-5xl">Oyun ekle</h2>
+          <h2 id="add-title" className="title mb-4 text-5xl">{t("Oyun ekle")}</h2>
           <label className="flex h-14 shrink-0 items-center gap-3 rounded-[14px] border border-muted/70 bg-ground px-4 text-muted focus-within:border-accent">
             <Search className="size-5" aria-hidden />
             <input
-              autoFocus type="text" aria-label="Oyun adı" placeholder="Oyunun adını yaz" maxLength={80} value={query}
+              autoFocus type="text" aria-label={t("Oyun adı")} placeholder={t("Oyunun adını yaz")} maxLength={80} value={query}
               onChange={(event) => { setQuery(event.target.value); choose(null) }}
               className="min-w-0 flex-1 bg-transparent text-lg text-ink outline-none placeholder:text-muted"
             />
@@ -113,38 +114,38 @@ export function AddGame({ library, onAdd, onClose }: Props) {
                 <button type="button" aria-pressed={game.id === chosen?.id} onClick={() => choose(game.id)} className={`flex w-full items-center gap-4 rounded-[14px] border-2 p-2 text-left ${game.id === chosen?.id ? "border-accent" : "border-transparent hover:border-line"}`}>
                   <span style={paletteStyle(game)} className="shrink-0"><Cover game={game} className="block h-[76px] w-[52px] rounded-lg" /></span>
                   <span className="min-w-0">
-                    <span lang={isKnownGame(game.id) ? "en" : "tr"} className="block text-lg leading-tight font-semibold">{game.fullTitle ?? game.title}</span>
-                    <span className="text-[15px] text-muted">{noteFor(game, added(game.id))}</span>
+                    <span lang={nameLang(game)} className="block text-lg leading-tight font-semibold">{game.fullTitle ?? game.title}</span>
+                    <span className="text-[15px] text-muted">{noteFor(game, added(game.id), t)}</span>
                   </span>
                 </button>
               </li>
             ))}
-            {searching && <li role="status" className="px-2 py-3 text-muted">Steam&apos;de aranıyor…</li>}
+            {searching && <li role="status" className="px-2 py-3 text-muted">{t("Steam'de aranıyor…")}</li>}
           </ul>
         </section>
 
         {look && (
-          <section aria-label="Önizleme" className="flex min-h-0 min-w-0 flex-col gap-6 p-8">
+          <section aria-label={t("Önizleme")} className="flex min-h-0 min-w-0 flex-col gap-6 p-8">
             <div className="relative min-h-0 flex-1 overflow-hidden rounded-[22px] border">
               <Backdrop game={look} crop="square" className="absolute inset-0" />
-              <button type="button" onClick={() => dialog.current?.close()} aria-label="Kapat" className="icon-raised absolute top-4 right-4 size-11"><X className="size-5" /></button>
+              <button type="button" onClick={() => dialog.current?.close()} aria-label={t("Kapat")} className="icon-raised absolute top-4 right-4 size-11"><X className="size-5" /></button>
               <div className="absolute inset-x-7 bottom-7 flex flex-wrap items-end justify-between gap-4">
                 <div className="min-w-0">
                   <h3 className="title text-[clamp(44px,5vw,62px)] break-words">{look.title}</h3>
-                  <p className="mt-2 text-[17px] text-muted">Böyle görünecek</p>
+                  <p className="mt-2 text-[17px] text-muted">{t("Böyle görünecek")}</p>
                 </div>
-                <span aria-hidden className="button-accent min-h-14 px-9 text-[19px]">Öldüm</span>
+                <span aria-hidden className="button-accent min-h-14 px-9 text-[19px]">{t("Öldüm")}</span>
               </div>
             </div>
             {custom && (
               <div className="flex items-center justify-between gap-6">
                 <p>
-                  <span className="block font-semibold">Vurgu rengi</span>
-                  <span className="text-[15px] text-muted">{colors ? "İlki oyunun görselinden bulundu" : "İlki oyunun adına göre seçildi"}</span>
+                  <span className="block font-semibold">{t("Vurgu rengi")}</span>
+                  <span className="text-[15px] text-muted">{colors ? t("İlki oyunun görselinden bulundu") : t("İlki oyunun adına göre seçildi")}</span>
                 </p>
-                <div role="group" aria-label="Vurgu rengi" className="flex gap-2">
+                <div role="group" aria-label={t("Vurgu rengi")} className="flex gap-2">
                   {[suggested, ...ACCENTS.filter((color) => color !== suggested).slice(0, 3)].map((color, index) => (
-                    <button key={color} type="button" aria-label={index ? `Renk ${index + 1}` : "Önerilen renk"} aria-pressed={color === picked} onClick={() => setAccent(color)} className={`size-12 rounded-2xl border-2 p-1 ${color === picked ? "border-ink" : "border-transparent"}`}>
+                    <button key={color} type="button" aria-label={index ? t("Renk {n}", { n: index + 1 }) : t("Önerilen renk")} aria-pressed={color === picked} onClick={() => setAccent(color)} className={`size-12 rounded-2xl border-2 p-1 ${color === picked ? "border-ink" : "border-transparent"}`}>
                       <span className="block size-full rounded-[10px]" style={{ background: color }} />
                     </button>
                   ))}
@@ -153,13 +154,13 @@ export function AddGame({ library, onAdd, onClose }: Props) {
             )}
             {custom && image !== null && (
               <label className="block">
-                <span className="mb-1.5 block text-[15px] text-muted">Görselin internet adresi. Bir resme sağ tıklayıp “resim adresini kopyala” diyebilirsin.</span>
+                <span className="mb-1.5 block text-[15px] text-muted">{t("Görselin internet adresi. Bir resme sağ tıklayıp “resim adresini kopyala” diyebilirsin.")}</span>
                 <input autoFocus type="url" placeholder="https://" maxLength={500} value={image} onChange={(event) => { setImage(event.target.value.trim()); setAccent(null) }} className="field" />
               </label>
             )}
             <div className="flex gap-3">
-              <button type="button" disabled={added(chosen.id) || Boolean(image && !ownImage)} onClick={submit} className="button-ink min-h-14 px-10 text-lg">{added(chosen.id) ? "Listende var" : "Oyunu ekle"}</button>
-              {custom && image === null && <button type="button" onClick={() => setImage("")} className="button-raised min-h-14"><ImageIcon className="size-5" aria-hidden /> Kendi görselini koy</button>}
+              <button type="button" disabled={added(chosen.id) || Boolean(image && !ownImage)} onClick={submit} className="button-ink min-h-14 px-10 text-lg">{added(chosen.id) ? t("Listende var") : t("Oyunu ekle")}</button>
+              {custom && image === null && <button type="button" onClick={() => setImage("")} className="button-raised min-h-14"><ImageIcon className="size-5" aria-hidden /> {t("Kendi görselini koy")}</button>}
             </div>
           </section>
         )}

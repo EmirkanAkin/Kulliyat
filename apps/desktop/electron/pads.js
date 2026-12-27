@@ -14,11 +14,7 @@ const XBOX = [[0x1000, 'A'], [0x2000, 'B'], [0x4000, 'X'], [0x8000, 'Y'], [0x010
 const PLAYSTATION = ['Kare', 'Çarpı', 'Yuvarlak', 'Üçgen', 'L1', 'R1', 'L2', 'R2', 'Create', 'Options', 'L3', 'R3', 'PS', 'Dokunmatik yüzey'];
 const HATS = ['Yukarı', 'Sağ', 'Aşağı', 'Sol'];
 
-/** "xbox:LB", "ps:L1" ve "kol:5" biçimindeki tuşun ekranda yazılan adı. */
-const padLabel = (button) => {
-  const name = button.slice(button.indexOf(':') + 1);
-  return button.startsWith('kol:') && /^\d+$/.test(name) ? `${name}. tuş` : name;
-};
+// Tuşlar "xbox:LB", "ps:L1" ve "kol:5" biçiminde saklanır; ekrandaki adlarını ayarlar sayfası yazar.
 const isButton = (value) => typeof value === 'string' && /^(xbox|ps|kol):[\p{L}\d ]{1,20}$/u.test(value);
 
 /** Kayıtlı ayarı okur; bozuk değerler boş sayılır. */
@@ -217,4 +213,4 @@ function createPads({ combos, onAction, open = openReader, now = () => performan
   };
 }
 
-module.exports = { clash, createMatcher, createPads, createRecorder, openReader, padLabel, readCombos };
+module.exports = { clash, createMatcher, createPads, createRecorder, openReader, readCombos };

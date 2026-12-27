@@ -2,6 +2,7 @@
 // İnternet yokken işlemler telefonda sırada bekler. Uygulama gönderimin tam ortasında kapanmış olabilir;
 // bu yüzden aynı işlem iki kez uygulanırsa ikincisi hiçbir şeyi değiştirmez.
 // Oyun listesi ve seçim de aynı sıraya girer: game-add { game }, game-remove { id }, select { id }, track { boss }. Not: note { boss, note }.
+// Yeni tur: run { id: oyun, at }. O ana kadarki kayıtlar `past` listesine geçer, oyun baştan başlar.
 import { isCatalogBoss } from "./catalog.js";
 import { gameInfo } from "./games.js";
 
@@ -13,7 +14,7 @@ const has = (boss, kind, at) => boss.history.some((event) => event.kind === kind
 /** Geri alınacak ölüm. Çok eski kayıtlarda ölümün zamanı yazılı değildir (`at` yok). */
 export const diedEvent = (boss, at) => boss.history.findLast((event) => event.kind === "died" && (event.at ?? null) === at);
 
-const LASTING = ["add", "remove", "game-add", "game-remove"];
+const LASTING = ["add", "remove", "game-add", "game-remove", "run"];
 const CHOICES = ["select", "track", "note"];
 
 /**
@@ -46,6 +47,18 @@ function change(boss, op) {
 /** Tiki kaldırılan bilinen boss, ölüm yoksa sırada bekleyenlere döner; kullanıcının kendi eklediği yerinde kalır. */
 export const keepsPlace = (boss) => !isCatalogBoss(boss.game, boss.name);
 
+const isPlayed = (boss) => boss.deaths > 0 || boss.slain || boss.seconds > 0;
+
+/**
+ * Yeni tura girerken eski tura geçecek kayıtlar. Turdan sonra savaşılan boss sayılmaz; işlem ikinci kez uygulanınca yeni
+ * turun ölümleri eskiye karışmaz.
+ */
+export const endingRun = (bosses, { id, at }) => bosses.filter((boss) => boss.game === id && isPlayed(boss) && !(boss.history.at(-1)?.at > at));
+
+/** Bossun yeni turdaki hâli: notu ve kullanıcının eklediği boss kalır, gerisi `null` döner ve listeye sıfırdan gelir. */
+export const freshBoss = (boss) =>
+  boss.note || keepsPlace(boss) ? { ...boss, deaths: 0, slain: false, slainAt: null, seconds: 0, added: keepsPlace(boss), history: [] } : null;
+
 /** İşlemi listeye uygular; zaten uygulanmışsa aynı listeyi döndürür. */
 export function applyOp(bosses, op) {
   const index = bosses.findIndex((boss) => boss.id === op.boss.id);
@@ -70,13 +83,25 @@ export function applyWorldOp(world, op) {
     }
     case "game-remove": {
       const gone = world.bosses.filter((boss) => boss.game === op.id);
-      if (!gone.length && !world.games.some((game) => game.id === op.id)) return world;
+      if (!gone.length && ![...world.games.map((game) => game.id), ...world.past.map((boss) => boss.game)].includes(op.id)) return world;
       return {
         ...world,
         games: world.games.filter((game) => game.id !== op.id),
         bosses: world.bosses.filter((boss) => boss.game !== op.id),
+        past: world.past.filter((boss) => boss.game !== op.id),
         activeGame: world.activeGame === op.id ? null : world.activeGame,
         tracked: gone.some((boss) => boss.id === world.tracked) ? null : world.tracked,
+      };
+    }
+    case "run": {
+      const ending = new Set(endingRun(world.bosses, op));
+      if (!ending.size) return world;
+      const kept = world.past.filter((old) => old.endedAt !== op.at || ![...ending].some((boss) => boss.id === old.id));
+      return {
+        ...world,
+        bosses: world.bosses.map((boss) => (ending.has(boss) ? freshBoss(boss) : boss)).filter(Boolean),
+        past: [...kept, ...[...ending].map((boss) => ({ ...boss, endedAt: op.at }))],
+        tracked: [...ending].some((boss) => boss.id === world.tracked) ? null : world.tracked,
       };
     }
     case "select": return world.activeGame === op.id ? world : { ...world, activeGame: op.id };

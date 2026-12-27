@@ -35,7 +35,7 @@ export const useList = () => useContext(ListContext)!;
 /** Listeyi ve seçimi bütün ekranlara verir; uygulama seçili oyunun renklerine girer. */
 export function ListProvider({ children }: { children: React.ReactNode }) {
   const state = useSyncExternalStore(tracker.subscribe, tracker.getState, tracker.getState);
-  const { games, bosses, tracked, activeGame, status, role, worldId, ownId } = state;
+  const { games, bosses, past, tracked, activeGame, status, role, worldId, ownId } = state;
   const [choice, setChoice] = useState<Choice>(NOTHING);
 
   // Uygulama yeniden açılınca kaldığı bossla başlar.
@@ -50,7 +50,7 @@ export function ListProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(CHOICE_KEY, JSON.stringify(next)).catch(() => {});
   }, []);
 
-  const library = useMemo(() => buildLibrary(games, bosses), [games, bosses]);
+  const library = useMemo(() => buildLibrary(games, bosses, past), [games, bosses, past]);
   // Oyun üstü panelde ya da başka cihazda takip edilen boss değişirse ekran onu izler.
   const current = choice.tracked === tracked ? choice : NOTHING;
   const trackedGame = bosses.find((item) => item.id === tracked)?.game;

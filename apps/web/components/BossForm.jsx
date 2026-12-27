@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { gameInfo, isKnownGame, resolveBoss, searchBosses } from "@kulliyat/core";
+import { useT } from "@kulliyat/ui";
 
 const LIMIT = 6;
 
@@ -17,6 +18,7 @@ function optionsFor(typed, game, prefer) {
 }
 
 export default function BossForm({ game, prefer, onAdd }) {
+  const t = useT();
   const [name, setName] = useState("");
   const [picked, setPicked] = useState(null);
   const [open, setOpen] = useState(false);
@@ -56,16 +58,16 @@ export default function BossForm({ game, prefer, onAdd }) {
     >
       <div className="relative min-w-0 flex-1">
         <input
-          type="text" role="combobox" aria-label="Boss adı" aria-expanded={shown} aria-controls={listId} aria-autocomplete="list"
+          type="text" role="combobox" aria-label={t("Boss adı")} aria-expanded={shown} aria-controls={listId} aria-autocomplete="list"
           aria-activedescendant={shown && current >= 0 ? `${listId}-${current}` : undefined}
-          placeholder="Boss adını yaz" autoComplete="off" maxLength={120} value={name}
+          placeholder={t("Boss adını yaz")} autoComplete="off" maxLength={120} value={name}
           onChange={(event) => { setName(event.target.value); setPicked(null); setOpen(true); setUnsure(false); }}
           onFocus={() => setOpen(true)}
           onKeyDown={navigate}
           className="field"
         />
         {shown && (
-          <ul id={listId} role="listbox" aria-label="Boss önerileri" className="absolute inset-x-0 top-full mt-1.5 overflow-hidden rounded-xl border border-line bg-panel p-1.5 shadow-2xl">
+          <ul id={listId} role="listbox" aria-label={t("Boss önerileri")} className="absolute inset-x-0 top-full mt-1.5 overflow-hidden rounded-xl border border-line bg-panel p-1.5 shadow-2xl">
             {options.map((option, index) => (
               <li
                 key={option.custom ? "custom" : `${option.game}-${option.name}`} id={`${listId}-${index}`} role="option" aria-selected={index === current}
@@ -74,15 +76,15 @@ export default function BossForm({ game, prefer, onAdd }) {
                 onPointerMove={() => setPicked(index)}
                 className={`flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-lg px-3 py-2 ${index === current ? "bg-line" : ""}`}
               >
-                {option.custom ? <span className="text-muted">“{option.name}” adıyla ekle</span> : <span lang="en" className="font-medium">{option.name}</span>}
+                {option.custom ? <span className="text-muted">{t("“{name}” adıyla ekle", { name: option.name })}</span> : <span lang="en" className="font-medium">{option.name}</span>}
                 {!option.custom && option.game !== game.id && <span lang="en" className="shrink-0 text-[15px] text-muted">{gameInfo(option.game).title}</span>}
               </li>
             ))}
           </ul>
         )}
-        {unsure && <p role="alert" className="mt-2 text-[15px] text-accent">Birkaç boss uyuyor, listeden birini seç.</p>}
+        {unsure && <p role="alert" className="mt-2 text-[15px] text-accent">{t("Birkaç boss uyuyor, listeden birini seç.")}</p>}
       </div>
-      <button type="submit" disabled={!typed} className="button-raised h-13 text-[17px]">Boss ekle</button>
+      <button type="submit" disabled={!typed} className="button-raised h-13 text-[17px]">{t("Boss ekle")}</button>
     </form>
   );
 }

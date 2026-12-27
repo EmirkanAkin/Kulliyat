@@ -2,18 +2,17 @@ import { memo, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Swipeable, { SwipeDirection, type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
-import { formatDuration, splitName, type LibraryBoss, type LibraryGame } from '@kulliyat/core';
+import { formatDate, formatDuration, kindNote, splitName, type LibraryBoss, type LibraryGame } from '@kulliyat/core';
 import { die, slay } from '@/lib/actions';
 import { refOf, useTheme } from '@/lib/hooks';
+import { useT } from '@/lib/language';
 import { TOUCH } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
 import { confirmRemove } from './confirm';
 import { Icon } from './icon';
 import { Body, Title } from './ui';
 
-type Props = { boss: LibraryBoss; game: LibraryGame; selected: boolean; canEdit: boolean; onOpen: (boss: LibraryBoss) => void };
-
-const day = (at: number) => new Date(at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+type Props = { boss: LibraryBoss; game: LibraryGame; selected: boolean; canEdit: boolean; onOpen?: (boss: LibraryBoss) => void };
 
 /** Kafatası, satır sağa açıkken görünür; yoksa silme düğmesinin arkasından rengi taşar. */
 function DeathAction({ shift }: { shift: SharedValue<number> }) {
@@ -28,6 +27,7 @@ function DeathAction({ shift }: { shift: SharedValue<number> }) {
 
 /** Sağa kaydırınca ölüm sayar, sola kaydırınca kaydı siler. */
 export const BossRow = memo(function BossRow({ boss, game, selected, canEdit, onOpen }: Props) {
+  const t = useT();
   const colors = useTheme();
   const swipe = useRef<SwipeableMethods>(null);
   // Kaydırıp bırakmak satıra dokunmak sayılmasın.
@@ -37,7 +37,8 @@ export const BossRow = memo(function BossRow({ boss, game, selected, canEdit, on
   const target = refOf(boss, game);
   const { title, epithet } = splitName(boss.name);
   const time = boss.seconds >= 60 ? formatDuration(Math.floor(boss.seconds / 60) * 60) : '';
-  const note = epithet || (time ? `${time} savaştın` : boss.slainAt ? day(boss.slainAt) : '');
+  const known = boss.slain || boss.deaths || boss.added;
+  const note = [epithet || (time ? t('{time} savaştın', { time }) : boss.slainAt && formatDate(boss.slainAt)), known && kindNote(boss)].filter(Boolean).join(', ');
 
   return (
     <Swipeable
@@ -59,7 +60,7 @@ export const BossRow = memo(function BossRow({ boss, game, selected, canEdit, on
       renderRightActions={boss.recorded ? () => (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${title}: kaydı sil`}
+          accessibilityLabel={t('{title}: kaydı sil', { title })}
           onPress={() => {
             swipe.current?.close();
             confirmRemove(boss);
@@ -73,7 +74,7 @@ export const BossRow = memo(function BossRow({ boss, game, selected, canEdit, on
       <View style={[styles.row, { borderColor: selected ? colors.accent : colors.line, backgroundColor: colors.panel }]}>
         <Pressable
           accessibilityRole="checkbox"
-          accessibilityLabel={`${title} kesildi`}
+          accessibilityLabel={t('{title} kesildi', { title })}
           aria-checked={boss.slain}
           disabled={!canEdit}
           onPress={() => (boss.slain ? tracker.restore(target) : slay(target))}
@@ -83,7 +84,7 @@ export const BossRow = memo(function BossRow({ boss, game, selected, canEdit, on
             {boss.slain && <Icon name="check" size={13} weight={3} color={colors.onAccent} />}
           </View>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${boss.deaths} ölüm`} onPress={() => { if (!dragged.current) onOpen(boss); }} style={styles.open}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${t('{n} ölüm', { n: boss.deaths })}`} disabled={!onOpen} onPress={() => { if (!dragged.current) onOpen?.(boss); }} style={styles.open}>
           <View style={styles.name}>
             <Body size={15} weight="bold" numberOfLines={1} style={styles.tight}>{title}</Body>
             {!!note && <Body size={12} tone="muted" numberOfLines={1} style={styles.tight}>{note}</Body>}

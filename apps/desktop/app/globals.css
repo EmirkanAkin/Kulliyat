@@ -39,6 +39,9 @@
     user-select: none;
     @apply font-sans text-ink antialiased;
   }
+  [data-waiting] body {
+    visibility: hidden;
+  }
   output,
   input {
     user-select: text;

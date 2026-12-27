@@ -2,20 +2,23 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, Share as Sheet, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CODE_LENGTH, CODE_MINUTES, cleanCode, streamUrl, type Member } from '@kulliyat/core';
+import { CODE_LENGTH, CODE_MINUTES, cleanCode, formatDate, streamUrl, type Member } from '@kulliyat/core';
 import { confirm } from '@/components/confirm';
 import { Icon, type IconName } from '@/components/icon';
 import { CopyButton, ErrorText, useTask } from '@/components/task';
 import { Body, Button, Field, Panel, Title } from '@/components/ui';
 import { useList, useTheme } from '@/lib/hooks';
+import { useT } from '@/lib/language';
 import { FONTS, GUTTER, LIST_END } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
 
 type Invite = { code: string; role: 'editor' | 'observer' };
 const ROLES = { editor: 'Yoldaş', observer: 'Gözlemci' };
+const CODES = { editor: 'Yoldaş kodu', observer: 'Gözlemci kodu' };
 const DEVICES: Record<string, string> = { web: 'Web', desktop: 'Masaüstü', mobile: 'Telefon' };
 
 export default function TogetherScreen() {
+  const t = useT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { connected, role, members, status } = useList();
@@ -23,17 +26,17 @@ export default function TogetherScreen() {
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.fill}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}>
-        <Title accessibilityRole="header" size={28}>Birlikte oyna</Title>
+        <Title accessibilityRole="header" size={28}>{t('Birlikte oyna')}</Title>
         {connected ? (
           <>
             <Body size={14} tone="muted" style={styles.lead}>
-              {role === 'observer' ? 'Yoldaşının listesini canlı izliyorsun, değiştiremezsin.' : 'Yoldaşının listesindesin; ikiniz de ekleyip sayabilirsiniz.'} Kendi listen duruyor.
+              {role === 'observer' ? t('Yoldaşının listesini canlı izliyorsun, değiştiremezsin.') : t('Yoldaşının listesindesin; ikiniz de ekleyip sayabilirsiniz.')} {t('Kendi listen duruyor.')}
             </Body>
-            <Button label="Bağlantıyı kes" icon="unlink" onPress={() => tracker.disconnect()} />
+            <Button label={t('Bağlantıyı kes')} icon="unlink" onPress={() => tracker.disconnect()} />
           </>
         ) : (
           <>
-            <Body size={14} tone="muted" style={styles.lead}>Bilgisayarını ya da arkadaşını listene bağla; sayılar iki tarafta da aynı anda değişir.</Body>
+            <Body size={14} tone="muted" style={styles.lead}>{t('Bilgisayarını ya da arkadaşını listene bağla; sayılar iki tarafta da aynı anda değişir.')}</Body>
             <Share ready={ready} members={members} />
             <Connect ready={ready} onConnected={() => router.navigate('/')} />
             <Stream ready={ready} />
@@ -45,6 +48,7 @@ export default function TogetherScreen() {
 }
 
 function Share({ ready, members }: { ready: boolean; members: Member[] }) {
+  const t = useT();
   const colors = useTheme();
   const [invite, setInvite] = useState<Invite | null>(null);
   const { busy, error, run } = useTask();
@@ -52,34 +56,37 @@ function Share({ ready, members }: { ready: boolean; members: Member[] }) {
 
   return (
     <Panel>
-      <Body weight="bold">Listeni paylaş</Body>
+      <Body weight="bold">{t('Listeni paylaş')}</Body>
       {invite ? (
         <>
-          <Body size={13} tone="muted">{ROLES[invite.role]} kodu. Öteki cihazda “Kodla bağlan”a yaz. {CODE_MINUTES} dakika geçerli; kurulan bağlantı sen kaldırana kadar sürer.</Body>
-          <View accessible accessibilityLabel={`Kod: ${invite.code.split('').join(' ')}`} style={[styles.code, { backgroundColor: colors.ground }]}>
+          <View>
+            <Body size={14} weight="medium">{t(CODES[invite.role])}</Body>
+            <Body size={13} tone="muted">{t('Öteki cihazda “Kodla bağlan”a bu kodu yaz. Kod {n} dakika geçerli; kurulan bağlantı sen kaldırana kadar sürer.', { n: CODE_MINUTES })}</Body>
+          </View>
+          <View accessible accessibilityLabel={t('Kod: {code}', { code: invite.code.split('').join(' ') })} style={[styles.code, { backgroundColor: colors.ground }]}>
             {invite.code.split('').map((char, index) => <Title key={index} size={30}>{char}</Title>)}
           </View>
           <CopyButton text={invite.code} variant="accent" />
-          <Button label="Yeni kod" onPress={() => setInvite(null)} />
+          <Button label={t('Yeni kod')} onPress={() => setInvite(null)} />
         </>
       ) : (
         <>
-          <InviteButton icon="users" title="Birlikte sayalım" detail="Karşı taraf da ekler ve sayar" disabled={busy || !ready} onPress={() => share('editor')} />
-          <InviteButton icon="eye" title="Yalnız izlesin" detail="Canlı görür, değiştiremez" disabled={busy || !ready} onPress={() => share('observer')} />
+          <InviteButton icon="users" title={t('Birlikte sayalım')} detail={t('Karşı taraf da ekler ve sayar')} disabled={busy || !ready} onPress={() => share('editor')} />
+          <InviteButton icon="eye" title={t('Yalnız izlesin')} detail={t('Canlı görür, değiştiremez')} disabled={busy || !ready} onPress={() => share('observer')} />
         </>
       )}
       <ErrorText>{error}</ErrorText>
 
       {members.length > 0 && (
         <View>
-          <Body size={14} weight="bold" style={styles.membersTitle}>Listene bağlı cihazlar</Body>
+          <Body size={14} weight="bold" style={styles.membersTitle}>{t('Listene bağlı cihazlar')}</Body>
           {members.map((member) => (
             <View key={member.uid} style={[styles.member, { borderColor: colors.line }]}>
               <View style={styles.fill}>
-                <Body>{DEVICES[member.device] ?? 'Cihaz'}, {ROLES[member.role]}</Body>
-                <Body size={13} tone="muted">{new Date(member.joinedAt).toLocaleDateString('tr-TR')}</Body>
+                <Body>{t(DEVICES[member.device] ?? 'Cihaz')}, {t(ROLES[member.role])}</Body>
+                <Body size={13} tone="muted">{formatDate(member.joinedAt)}</Body>
               </View>
-              <Button label="Kaldır" onPress={() => tracker.removeMember(member.uid)} />
+              <Button label={t('Kaldır')} onPress={() => tracker.removeMember(member.uid)} />
             </View>
           ))}
         </View>
@@ -108,6 +115,7 @@ function InviteButton({ icon, title, detail, disabled, onPress }: { icon: IconNa
 }
 
 function Connect({ ready, onConnected }: { ready: boolean; onConnected: () => void }) {
+  const t = useT();
   const [code, setCode] = useState('');
   const { busy, error, run } = useTask();
   const connect = () => run(async () => {
@@ -117,9 +125,9 @@ function Connect({ ready, onConnected }: { ready: boolean; onConnected: () => vo
 
   return (
     <Panel>
-      <Body weight="bold">Kodla bağlan</Body>
+      <Body weight="bold">{t('Kodla bağlan')}</Body>
       <Field
-        accessibilityLabel={`${CODE_LENGTH} karakterli kod`}
+        accessibilityLabel={t('{n} karakterli kod', { n: CODE_LENGTH })}
         autoCapitalize="characters"
         autoComplete="off"
         value={code}
@@ -128,13 +136,14 @@ function Connect({ ready, onConnected }: { ready: boolean; onConnected: () => vo
         style={styles.input}
       />
       <ErrorText>{error}</ErrorText>
-      <Button label={busy ? 'Bağlanıyor…' : 'Bağlan'} variant="accent" disabled={!ready || busy || code.length !== CODE_LENGTH} onPress={connect} />
+      <Button label={busy ? t('Bağlanıyor…') : t('Bağlan')} variant="accent" disabled={!ready || busy || code.length !== CODE_LENGTH} onPress={connect} />
     </Panel>
   );
 }
 
 /** Yayın ekranının adresi bilgisayara gönderilir; konsolda oynayan da ölümünü telefondan sayıp yayında gösterir. */
 function Stream({ ready }: { ready: boolean }) {
+  const t = useT();
   const { busy, error, run } = useTask();
   const send = (renew: boolean) => run(async () => {
     await Sheet.share({ message: streamUrl(await tracker.streamKey({ renew })) });
@@ -142,11 +151,11 @@ function Stream({ ready }: { ready: boolean }) {
   return (
     <Panel>
       <View>
-        <Body weight="bold">Yayın ekranı</Body>
-        <Body size={13} tone="muted">Ölüm sayın yayında kendiliğinden değişir. Adresi bilgisayarına gönder, OBS&apos;te “Tarayıcı” kaynağına yapıştır. Adresi bilen listeni izleyebilir ama değiştiremez.</Body>
+        <Body weight="bold">{t('Yayın ekranı')}</Body>
+        <Body size={13} tone="muted">{t("Ölüm sayın yayında kendiliğinden değişir. Adresi bilgisayarına gönder, OBS'te “Tarayıcı” kaynağına yapıştır. Adresi bilen listeni izleyebilir ama değiştiremez.")}</Body>
       </View>
-      <Button label="Adresi gönder" disabled={busy || !ready} onPress={() => send(false)} />
-      <Button label="Adresi değiştir" variant="text" disabled={busy || !ready} onPress={() => confirm('Adres değişsin mi?', 'Eski yayın adresi çalışmaz olur, OBS\'e yenisini yapıştırman gerekir.', 'Değiştir', () => send(true))} />
+      <Button label={t('Adresi gönder')} disabled={busy || !ready} onPress={() => send(false)} />
+      <Button label={t('Adresi değiştir')} variant="text" disabled={busy || !ready} onPress={() => confirm(t('Adres değişsin mi?'), t("Eski yayın adresi çalışmaz olur, OBS'e yenisini yapıştırman gerekir."), t('Değiştir'), () => send(true))} />
       <ErrorText>{error}</ErrorText>
     </Panel>
   );

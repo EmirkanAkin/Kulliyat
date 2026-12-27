@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react"
 import { X } from "lucide-react"
+import { useT } from "@kulliyat/ui"
 import { bridge } from "@/lib/electron"
 
 const KEY = "overlay_corner"
@@ -31,6 +32,7 @@ function savedPosition(): Point {
 
 /** Boş yerinden tutulup taşınan panel. Araç düğmeleri yalnız fare üstündeyken görünür; oyunda yer kaplamaz. */
 export function PanelFrame({ children, tools }: { children: React.ReactNode; tools?: React.ReactNode }) {
+  const t = useT()
   const [position, setPosition] = useState(savedPosition)
   const drag = useRef<Point | null>(null)
 
@@ -58,7 +60,7 @@ export function PanelFrame({ children, tools }: { children: React.ReactNode; too
       <div className="flex justify-end pt-1.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
         <div className="flex gap-0.5 rounded-xl border bg-ground/92 p-1">
           {tools}
-          <button type="button" onClick={() => bridge()?.toggleOverlay()} aria-label="Paneli gizle" title="Gizle" className={TOOL}><X className="size-4" /></button>
+          <button type="button" onClick={() => bridge()?.toggleOverlay()} aria-label={t("Paneli gizle")} title={t("Gizle")} className={TOOL}><X className="size-4" /></button>
         </div>
       </div>
     </section>

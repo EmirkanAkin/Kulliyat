@@ -11,6 +11,10 @@ export type Boss = BossRef & {
   history: HistoryEvent[];
   createdAt?: number;
 };
+/** Biten bir turdan kalan kayıt. */
+export type PastBoss = Boss & { endedAt: number };
+/** Hikâyede karşına çıkan, atlanabilen ya da ek paketle gelen. */
+export type BossKind = "main" | "side" | "dlc";
 /** Listede olmayan oyunun görünümü: geniş görsel, kapak, vurgu ve zemin rengi. */
 export type GameLook = { cover?: string | null; hero?: string | null; accent?: string | null; ground?: string | null };
 export type AddedGame = { id: string; title: string; addedAt: number } & Required<GameLook>;
@@ -27,6 +31,8 @@ export type TrackerState = {
   /** Kendi listenin kurtarma kodu hiç alınmamış ve hatırlatma susturulmamış. */
   remindRecovery: boolean;
   bosses: Boss[];
+  /** Biten turların kayıtları. */
+  past: PastBoss[];
   games: AddedGame[];
   activeGame: string | null;
   tracked: string | null;
@@ -36,13 +42,31 @@ export type Notice = { type: "error" | "info"; message: string };
 
 export type GameInfo = { id: string; title: string; fullTitle: string; studio: string; steam?: number };
 export type LibraryBoss = Boss & { recorded: boolean };
-export type LibraryGame = GameInfo & GameLook & {
+/** Bir turun toplamları. `progress`: ana bossların kesilen yüzdesi. */
+export type Tally = { groups: { kind: BossKind; total: number; slain: number }[]; slain: number; deaths: number; progress: number };
+export type Run = Tally & { number: number; endedAt: number; bosses: LibraryBoss[] };
+export type LibraryGame = GameInfo & GameLook & Tally & {
   custom: boolean;
   bosses: LibraryBoss[];
-  slain: number;
-  deaths: number;
-  progress: number;
+  /** Biten turlar, eskisi başta. */
+  runs: Run[];
+  /** Bütün turların toplamı. */
+  allDeaths: number;
+  allSlain: number;
 };
+
+export type Language = "tr" | "en";
+export type Values = Record<string, string | number>;
+export type Translate = (text: string, values?: Values) => string;
+export const LANGUAGES: Record<Language, string>;
+export function translator(language: Language): Translate;
+export function getLanguage(): Language;
+export function setLanguage(language: Language): void;
+export function onLanguage(listener: () => void): () => void;
+/** Metni seçili dilde verir. Ekran bileşenleri bunun yerine `useT` kullanır. */
+export const t: Translate;
+export function pickLanguage(saved: string | null | undefined, options?: { returning?: boolean; device?: string | null }): Language;
+export function formatDate(at: number, style?: "day" | "date" | "moment"): string;
 
 export const GAMES: GameInfo[];
 export const OTHER_GAME: string;
@@ -57,6 +81,7 @@ export function searchBosses(query: string, options?: { game?: string; prefer?: 
 export function resolveBoss(query: string, game?: string, options?: { prefer?: string[] }): { name: string; game: string } | null;
 export function suggestGame(query: string, options?: { prefer?: string[] }): string | null;
 export function isCatalogBoss(game: string, name: string): boolean;
+export function kindOf(boss: Pick<Boss, "id" | "game">): BossKind;
 
 export type Palette = { ground: string; panel: string; line: string; text: string; muted: string; accent: string; onAccent: string; raised: string; edge: string };
 export const ACCENTS: string[];
@@ -90,7 +115,11 @@ export function splitBosses(bosses: LibraryBoss[], tracked: string | null): { me
 export function summary(bosses: Boss[]): { total: number; slain: number; deaths: number; seconds: number };
 export function needsRecovery(state: TrackerState): boolean;
 export function ownGames(state: Pick<TrackerState, "activeGame" | "tracked" | "bosses" | "games">): string[];
-export function buildLibrary(games: AddedGame[], bosses: Boss[]): LibraryGame[];
+export function buildLibrary(games: AddedGame[], bosses: Boss[], past?: PastBoss[]): LibraryGame[];
+export function byKind<T extends Pick<Boss, "id" | "game">>(bosses: T[]): { kind: BossKind; bosses: T[] }[];
+export const KIND_TITLES: Record<BossKind, string>;
+export function kindNote(boss: Pick<Boss, "id" | "game">): string;
+export function progressText(tally: Pick<LibraryGame, "groups" | "slain" | "bosses">): string;
 export function formatDuration(seconds: number): string;
 
 /** Son oturum: aralarında üç saatten uzun boşluk olmayan son ölümler ve kesmeler. */
@@ -99,7 +128,7 @@ export function lastSession(bosses: Boss[]): Session | null;
 export function sessionTime(session: Pick<Session, "start" | "end">): string;
 
 export const NOTE_LIMIT: number;
-export type Backup = { savedAt: number | null; games: (Required<GameLook> & { id: string; title: string | null; addedAt: number })[]; bosses: (Boss & { createdAt: number })[] };
+export type Backup = { savedAt: number | null; games: (Required<GameLook> & { id: string; title: string | null; addedAt: number })[]; bosses: (Boss & { createdAt: number })[]; past: PastBoss[] };
 /** Yedek dosyasını okur ve denetler; Külliyat yedeği değilse hata fırlatır. */
 export function readBackup(content: string): Backup;
 
@@ -107,8 +136,8 @@ export function readBackup(content: string): Backup;
 export const SITE: string;
 export const STREAM_LENGTH: number;
 /** OBS'e yapıştırılan adres. `plain`: zeminsiz görünüm. */
-export function streamUrl(key: string, options?: { plain?: boolean; site?: string }): string;
-export function readStreamHash(hash: string): { key: string | null; plain: boolean };
+export function streamUrl(key: string, options?: { plain?: boolean; site?: string; language?: Language }): string;
+export function readStreamHash(hash: string): { key: string | null; plain: boolean; language: Language };
 export type StreamWorld = { bosses: Boss[]; games: AddedGame[]; tracked: string | null };
 export function bossOnStream(world: Pick<StreamWorld, "bosses" | "tracked">, before: (Pick<StreamWorld, "bosses" | "tracked"> & { shown: string | null }) | null): string | null;
 export function watchStream(options: { fs: object; db: object; uid: string; key: string; onChange: (world: StreamWorld) => void; onGone: () => void }): Promise<() => void>;
@@ -187,6 +216,8 @@ export class TrackerStore {
   addSeconds: (boss: BossRef, seconds: number) => void;
   removeBoss: (id: string) => Promise<boolean>;
   addGame: (title: string, look?: GameLook | string | null) => string;
+  /** Oyunu baştan başlatır; o ana kadarki kayıtlar biten tur olarak durur. Sayılmış bir şey yoksa `false`. */
+  startRun: (id: string) => Promise<boolean>;
   removeGame: (id: string) => Promise<boolean>;
   setActiveGame: (id: string | null) => Promise<boolean>;
   track: (boss: BossRef | null) => Promise<boolean>;

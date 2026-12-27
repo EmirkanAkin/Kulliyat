@@ -25,10 +25,13 @@
   ölçülür.
 - **Koldan da sayar:** Kolundan iki tuş seçersin; birlikte basılı tutunca ölüm eklenir, klavyeye uzanman gerekmez.
 - **Yayında gösterir:** Bir adresi OBS'e yapıştırırsın; bossun adı ve ölüm sayın yayında kendiliğinden değişir.
+- **Yeni turu ayrı tutar:** Oyunu baştan oynarken yeni tur açarsın; eski turun sayıları olduğu gibi durur.
+- **Ana ve yan bossu ayırır:** İlerleme ana bosslara göre hesaplanır; yan ve ek paket bossları ayrı gösterilir.
 - **Taktiğini unutmaz:** Her bossa not yazarsın; not oyundaki panelde de görünür.
 - **Üç cihaz, tek liste:** Bir kodla telefonunu, bilgisayarını ya da arkadaşını bağlarsın; sayılar hepsinde aynı anda
   değişir. Yoldaş seninle birlikte sayar, gözlemci yalnız izler.
 - **İnternetsiz de sayar:** Telefonda bağlantı yokken eklediğin oyun, boss ve ölüm kaybolmaz, internet gelince gönderilir.
+- **İngilizce de konuşur:** Dili cihazından alır, istediğin zaman değiştirirsin.
 - **Hesap istemez:** E-posta ya da parola yok; açar açmaz kullanırsın. Kurtarma koduyla listen yeni cihaza taşınır.
 
 ## İndir
@@ -82,6 +85,10 @@ kenarlıksız pencereye al.
 **Oyun kolu:** **Ayarlar → Oyun kolu** bölümünden iki tuş seç, oyunda ikisini birlikte yarım saniye basılı tut. Xbox kolları
 ve Windows'un tanıdığı öteki kollar okunur; tuşlar oyuna da gider, bu yüzden oyunun kullanmadığı bir ikili seç.
 
+**Kendiliğinden sayma (deneysel):** **Ayarlar → Kendiliğinden say** açıkken panel, ekranda "YOU DIED" yazısını görünce ölümü
+ekler. Elden Ring, Dark Souls, Demon's Souls ve Bloodborne içindir. Kapalı gelir; yanlış sayarsa `F6` ile geri al. Oyuna
+dokunmaz, yalnız ekrana bakar.
+
 ## Yayın ekranı
 1. **Birlikte oyna** (webde **Kodla bağlan**, telefonda **Birlikte**) bölümünden yayın adresini al.
 2. OBS'te kaynak olarak **Tarayıcı** ekle, adresi yapıştır, boyutu 640 × 220 yap.
@@ -93,6 +100,7 @@ Adresi bilen listeni izleyebilir ama değiştiremez. Adres yayında göründüys
 - Kayıtlarını yalnız sen ve davet ettiğin cihazlar görür. Rolü arayüz değil, sunucu denetler.
 - Boss adları, sayılar, tarihler ve cihaz türü saklanır. Ad, e-posta ya da konum istenmez.
 - Kurtarma kodunu kimseyle paylaşma; kodu giren kişi listenin sahibi olur.
+- Kendiliğinden sayma açıkken ekran görüntüsü yalnız bilgisayarında incelenir; saklanmaz, gönderilmez.
 - İstatistikler'deki resim ve yedek dosyası cihazında hazırlanır, bir yere gönderilmez.
 - **Bütün kayıtlarımı sil** (webde **Kodla bağlan**, telefonda ve masaüstünde **Ayarlar** içinde) listeni,
   kurtarma kodunu ve bağlı cihazları sunucudan siler.

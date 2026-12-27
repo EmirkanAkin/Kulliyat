@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { GAMES, bossOnStream, buildLibrary, ownGames, readStreamHash, watchStream } from "@kulliyat/core";
-import { StreamCard, paletteStyle } from "@kulliyat/ui";
+import { GAMES, bossOnStream, buildLibrary, ownGames, readStreamHash, setLanguage, watchStream } from "@kulliyat/core";
+import { StreamCard, paletteStyle, useT } from "@kulliyat/ui";
 import { db, fs, signIn } from "../lib/firebase";
 
 const RETRY_MS = 5000;
@@ -14,6 +14,7 @@ const Message = ({ children }) => (
 );
 
 export default function StreamView() {
+  const t = useT();
   const [view, setView] = useState(null); // { world, shown }
   const [gone, setGone] = useState(false);
   const [plain, setPlain] = useState(false);
@@ -22,7 +23,8 @@ export default function StreamView() {
   useEffect(() => {
     let [stop, closed, retry] = [null, false, null];
     const open = async () => {
-      const { key, plain: wanted } = readStreamHash(location.hash);
+      const { key, plain: wanted, language } = readStreamHash(location.hash);
+      setLanguage(language);
       setPlain(wanted);
       if (!key) return setGone(true);
       try {
@@ -58,10 +60,10 @@ export default function StreamView() {
     return () => clearTimeout(timer);
   }, [ended]);
 
-  if (gone) return <Message>Bu yayın adresi geçerli değil. Külliyat&apos;tan yeniden kopyala.</Message>;
+  if (gone) return <Message>{t("Bu yayın adresi geçerli değil. Külliyat'tan yeniden kopyala.")}</Message>;
   if (!view) return null;
   const library = buildLibrary(view.world.games, view.world.bosses);
   const game = library.find((item) => item.id === (boss?.game ?? ownGames(view.world)[0]));
-  if (!game) return <Message>Yayın ekranı bağlandı. Külliyat&apos;ta bir oyun ekle.</Message>;
+  if (!game) return <Message>{t("Yayın ekranı bağlandı. Külliyat'ta bir oyun ekle.")}</Message>;
   return <StreamCard game={game} boss={ended && finished === ended ? null : boss} plain={plain} />;
 }

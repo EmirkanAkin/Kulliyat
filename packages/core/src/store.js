@@ -1,11 +1,16 @@
 import { NOTE_LIMIT, cleanLook, makeBackup } from "./backup.js";
 import { bossId, resolveBoss } from "./catalog.js";
 import { gameId, isKnownGame } from "./games.js";
+import { t } from "./language.js";
 import { convertLegacy } from "./legacy.js";
-import { applyWorldOp, diedEvent, isTraceable, keepsPlace, readGame } from "./ops.js";
+import { applyWorldOp, diedEvent, endingRun, freshBoss, isTraceable, keepsPlace, readGame } from "./ops.js";
 import { CODE_MINUTES, RECOVERY_LENGTH, cleanCode, createCode, isCompleteCode, normalizeRole } from "./pairing.js";
 import { ownGames } from "./stats.js";
 import { STREAM_LENGTH, readBoss } from "./stream.js";
+
+/** Biten turun kaydı `past` altında, bossun kimliği ve turun bittiği anla durur; iki turun kaydı üst üste gelmez. */
+const pastKey = ({ id, endedAt }) => `${id}~${endedAt}`;
+const readPast = (snapshot) => ({ ...readBoss(snapshot), id: snapshot.id.slice(0, snapshot.id.lastIndexOf("~")), endedAt: snapshot.data().endedAt });
 
 const KEYS = { own: "hunter_id", world: "paired_hunter_id", role: "paired_role", cache: "world_cache", outbox: "outbox", invites: "invites", saved: "recovery_saved", past: "past_worlds", later: "recovery_later" };
 const RETRY_MS = 5000;
@@ -20,7 +25,7 @@ const BATCH_EVENTS = 20_000;
 
 const SECRETS = { recovery: { folder: "recovery", name: "recovery" }, stream: { folder: "streams", name: "stream" } };
 
-const EMPTY_WORLD = { bosses: [], games: [], activeGame: null, tracked: null, members: [] };
+const EMPTY_WORLD = { bosses: [], past: [], games: [], activeGame: null, tracked: null, members: [] };
 const FIRST_STATE = { status: "loading", error: null, uid: null, ownId: null, worldId: null, role: "owner", offline: false, remindRecovery: false, ...EMPTY_WORLD };
 
 export class TrackerError extends Error {
@@ -120,7 +125,7 @@ export class TrackerStore {
     } catch (error) {
       if (run !== this.#run) return;
       console.error(error);
-      this.#lost("Bağlantı kurulamadı. Yeniden deneniyor…");
+      this.#lost(t("Bağlantı kurulamadı. Yeniden deneniyor…"));
     }
   };
 
@@ -166,7 +171,7 @@ export class TrackerStore {
     if (!mine) {
       // Bu dünya kurtarma koduyla başka bir cihaza taşınmış; bu cihaz yeni ve boş bir dünyayla sürer.
       id = `${uid}-${this.#now()}`;
-      this.#notify("info", "Kayıtların kurtarma koduyla başka bir cihaza taşınmış. Bu cihazda yeni bir liste açıldı.");
+      this.#notify("info", t("Kayıtların kurtarma koduyla başka bir cihaza taşınmış. Bu cihazda yeni bir liste açıldı."));
     }
     if (!mine?.exists()) {
       await setDoc(this.#hunter(id), { owner: uid, version: 2, games: {}, activeGame: null, tracked: null, createdAt: this.#now() });
@@ -208,7 +213,7 @@ export class TrackerStore {
       this.#slow = setTimeout(() => this.#set({ offline: true }), SLOW_MS);
     } else this.#set({ ...EMPTY_WORLD, worldId, role, status: "loading", error: null, offline: false });
 
-    const waiting = new Set(["hunter", "bosses"]);
+    const waiting = new Set(["hunter", "bosses", "past"]);
     const first = {};
     const arrived = (name, patch, metadata) => {
       if (this.#live) {
@@ -226,10 +231,10 @@ export class TrackerStore {
       if (this.#state.worldId !== worldId) return;
       console.error(error);
       if (!own && isDenied(error)) {
-        this.#leave("Bu listeyle bağlantın kesildi. Sahibinden yeni bir kod iste.");
+        this.#leave(t("Bu listeyle bağlantın kesildi. Sahibinden yeni bir kod iste."));
       } else {
         this.#stopListening();
-        this.#lost("Veriler alınamadı. Yeniden deneniyor…");
+        this.#lost(t("Veriler alınamadı. Yeniden deneniyor…"));
       }
     };
 
@@ -249,6 +254,13 @@ export class TrackerStore {
           bosses: snapshot.docs.map(readBoss).sort((a, b) => a.createdAt - b.createdAt || a.name.localeCompare(b.name)),
         }, snapshot.metadata);
       }, failed),
+      onSnapshot(collection(this.#db, "hunters", worldId, "past"), options, (snapshot) => {
+        arrived("past", { past: snapshot.docs.map(readPast) }, snapshot.metadata);
+      }, (error) => {
+        // Kurallar uygulamadan sonra gönderilmişse eski turlar okunamaz; liste yine açılır.
+        if (this.#state.worldId === worldId && isDenied(error)) arrived("past", { past: [] });
+        else failed(error);
+      }),
     ];
     if (own) {
       this.#unsubscribe.push(onSnapshot(collection(this.#db, "hunters", worldId, "members"), (snapshot) => {
@@ -258,7 +270,7 @@ export class TrackerStore {
       // Sahip bağlantıyı kaldırırsa ya da rolü değişirse bu cihaz hemen öğrenir.
       this.#unsubscribe.push(onSnapshot(doc(this.#db, "hunters", worldId, "members", this.#state.uid), (snapshot) => {
         if (!snapshot.exists()) {
-          if (!snapshot.metadata?.fromCache) this.#leave("Bu listeyle bağlantın kesildi. Sahibinden yeni bir kod iste.");
+          if (!snapshot.metadata?.fromCache) this.#leave(t("Bu listeyle bağlantın kesildi. Sahibinden yeni bir kod iste."));
         } else if (normalizeRole(snapshot.data().role) !== this.#state.role) {
           this.#set({ role: normalizeRole(snapshot.data().role) });
         }
@@ -322,8 +334,8 @@ export class TrackerStore {
   }
 
   #withRecent() {
-    const { bosses, games, activeGame, tracked } = this.#recent.reduce(applyWorldOp, this.#base);
-    return { bosses, games, activeGame, tracked };
+    const { bosses, past, games, activeGame, tracked } = this.#recent.reduce(applyWorldOp, this.#base);
+    return { bosses, past, games, activeGame, tracked };
   }
 
   /** İşlemi yanıtı gelene kadar ekranda tutar; reddedilirse geri alır. */
@@ -348,9 +360,9 @@ export class TrackerStore {
     if (!this.#offline || this.#cacheTimer || this.#state.status !== "ready") return;
     this.#cacheTimer = setTimeout(() => {
       this.#cacheTimer = null;
-      const { status, uid, ownId, worldId, role, bosses, games, activeGame, tracked } = this.#state;
+      const { status, uid, ownId, worldId, role, bosses, past, games, activeGame, tracked } = this.#state;
       if (status !== "ready") return;
-      Promise.resolve(this.#storage.set(KEYS.cache, JSON.stringify({ uid, ownId, worldId, role, bosses, games, activeGame, tracked }))).catch(console.error);
+      Promise.resolve(this.#storage.set(KEYS.cache, JSON.stringify({ uid, ownId, worldId, role, bosses, past, games, activeGame, tracked }))).catch(console.error);
     }, CACHE_MS);
   }
 
@@ -371,7 +383,7 @@ export class TrackerStore {
   async #secretCode(kind, length, renew = false) {
     const { getDoc, doc, writeBatch } = this.#fs;
     const { ownId } = this.#state;
-    if (!ownId) throw new TrackerError("not_ready", "Bağlantı henüz hazır değil. Birazdan yeniden dene.");
+    if (!ownId) throw new TrackerError("not_ready", t("Bağlantı henüz hazır değil. Birazdan yeniden dene."));
     const { folder, name } = SECRETS[kind];
     const secret = doc(this.#db, "hunters", ownId, "private", name);
     try {
@@ -422,15 +434,15 @@ export class TrackerStore {
   recover = async (input) => {
     const { getDoc, setDoc, updateDoc, deleteDoc, doc } = this.#fs;
     const { uid, ownId } = this.#state;
-    if (!uid) throw new TrackerError("not_ready", "Bağlantı henüz hazır değil. Birazdan yeniden dene.");
+    if (!uid) throw new TrackerError("not_ready", t("Bağlantı henüz hazır değil. Birazdan yeniden dene."));
     const code = cleanCode(input, RECOVERY_LENGTH);
-    if (code.length !== RECOVERY_LENGTH) throw new TrackerError("bad_code", `${RECOVERY_LENGTH} karakterli kurtarma kodunu gir.`);
+    if (code.length !== RECOVERY_LENGTH) throw new TrackerError("bad_code", t("{n} karakterli kurtarma kodunu gir.", { n: RECOVERY_LENGTH }));
     let hunterId;
     try {
       const found = await withTimeout(getDoc(doc(this.#db, "recovery", code)));
-      if (!found.exists()) throw new TrackerError("not_found", "Bu kurtarma kodu bulunamadı.");
+      if (!found.exists()) throw new TrackerError("not_found", t("Bu kurtarma kodu bulunamadı."));
       ({ hunterId } = found.data());
-      if (hunterId === ownId) throw new TrackerError("own_code", "Bu kod zaten bu cihazdaki kayıtlara ait.");
+      if (hunterId === ownId) throw new TrackerError("own_code", t("Bu kod zaten bu cihazdaki kayıtlara ait."));
       const claim = doc(this.#db, "hunters", hunterId, "claims", uid);
       await withTimeout(setDoc(claim, { code }));
       await withTimeout(updateDoc(this.#hunter(hunterId), { owner: uid }));
@@ -455,7 +467,7 @@ export class TrackerStore {
   deleteEverything = async () => {
     const { deleteDoc, doc, getDocFromServer } = this.#fs;
     const { uid, ownId, worldId } = this.#state;
-    if (!uid || !ownId) throw new TrackerError("not_ready", "Bağlantı henüz hazır değil. Birazdan yeniden dene.");
+    if (!uid || !ownId) throw new TrackerError("not_ready", t("Bağlantı henüz hazır değil. Birazdan yeniden dene."));
     try {
       await withTimeout(getDocFromServer(this.#hunter(ownId)));
     } catch (error) {
@@ -486,7 +498,7 @@ export class TrackerStore {
       throw error;
     });
     if (world?.data()?.owner !== uid) return;
-    const parts = await Promise.all(["bosses", "members", "watchers"].map((name) => withTimeout(getDocsFromServer(collection(this.#db, "hunters", id, name)))));
+    const parts = await Promise.all(["bosses", "past", "members", "watchers"].map((name) => withTimeout(getDocsFromServer(collection(this.#db, "hunters", id, name)))));
     const refs = parts.flatMap((part) => part.docs.map((item) => item.ref));
     for (let start = 0; start < refs.length; start += 400) {
       const batch = writeBatch(this.#db);
@@ -549,29 +561,29 @@ export class TrackerStore {
         if (!isDenied(error)) throw connectionError(error);
       }
     }
-    throw new TrackerError("share_failed", "Kod oluşturulamadı. Yeniden dene.");
+    throw new TrackerError("share_failed", t("Kod oluşturulamadı. Yeniden dene."));
   };
 
   /** Koddaki dünyaya katılır ve o dünyayı açar. */
   connect = async (input) => {
     const { getDoc, setDoc, deleteDoc, doc } = this.#fs;
     const { ownId, uid, worldId } = this.#state;
-    if (!uid) throw new TrackerError("not_ready", "Bağlantı henüz hazır değil. Birazdan yeniden dene.");
-    if (!isCompleteCode(input)) throw new TrackerError("bad_code", "6 karakterli kodu gir.");
+    if (!uid) throw new TrackerError("not_ready", t("Bağlantı henüz hazır değil. Birazdan yeniden dene."));
+    if (!isCompleteCode(input)) throw new TrackerError("bad_code", t("6 karakterli kodu gir."));
     const code = cleanCode(input);
     const session = await withTimeout(getDoc(doc(this.#db, "pairing_sessions", code))).catch((error) => {
       if (isDenied(error)) return null;
       throw connectionError(error);
     });
-    if (!session?.exists()) throw new TrackerError("not_found", "Kod bulunamadı ya da süresi doldu.");
+    if (!session?.exists()) throw new TrackerError("not_found", t("Kod bulunamadı ya da süresi doldu."));
     const { hunterId, role } = session.data();
-    if (hunterId === ownId) throw new TrackerError("own_code", "Bu kod kendi listene ait.");
+    if (hunterId === ownId) throw new TrackerError("own_code", t("Bu kod kendi listene ait."));
     try {
       await withTimeout(setDoc(doc(this.#db, "hunters", hunterId, "members", uid), {
         role, code, device: this.#device, joinedAt: this.#now(),
       }));
     } catch (error) {
-      if (isDenied(error)) throw new TrackerError("expired", "Bu kodun süresi dolmuş. Yeni bir kod iste.");
+      if (isDenied(error)) throw new TrackerError("expired", t("Bu kodun süresi dolmuş. Yeni bir kod iste."));
       throw connectionError(error);
     }
     await this.#storage.set(KEYS.role, role);
@@ -618,16 +630,16 @@ export class TrackerStore {
     const wantedGame = game ? gameId(game) : null;
     const known = exact ? null : resolveBoss(typed, wantedGame ?? undefined, { prefer: ownGames(this.#state) });
     const name = known?.name ?? String(typed).trim().slice(0, 120);
-    if (!name) throw new TrackerError("empty", "Boss adını yaz.");
+    if (!name) throw new TrackerError("empty", t("Boss adını yaz."));
     const target = wantedGame ?? known?.game ?? gameId("");
     const id = bossId(target, name);
     const gameTitle = isKnownGame(target) ? null : String(game || "Diğer").trim().slice(0, 80);
     const existing = this.#find(id);
     if (existing && (existing.added || existing.deaths > 0 || existing.slain)) {
-      throw new TrackerError("duplicate", `${existing.name} zaten listende.`);
+      throw new TrackerError("duplicate", t("{name} zaten listende.", { name: existing.name }));
     }
     if (!existing && this.#state.bosses.length >= BOSS_LIMIT) {
-      throw new TrackerError("limit", `Bir listede en çok ${BOSS_LIMIT} boss durabilir. Kullanmadıklarını sil.`);
+      throw new TrackerError("limit", t("Bir listede en çok {n} boss durabilir. Kullanmadıklarını sil.", { n: BOSS_LIMIT }));
     }
     const boss = { id, name, game: target, gameTitle };
     this.#do("add", boss);
@@ -712,7 +724,7 @@ export class TrackerStore {
     return writing;
   }
 
-  #sendWorldOp(op, { bosses, activeGame, tracked }) {
+  #sendWorldOp(op, { bosses, past, activeGame, tracked }) {
     const { writeBatch, deleteField } = this.#fs;
     switch (op.type) {
       case "game-add": {
@@ -725,10 +737,26 @@ export class TrackerStore {
         if (activeGame === op.id) changes.activeGame = null;
         if (gone.some((boss) => boss.id === tracked)) changes.tracked = null;
         const hunter = this.#hunter(op.world);
-        for (let start = 0; start === 0 || start < gone.length; start += 400) {
+        const refs = [...gone.map((boss) => this.#boss(boss.id, op.world)), ...past.filter((boss) => boss.game === op.id).map((boss) => this.#past(boss, op.world))];
+        for (let start = 0; start === 0 || start < refs.length; start += 400) {
           const batch = writeBatch(this.#db);
-          for (const boss of gone.slice(start, start + 400)) batch.delete(this.#boss(boss.id, op.world));
-          if (start + 400 >= gone.length) batch.update(hunter, changes);
+          for (const ref of refs.slice(start, start + 400)) batch.delete(ref);
+          if (start + 400 >= refs.length) batch.update(hunter, changes);
+          await batch.commit();
+        }
+      });
+      case "run": return this.#write(async () => {
+        const ending = endingRun(bosses, op);
+        for (let start = 0; start < ending.length; start += 200) {
+          const batch = writeBatch(this.#db);
+          for (const boss of ending.slice(start, start + 200)) {
+            const { id, ...record } = boss;
+            batch.set(this.#past({ id, endedAt: op.at }, op.world), { ...record, endedAt: op.at });
+            const fresh = freshBoss(boss);
+            if (fresh) batch.update(this.#boss(id, op.world), { deaths: 0, slain: false, slainAt: null, seconds: 0, added: fresh.added, history: [] });
+            else batch.delete(this.#boss(id, op.world));
+          }
+          if (start === 0 && ending.some((boss) => boss.id === tracked)) batch.update(this.#hunter(op.world), { tracked: null });
           await batch.commit();
         }
       });
@@ -772,17 +800,23 @@ export class TrackerStore {
   /** Oyunu kütüphaneye ekler. Listede olmayan oyunun görselleri ve renkleri `look` ile verilir. */
   addGame = (title, look = null) => {
     const clean = String(title).trim().slice(0, 80);
-    if (!clean) throw new TrackerError("empty", "Oyun adını yaz.");
+    if (!clean) throw new TrackerError("empty", t("Oyun adını yaz."));
     const id = gameId(clean);
-    if (this.#state.games.some((game) => game.id === id)) throw new TrackerError("duplicate", "Bu oyun zaten kütüphanende.");
+    if (this.#state.games.some((game) => game.id === id)) throw new TrackerError("duplicate", t("Bu oyun zaten kütüphanende."));
     const wanted = typeof look === "string" ? { cover: look } : look ?? {};
     const saved = cleanLook(wanted);
-    if ((wanted.cover && !saved.cover) || (wanted.hero && !saved.hero)) throw new TrackerError("bad_cover", "Görsel adresi https:// ile başlamalı.");
+    if ((wanted.cover && !saved.cover) || (wanted.hero && !saved.hero)) throw new TrackerError("bad_cover", t("Görsel adresi https:// ile başlamalı."));
     this.#apply({ type: "game-add", game: { id, title: isKnownGame(id) ? null : clean, ...saved, addedAt: this.#now() } });
     return id;
   };
 
-  /** Oyunu ve o oyundaki bütün boss kayıtlarını siler. */
+  /** Oyunu baştan başlatır: şimdiye kadarki sayılar biten tur olarak durur, bosslar sıfırdan sayılır. */
+  startRun = (id) => {
+    const op = { type: "run", id, at: this.#eventTime() };
+    return endingRun(this.#state.bosses, op).length ? this.#apply(op) : Promise.resolve(false);
+  };
+
+  /** Oyunu ve o oyundaki bütün boss kayıtlarını, eski turlarıyla birlikte siler. */
   removeGame = (id) => this.#apply({ type: "game-remove", id });
 
   setActiveGame = (id) => this.#apply({ type: "select", id });
@@ -799,12 +833,12 @@ export class TrackerStore {
   backup = () => makeBackup(this.#state, this.#now());
 
   /** Yedekteki oyunları ve bossları listeye yazar: aynı bossun kaydı yedektekiyle değişir, yedekte olmayanlara dokunulmaz. */
-  restoreBackup = async ({ games, bosses }) => {
+  restoreBackup = async ({ games, bosses, past = [] }) => {
     const { getDocFromServer, writeBatch } = this.#fs;
-    if (!this.canEdit || !this.#live) throw new TrackerError("not_ready", "Bağlantı henüz hazır değil. Birazdan yeniden dene.");
+    if (!this.canEdit || !this.#live) throw new TrackerError("not_ready", t("Bağlantı henüz hazır değil. Birazdan yeniden dene."));
     const { worldId } = this.#state;
     if (new Set([...this.#state.bosses, ...bosses].map((boss) => boss.id)).size > BOSS_LIMIT) {
-      throw new TrackerError("limit", `Bir listede en çok ${BOSS_LIMIT} boss durabilir.`);
+      throw new TrackerError("limit", t("Bir listede en çok {n} boss durabilir.", { n: BOSS_LIMIT }));
     }
     try {
       // Bağlantı yoksa baştan durur; yoksa yazılanlar sırada bekler ve sonradan habersizce gelir.
@@ -817,9 +851,9 @@ export class TrackerStore {
         batch = writeBatch(this.#db);
         count = events = 0;
       };
-      for (const { id, ...boss } of bosses) {
+      for (const { id, ...boss } of [...bosses, ...past]) {
         if (count === 400 || events + boss.history.length > BATCH_EVENTS) await send();
-        batch.set(this.#boss(id, worldId), boss);
+        batch.set(boss.endedAt ? this.#past({ id, endedAt: boss.endedAt }, worldId) : this.#boss(id, worldId), boss);
         count++;
         events += boss.history.length;
       }
@@ -841,7 +875,7 @@ export class TrackerStore {
 
   #allowed() {
     if (this.canEdit) return true;
-    this.#notify("error", this.#state.role === "observer" ? "Gözlemci olarak değişiklik yapamazsın." : "Bağlantı henüz hazır değil.");
+    this.#notify("error", this.#state.role === "observer" ? t("Gözlemci olarak değişiklik yapamazsın.") : t("Bağlantı henüz hazır değil."));
     return false;
   }
 
@@ -849,7 +883,7 @@ export class TrackerStore {
   async #write(action) {
     if (!this.#allowed()) return false;
     if (!this.#live) {
-      this.#notify("error", "Bu işlem için internet gerekiyor.");
+      this.#notify("error", t("Bu işlem için internet gerekiyor."));
       return false;
     }
     try {
@@ -857,7 +891,7 @@ export class TrackerStore {
       return true;
     } catch (error) {
       console.error(error);
-      this.#notify("error", isDenied(error) ? "Bu değişikliğe iznin yok." : "Değişiklik kaydedilemedi. Yeniden dene.");
+      this.#notify("error", isDenied(error) ? t("Bu değişikliğe iznin yok.") : t("Değişiklik kaydedilemedi. Yeniden dene."));
       return false;
     }
   }
@@ -874,6 +908,10 @@ export class TrackerStore {
 
   #boss(id, world = this.#state.worldId) {
     return this.#fs.doc(this.#db, "hunters", world, "bosses", id);
+  }
+
+  #past(boss, world) {
+    return this.#fs.doc(this.#db, "hunters", world, "past", pastKey(boss));
   }
 
   #find(id) {
@@ -893,7 +931,7 @@ export class TrackerStore {
 
 const connectionError = (error) => {
   console.error(error);
-  return new TrackerError("network", "Sunucuya ulaşılamadı. Bağlantını kontrol et.");
+  return new TrackerError("network", t("Sunucuya ulaşılamadı. Bağlantını kontrol et."));
 };
 
 /** Firestore çevrimdışıyken yazma sözü hiç bitmez; kullanıcı bekleyen işlemlerde sonsuza dek beklemesin. */

@@ -6,7 +6,7 @@ import { tracker } from "./tracker";
 
 const SERVER_STATE = {
   status: "loading", error: null, uid: null, ownId: null, worldId: null, role: "owner", offline: false, remindRecovery: false,
-  bosses: [], games: [], activeGame: null, tracked: null, members: [],
+  bosses: [], past: [], games: [], activeGame: null, tracked: null, members: [],
 };
 const noop = () => () => {};
 
@@ -14,8 +14,8 @@ const noop = () => () => {};
 export function useTracker(pending) {
   const state = useSyncExternalStore(tracker?.subscribe ?? noop, tracker?.getState ?? (() => SERVER_STATE), () => SERVER_STATE);
   const library = useMemo(
-    () => buildLibrary(pending && !state.games.some((game) => game.id === pending.id) ? [...state.games, pending] : state.games, state.bosses),
-    [state.games, state.bosses, pending],
+    () => buildLibrary(pending && !state.games.some((game) => game.id === pending.id) ? [...state.games, pending] : state.games, state.bosses, state.past),
+    [state.games, state.bosses, state.past, pending],
   );
   return { ...state, library, canEdit: state.status === "ready" && state.role !== "observer", connected: state.worldId !== null && state.worldId !== state.ownId };
 }

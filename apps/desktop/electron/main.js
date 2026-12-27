@@ -1,8 +1,8 @@
-const { app, BrowserWindow, globalShortcut, ipcMain, net, powerMonitor, protocol, screen, session, shell } = require('electron');
+const { app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain, net, powerMonitor, protocol, screen, session, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { clash, createPads, openReader, padLabel, readCombos } = require('./pads');
+const { clash, createPads, openReader, readCombos } = require('./pads');
 const { DEFAULTS, parseShortcut, readShortcuts } = require('./shortcuts');
 const updater = require('./updater');
 
@@ -52,6 +52,8 @@ const overlay = { enabled: false, visible: false };
 let shortcuts = { ...DEFAULTS };
 // Her işlem için koldan seçilen tuşlar; seçilmediyse `null`.
 let combos = readCombos(null, Object.keys(DEFAULTS));
+// Ölümü ekrandan sayma; yalnız ayarlardan açılır.
+let autoDeath = false;
 // status: none | available | downloading | restarting | failed
 let update = { status: 'none' };
 let updated = null;
@@ -65,13 +67,14 @@ function loadConfig() {
     const saved = JSON.parse(fs.readFileSync(configPath(), 'utf8'));
     shortcuts = readShortcuts(saved);
     combos = readCombos(saved.pad, Object.keys(DEFAULTS));
+    autoDeath = saved.autoDeath === true;
   } catch (error) {
     if (error.code !== 'ENOENT') console.error('Ayarlar okunamadı:', error);
   }
 }
 
 function saveConfig() {
-  const data = { version: 2, shortcut: shortcuts.overlay, deathShortcut: shortcuts.death, defeatShortcut: shortcuts.slay, undoShortcut: shortcuts.undo, pauseShortcut: shortcuts.pause, pad: combos };
+  const data = { version: 2, shortcut: shortcuts.overlay, deathShortcut: shortcuts.death, defeatShortcut: shortcuts.slay, undoShortcut: shortcuts.undo, pauseShortcut: shortcuts.pause, pad: combos, autoDeath };
   fs.writeFileSync(configPath(), JSON.stringify(data, null, 2));
 }
 
@@ -81,13 +84,13 @@ const send = (channel, data) => {
   for (const window of [mainWindow, overlayWindow]) window?.webContents.send(channel, data);
 };
 
-function createBrowserWindow(options, page) {
+function createBrowserWindow({ webPreferences, ...options }, page) {
   const window = new BrowserWindow({
     show: false,
     frame: false,
     ...options,
     ...OFFSCREEN,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true, nodeIntegration: false },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true, nodeIntegration: false, ...webPreferences },
   });
   const { webContents } = window;
   webContents.setWindowOpenHandler(({ url }) => {
@@ -128,7 +131,10 @@ function createMainWindow() {
 function openOverlay() {
   if (overlayWindow) return;
   const { bounds } = screen.getDisplayMatching(mainWindow?.getBounds() ?? screen.getPrimaryDisplay().bounds);
-  overlayWindow = createBrowserWindow({ ...bounds, transparent: true, hasShadow: false, resizable: false, skipTaskbar: true, alwaysOnTop: true }, 'overlay');
+  overlayWindow = createBrowserWindow({
+    ...bounds, transparent: true, hasShadow: false, resizable: false, skipTaskbar: true, alwaysOnTop: true,
+    webPreferences: { backgroundThrottling: false }, // panel gizliyken de ölüm sayılır
+  }, 'overlay');
   overlayWindow.setAlwaysOnTop(true, 'screen-saver');
   overlayWindow.on('closed', () => { overlayWindow = null; });
   overlay.enabled = true;
@@ -179,14 +185,16 @@ const ACTIONS = {
 };
 
 /** Arayüz gizliyse bildirim görünsün diye pencere kısa süreliğine açılır; bildirim bitince `overlay-idle` gelir. */
-function runAction(action) {
-  if (!overlayWindow) return;
+function peekOverlay() {
+  if (!overlayWindow || overlay.visible) return;
   clearTimeout(hideTimer);
-  if (!overlay.visible) {
-    overlayWindow.setIgnoreMouseEvents(true);
-    overlayWindow.showInactive();
-  }
-  overlayWindow.webContents.send('overlay-action', action);
+  overlayWindow.setIgnoreMouseEvents(true);
+  overlayWindow.showInactive();
+}
+
+function runAction(action) {
+  peekOverlay();
+  overlayWindow?.webContents.send('overlay-action', action);
 }
 
 function register(accelerator, action) {
@@ -204,12 +212,13 @@ function registerShortcuts() {
   return Object.keys(ACTIONS).filter((name) => !register(shortcuts[name], ACTIONS[name])).map((name) => shortcuts[name]);
 }
 
+// Mesajlar arayüzdeki sözlüğün anahtarıdır; pencere onları seçili dilde yazar.
 function setShortcut(name, value) {
   if (!(name in DEFAULTS)) return { ok: false, message: 'Bilinmeyen kısayol.' };
   const accelerator = parseShortcut(value);
   if (!accelerator) return { ok: false, message: 'Geçersiz kısayol. F1–F24 ya da Ctrl/Alt/Shift ile bir tuş kullan (örn. Alt+A).' };
   if (Object.entries(shortcuts).some(([other, used]) => other !== name && used === accelerator)) {
-    return { ok: false, message: `${accelerator} başka bir işlemde kullanılıyor.` };
+    return { ok: false, message: '{key} başka bir işlemde kullanılıyor.', values: { key: accelerator } };
   }
   globalShortcut.unregisterAll();
   const free = register(accelerator, () => {});
@@ -218,7 +227,7 @@ function setShortcut(name, value) {
     saveConfig();
   }
   registerShortcuts();
-  return free ? { ok: true, value: accelerator } : { ok: false, message: `${accelerator} başka bir program tarafından kullanılıyor.` };
+  return free ? { ok: true, value: accelerator } : { ok: false, message: '{key} başka bir program tarafından kullanılıyor.', values: { key: accelerator } };
 }
 
 // — Oyun kolu —
@@ -227,12 +236,10 @@ function setShortcut(name, value) {
 const FAKE_PAD = !app.isPackaged && process.env.KULLIYAT_FAKE_PAD;
 const pads = createPads({ combos: () => combos, onAction: (name) => ACTIONS[name](), open: FAKE_PAD ? require(FAKE_PAD) : openReader });
 
-const comboLabels = () => Object.fromEntries(Object.entries(combos).map(([name, combo]) => [name, combo && combo.map(padLabel).join(' + ')]));
-
 function setCombo(name, combo) {
   combos = { ...combos, [name]: combo };
   saveConfig();
-  return { ok: true, labels: comboLabels() };
+  return { ok: true, combos };
 }
 
 async function recordCombo(name) {
@@ -242,6 +249,26 @@ async function recordCombo(name) {
   const other = clash(result.combo, combos, name);
   return other ? { ok: false, message: 'Bu tuşlar başka bir işlemin tuşlarıyla karışır.' } : setCombo(name, result.combo);
 }
+
+// — Ölümü ekrandan sayma —
+
+function setAutoDeath(enabled) {
+  autoDeath = enabled === true;
+  saveConfig();
+  send('auto-death', autoDeath);
+  return autoDeath;
+}
+
+/** Panelin bulunduğu ekran. Görüntüyü yalnız panel penceresi, yalnız ayar açıkken alabilir. */
+async function screenSource() {
+  if (!autoDeath || !overlayWindow) return null;
+  const { id } = screen.getDisplayMatching(HIDDEN ? screen.getPrimaryDisplay().bounds : overlayWindow.getBounds());
+  const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } });
+  return (sources.find((source) => source.display_id === String(id)) ?? sources[0])?.id ?? null;
+}
+
+const allowed = (contents, permission) =>
+  permission === 'clipboard-sanitized-write' || (permission === 'media' && autoDeath && contents !== null && contents === overlayWindow?.webContents);
 
 // — Oyun arama —
 
@@ -324,13 +351,16 @@ on('window-minimize', () => mainWindow?.minimize());
 on('window-close', () => mainWindow?.close());
 on('overlay-toggle', () => setOverlayVisible(!overlay.visible));
 on('overlay-hover', (inside) => { if (overlay.visible) overlayWindow?.setIgnoreMouseEvents(inside !== true, { forward: true }); });
+on('overlay-peek', peekOverlay);
 on('update-install', installUpdate);
 on('overlay-idle', () => { if (!overlay.visible) overlayWindow?.hide(); });
-handle('get-state', () => ({ overlay: { ...overlay }, shortcuts: { ...shortcuts }, combos: comboLabels(), version: app.getVersion(), update: updateView(update), updated }));
+handle('get-state', () => ({ overlay: { ...overlay }, shortcuts: { ...shortcuts }, combos, autoDeath, version: app.getVersion(), update: updateView(update), updated }));
 handle('set-overlay', async (enabled) => {
   if (!enabled) await closeOverlay();
   return { failed: enabled ? openOverlay() ?? [] : [] };
 });
+handle('set-auto-death', setAutoDeath);
+handle('screen-source', screenSource);
 handle('check-update', checkUpdate);
 handle('steam', askSteam);
 handle('idle-seconds', () => Math.min(powerMonitor.getSystemIdleTime(), pads.idleSeconds()));
@@ -363,9 +393,8 @@ if (!app.requestSingleInstanceLock()) {
   });
   app.whenReady().then(() => {
     if (!DEV) protocol.handle('app', serveFile);
-    const allowed = new Set(['clipboard-sanitized-write']);
-    session.defaultSession.setPermissionRequestHandler((_contents, permission, done) => done(allowed.has(permission)));
-    session.defaultSession.setPermissionCheckHandler((_contents, permission) => allowed.has(permission));
+    session.defaultSession.setPermissionRequestHandler((contents, permission, done) => done(allowed(contents, permission)));
+    session.defaultSession.setPermissionCheckHandler(allowed);
     if (HIDDEN) session.defaultSession.on('will-download', (_event, item) => item.setSavePath(path.join(app.getPath('userData'), item.getFilename())));
     loadConfig();
     if (EXE) updated = updater.takeResult({ exe: EXE, dataDir: app.getPath('userData') });

@@ -692,3 +692,56 @@ test("yedek: dosyadan geri gelir, listedeki ötekilere dokunmaz", async () => {
   assert.deepEqual([boss(state, "Owl").deaths, boss(state, "Owl").note, boss(state, "Owl").history.length], [2, "sabır", 2]);
   assert.deepEqual([state.games[0].title, boss(state, "Dev").gameTitle, state.bosses.some((item) => item.name.startsWith("Malenia") && item.added)], ["Kendi Oyunum", "Kendi Oyunum", true]);
 });
+
+test("yeni tur: iki cihaz da görür, notlar kalır; yedek, oyun silme ve her şeyi silme eski turu da kapsar", async () => {
+  const { store } = await client("web");
+  const owl = store.addBoss("Owl", "Sekiro");
+  store.addDeath(owl); store.addDeath(owl); store.slay(owl);
+  const demon = store.addBoss("Demon of Hatred", "Sekiro");
+  store.addDeath(demon); store.setNote(demon, "şemsiye"); store.track(demon);
+  const friend = await client("desktop");
+  await friend.store.connect((await store.share("editor")).code);
+  await until(friend.store, (state) => state.bosses.length === 2 && boss(state, "Demon of Hatred").note === "şemsiye");
+
+  assert.equal(await friend.store.startRun("sekiro"), true);
+  for (const one of [store, friend.store]) {
+    const state = await until(one, (now) => now.past.length === 2 && now.bosses.length === 1);
+    assert.deepEqual([state.tracked, state.bosses[0].deaths, state.bosses[0].history, state.bosses[0].note], [null, 0, [], "şemsiye"]);
+    assert.deepEqual(state.past.map(({ name, deaths, slain }) => [name, deaths, slain]).sort(), [["Demon of Hatred", 1, false], ["Owl", 2, true]]);
+  }
+  assert.equal(await store.startRun("sekiro"), false);
+  store.addDeath(owl);
+  const now = await until(friend.store, (state) => boss(state, "Owl")?.deaths === 1);
+  assert.equal(now.past.length, 2);
+
+  const file = JSON.stringify(store.backup());
+  const other = await client("web");
+  await other.store.restoreBackup(readBackup(file));
+  await until(other.store, (state) => state.past.length === 2 && state.bosses.length === 2);
+  assert.equal(await other.store.removeGame("sekiro"), true);
+  await until(other.store, (state) => !state.past.length && !state.bosses.length);
+
+  const { ownId } = store.getState();
+  await store.deleteEverything();
+  const left = await fetch(`${DOCUMENTS}/hunters/${ownId}/past`, { headers: admin }).then((response) => response.json());
+  assert.deepEqual(left, {});
+});
+
+test("telefon: internetsiz başlatılan yeni tur bağlantı gelince bir kez gönderilir", async () => {
+  const storage = memoryStorage();
+  const first = await client("mobile", storage, { offline: true });
+  const owl = first.store.addBoss("Owl", "Sekiro");
+  first.store.addDeath(owl);
+  await until(first.store, (state) => boss(state, "Owl").deaths === 1);
+  await fs.disableNetwork(first.db);
+  first.store.addDeath(owl);
+  first.store.startRun("sekiro");
+  first.store.addDeath(owl);
+  await until(first.store, (state) => state.past[0]?.deaths === 2 && boss(state, "Owl").deaths === 1);
+  await fs.enableNetwork(first.db);
+  const { ownId } = first.store.getState();
+  const read = async (path) => (await fetch(`${DOCUMENTS}/hunters/${ownId}/${path}`, { headers: admin }).then((response) => response.json())).documents ?? [];
+  let [bosses, past] = [[], []];
+  for (const end = Date.now() + 6000; Date.now() < end && !(past.length && bosses[0]?.fields.deaths.integerValue === "1"); await wait(50)) [bosses, past] = [await read("bosses"), await read("past")];
+  assert.deepEqual([past.length, past[0].fields.deaths.integerValue, bosses.length, bosses[0].fields.deaths.integerValue], [1, "2", 1, "1"]);
+});

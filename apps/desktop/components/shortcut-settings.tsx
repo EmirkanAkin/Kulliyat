@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { Check } from "lucide-react"
+import { useT } from "@kulliyat/ui"
 import { bridge, type ShortcutName, type useDesktop } from "@/lib/electron"
 
 const ROWS: [ShortcutName, string][] = [
@@ -13,15 +14,16 @@ const ROWS: [ShortcutName, string][] = [
 ]
 
 export function ShortcutSettings({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
+  const t = useT()
   const { shortcuts, setShortcuts } = desktop
   return (
     <section className="card space-y-4">
       <div>
-        <h2 className="title text-[30px]">Oyundaki tuşlar</h2>
-        <p className="mt-2 text-muted">Kutuya tıkla ve kullanacağın tuşa bas. Tuşlar yalnız oyundaki panel açıkken çalışır. Panel görünmüyorsa oyunu “kenarlıksız pencere” yap.</p>
+        <h2 className="title text-[30px]">{t("Oyundaki tuşlar")}</h2>
+        <p className="mt-2 text-muted">{t("Kutuya tıkla ve kullanacağın tuşa bas. Tuşlar yalnız oyundaki panel açıkken çalışır. Panel görünmüyorsa oyunu “kenarlıksız pencere” yap.")}</p>
       </div>
       {ROWS.map(([name, label]) => (
-        <ShortcutField key={`${name}-${shortcuts[name]}`} name={name} label={label} current={shortcuts[name]} onSaved={(value) => setShortcuts({ ...shortcuts, [name]: value })} />
+        <ShortcutField key={`${name}-${shortcuts[name]}`} name={name} label={t(label)} current={shortcuts[name]} onSaved={(value) => setShortcuts({ ...shortcuts, [name]: value })} />
       ))}
     </section>
   )
@@ -41,6 +43,7 @@ function readKeys(event: React.KeyboardEvent) {
 type FieldProps = { name: ShortcutName; label: string; current: string; onSaved: (value: string) => void }
 
 function ShortcutField({ name, label, current, onSaved }: FieldProps) {
+  const t = useT()
   const [value, setValue] = useState(current)
   const [error, setError] = useState("")
   const changed = value !== current
@@ -48,9 +51,9 @@ function ShortcutField({ name, label, current, onSaved }: FieldProps) {
   const save = async (event: React.FormEvent) => {
     event.preventDefault()
     const result = await bridge()?.setShortcut(name, value)
-    if (!result) setError("Kısayollar yalnız masaüstü uygulamasında çalışır.")
+    if (!result) setError(t("Kısayollar yalnız masaüstü uygulamasında çalışır."))
     else if (result.ok) onSaved(result.value)
-    else setError(result.message)
+    else setError(t(result.message, result.values))
   }
 
   return (
@@ -75,7 +78,7 @@ function ShortcutField({ name, label, current, onSaved }: FieldProps) {
           }}
           className="field bg-ground font-semibold"
         />
-        <button type="submit" disabled={!changed} className="button-raised w-28">{changed ? "Kaydet" : <Check className="size-4" aria-label="Kayıtlı" />}</button>
+        <button type="submit" disabled={!changed} className="button-raised w-28">{changed ? t("Kaydet") : <Check className="size-4" aria-label={t("Kayıtlı")} />}</button>
       </div>
       <p id={`shortcut-error-${name}`} role="alert" className="mt-1.5 text-[15px] text-accent empty:hidden">{error}</p>
     </form>

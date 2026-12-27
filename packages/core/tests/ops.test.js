@@ -39,7 +39,7 @@ test("zamanı yazılmamış eski ölüm de geri alınır, sayı sıfırın altı
   assert.equal(applyOp([second], { type: "undo", boss, at: null })[0].deaths, 0);
 });
 
-const empty = { bosses: [], games: [], activeGame: null, tracked: null };
+const empty = { bosses: [], past: [], games: [], activeGame: null, tracked: null };
 const own = { id: "kendi", title: "Kendi", cover: null, hero: null, accent: "#aabbcc", ground: null, addedAt: 5 };
 
 test("oyun ekleme, seçme, takip ve silme listeye uygulanır; ikinci kez bir şey değiştirmez", () => {
@@ -62,6 +62,27 @@ test("listede olmayan boss takip edilince listeye de girer", () => {
   const world = applyWorldOp(empty, { type: "track", boss, at: 7 });
   assert.deepEqual([world.tracked, world.bosses[0].id, world.bosses[0].added, world.bosses[0].createdAt], [boss.id, boss.id, false, 7]);
   assert.equal(applyWorldOp(world, { type: "track", boss: null, at: 8 }).tracked, null);
+});
+
+test("yeni tur: sayılar eski tura geçer, oyun sıfırdan başlar, öteki oyunlara dokunulmaz", () => {
+  const mine = { id: "sekiro__benim", name: "Benim", game: "sekiro", gameTitle: null };
+  const other = { id: "bloodborne__logarius", name: "Logarius", game: "bloodborne", gameTitle: null };
+  const world = [
+    { type: "death", boss, at: 1 }, { type: "slay", boss, at: 2 }, { type: "add", boss: mine, at: 3 }, { type: "death", boss: mine, at: 4 },
+    { type: "note", boss: mine, note: "ateş", at: 5 }, { type: "death", boss: other, at: 6 }, { type: "track", boss: mine, at: 7 },
+  ].reduce(applyWorldOp, empty);
+  const op = { type: "run", id: "sekiro", at: 8 };
+  const next = applyWorldOp(world, op);
+  assert.deepEqual(next.past.map(({ id, deaths, slain, endedAt }) => [id, deaths, slain, endedAt]), [[boss.id, 1, true, 8], [mine.id, 1, false, 8]]);
+  assert.deepEqual(next.bosses.map(({ id, deaths, note, history }) => [id, deaths, note, history.length]), [[mine.id, 0, "ateş", 0], [other.id, 1, "", 1]]);
+  assert.equal(next.tracked, null);
+  assert.equal(applyWorldOp(next, op), next);
+
+  // Sunucu işlemi uyguladıktan sonra yeni turda ölünmüşse, tekrar gelen işlem o ölümü eskiye taşımaz.
+  const later = applyWorldOp(next, { type: "death", boss, at: 9 });
+  assert.equal(applyWorldOp(later, op), later);
+  assert.deepEqual(applyWorldOp(later, { type: "run", id: "sekiro", at: 10 }).past.map((old) => old.endedAt), [8, 8, 10]);
+  assert.deepEqual(applyWorldOp(later, { type: "game-remove", id: "sekiro" }).past, []);
 });
 
 test("deneme sunucusu ayarı: boş kapalı, 1 ve true açık, adres aynen, anlaşılmayan hata", () => {

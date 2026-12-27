@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AppState, StyleSheet } from 'react-native';
 import * as Updates from 'expo-updates';
+import { useT } from '@/lib/language';
 import { updateChecker, useUpdate } from '@/lib/updates';
 import { Body, Button, Panel } from './ui';
 
@@ -24,12 +25,13 @@ export function useAutoUpdate() {
 
 /** Yeni sürüm arka planda iner; basılmazsa sonraki açılışta kendiliğinden geçer. APK yalnız yerel parçalar değişince gerekir. */
 export function UpdateCard() {
+  const t = useT();
   const { status, next, apply } = useUpdate();
   if (status !== 'ready' && status !== 'apk') return null;
   return (
     <Panel style={styles.card}>
-      <Body size={14} style={styles.text}>{status === 'apk' ? 'Yeni sürüm çıktı. Üstüne kur, kayıtların durur.' : next ? `${next} sürümü hazır.` : 'Yeni sürüm hazır.'}</Body>
-      <Button label={status === 'apk' ? 'İndir' : 'Güncelle'} variant="accent" onPress={apply} />
+      <Body size={14} style={styles.text}>{status === 'apk' ? t('Yeni sürüm çıktı. Üstüne kur, kayıtların durur.') : next ? t('{version} sürümü hazır.', { version: next }) : t('Yeni sürüm hazır.')}</Body>
+      <Button label={status === 'apk' ? t('İndir') : t('Güncelle')} variant="accent" onPress={apply} />
     </Panel>
   );
 }

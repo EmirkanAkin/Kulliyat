@@ -65,6 +65,20 @@ test("geçersiz boss kaydı reddedilir", async () => {
   await assertSucceeds(updateDoc(doc(as("yoldas"), "hunters/sahip/bosses/sekiro__owl"), { deaths: 3 }));
 });
 
+test("biten tur: sahip ve yoldaş yazar, gözcü okur; belge adı turun bittiği anla uyuşmalı", async () => {
+  const past = (uid, id = "sekiro__owl~50") => doc(as(uid), `hunters/sahip/past/${id}`);
+  const ended = { ...record, endedAt: 50 };
+  for (const uid of ["gozcu", "yabanci"]) await assertFails(setDoc(past(uid), ended));
+  for (const bad of [record, { ...ended, endedAt: 51 }, { ...ended, endedAt: "50" }, { ...ended, deaths: -1 }, { ...ended, fazla: 1 }]) await assertFails(setDoc(past("sahip"), bad));
+  await assertFails(setDoc(past("sahip", "sekiro__owl"), ended));
+  await assertSucceeds(setDoc(past("yoldas"), ended));
+  await assertSucceeds(getDocs(collection(as("gozcu"), "hunters/sahip/past")));
+  await assertFails(getDocs(collection(as("yabanci"), "hunters/sahip/past")));
+  await assertFails(setDoc(doc(as("sahip"), "hunters/sahip/bosses/sekiro__owl"), ended));
+  await assertFails(deleteDoc(past("gozcu")));
+  await assertSucceeds(deleteDoc(past("sahip")));
+});
+
 test("üyelik yalnız geçerli kodla ve kodun rolüyle açılır", async () => {
   const path = (uid) => doc(as(uid), `hunters/sahip/members/${uid}`);
   await assertFails(setDoc(path("yeni"), member({ code: "ZZZZZZ" })));
@@ -179,6 +193,7 @@ test("yayın anahtarı: yalnız sahip üretir, anahtarı bilen yalnız okur, ana
   await assertFails(updateDoc(doc(as("obs"), "hunters/sahip/bosses/sekiro__owl"), { deaths: 9 }));
   await assertFails(updateDoc(doc(as("obs"), "hunters/sahip"), { tracked: null, activeGame: "x" }));
   await assertFails(getDocs(collection(as("obs"), "hunters/sahip/members")));
+  await assertFails(getDocs(collection(as("obs"), "hunters/sahip/past")));
   await assertFails(getDocs(collection(as("obs"), "hunters/sahip/watchers")));
   await assertSucceeds(getDocs(collection(as("sahip"), "hunters/sahip/watchers")));
 

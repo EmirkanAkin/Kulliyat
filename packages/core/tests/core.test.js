@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BOSS_ALIASES } from "../src/data/aliases.js";
 import { BOSSES } from "../src/data/bosses.js";
+import { ENGLISH } from "../src/data/english.js";
+import { KINDS } from "../src/data/kinds.js";
 import { MINOR_BOSSES } from "../src/data/minor-bosses.js";
 import {
   ACCENTS, GAMES, bossId, buildLibrary, bossesOf, cleanCode, convertLegacy, contrast, createCode, fold, formatDuration, gameArt, gameId, gameInfo, gamePalette, heroPosition, initials,
-  isCompleteCode, normalizeRole, paletteFromPixels, resolveBoss, searchBosses, searchGames, searchSteam, slug, splitBosses, splitName, suggestGame, summary,
+  formatDate, getLanguage, isCompleteCode, kindOf, needsRecovery, normalizeRole, onLanguage, pickLanguage, setLanguage, t, translator, paletteFromPixels, resolveBoss, searchBosses, searchGames, searchSteam, slug, splitBosses, splitName, suggestGame, summary,
 } from "../src/index.js";
 
 test("oyun adları tek kimliğe iner", () => {
@@ -173,8 +175,63 @@ test("kütüphane bütün bossları gösterir, kaydı olanı işler", () => {
   const [game] = buildLibrary([{ id: "dark-souls-ii", title: "Dark Souls II", cover: null, addedAt: 0 }], [record]);
   assert.equal(game.fullTitle, "Dark Souls II");
   assert.equal(game.bosses.length, bossesOf("dark-souls-ii").length);
-  assert.deepEqual([game.slain, game.deaths, game.progress], [1, 3, 2]);
+  assert.deepEqual([game.slain, game.deaths, game.progress], [1, 3, 0]);
+  assert.deepEqual(game.runs, []);
   assert.deepEqual(summary([record]), { total: 1, slain: 1, deaths: 3, seconds: 9 });
+});
+
+test("boss türleri: yüzde yalnız ana bosslardan çıkar, hikâye bitince 100 olur", () => {
+  for (const [game, kinds] of Object.entries(KINDS)) {
+    const names = Object.values(kinds).flat();
+    for (const name of names) assert.ok(BOSSES[game]?.includes(name), `${game}: ${name}`);
+    assert.equal(new Set(names).size, names.length, game);
+    assert.ok(!(kinds.main && kinds.side), game);
+  }
+  const kill = (game, name) => ({ id: bossId(game, name), name, game, gameTitle: null, deaths: 1, slain: true, slainAt: 5, seconds: 0, added: false, history: [] });
+  const main = KINDS.bloodborne.main.map((name) => kill("bloodborne", name));
+  const [half] = buildLibrary([], [...main.slice(0, 4), kill("bloodborne", "Orphan of Kos"), kill("bloodborne", "Benim Bossum")]);
+  assert.equal(half.progress, 50);
+  assert.deepEqual(half.groups.map(({ kind, slain }) => [kind, slain]), [["main", 4], ["side", 1], ["dlc", 1]]);
+  assert.equal(buildLibrary([], main)[0].progress, 100);
+  const [own] = buildLibrary([], [{ ...kill("kendi", "Dev"), gameTitle: "Kendi" }]);
+  assert.deepEqual([own.progress, own.groups], [100, [{ kind: "main", total: 1, slain: 1 }]]);
+  assert.equal(kindOf({ id: bossId("sekiro", "Lady Butterfly"), game: "sekiro" }), "side");
+});
+
+test("biten turlar oyunun altında sırayla durur, toplamlar hepsini sayar", () => {
+  const owl = (deaths, slain) => ({ id: "sekiro__owl", name: "Owl", game: "sekiro", gameTitle: null, deaths, slain, slainAt: null, seconds: 0, added: false, note: "", history: [], createdAt: 1 });
+  const [game] = buildLibrary([], [owl(2, false)], [{ ...owl(9, true), endedAt: 20 }, { ...owl(30, true), endedAt: 10 }]);
+  assert.deepEqual(game.runs.map(({ number, endedAt, deaths }) => [number, endedAt, deaths]), [[1, 10, 30], [2, 20, 9]]);
+  assert.deepEqual([game.deaths, game.allDeaths, game.slain, game.allSlain], [2, 41, 0, 2]);
+  assert.equal(game.runs[0].bosses.length, bossesOf("sekiro").length);
+  // Yeni turda henüz bir şey sayılmasa da oyun listede kalır.
+  assert.equal(buildLibrary([], [], [{ ...owl(9, true), endedAt: 20 }])[0].runs.length, 1);
+  // Kurtarma kodu hatırlatması eski turun ölümlerini de sayar.
+  const state = { status: "ready", remindRecovery: true, ownId: "a", worldId: "a", bosses: [] };
+  assert.deepEqual([needsRecovery({ ...state, past: [owl(10, true)] }), needsRecovery({ ...state, past: [owl(9, true)] })], [true, false]);
+});
+
+test("dil: karşılıkların yer tutucuları aynı, açılış dili doğru seçilir", () => {
+  const holes = (text) => [...new Set(text.match(/\{\w+\}/g) ?? [])].sort().join();
+  for (const [turkish, found] of Object.entries(ENGLISH)) {
+    for (const english of [found].flat()) assert.ok(english && (Array.isArray(found) || holes(english) === holes(turkish)), turkish);
+    if (Array.isArray(found)) assert.ok(found.length === 2 && holes(found[1]) === holes(turkish), turkish);
+    assert.doesNotMatch([found].flat().join(" "), /[çğışÇĞİŞ]/, turkish);
+  }
+  assert.equal(translator("tr")("{n} sa", { n: 2 }), "2 sa");
+  assert.equal(translator("en")("Karşılığı olmayan metin"), "Karşılığı olmayan metin");
+  assert.deepEqual([pickLanguage("en", { device: "tr-TR" }), pickLanguage(null, { device: "tr" }), pickLanguage("xx", { device: "de-DE" }), pickLanguage(null), pickLanguage(null, { returning: true, device: "en-US" })], ["en", "tr", "en", "en", "tr"]);
+
+  let heard = 0;
+  const stop = onLanguage(() => heard++);
+  try {
+    setLanguage("en"); setLanguage("en"); setLanguage("xx");
+    assert.deepEqual([getLanguage(), heard, t("{n} sa", { n: 2 }), formatDuration(3725), formatDate(Date.UTC(2026, 11, 27, 12))], ["en", 1, "2h", "1h 2m", "27 December"]);
+  } finally {
+    setLanguage("tr");
+    stop();
+  }
+  assert.equal(formatDate(Date.UTC(2026, 11, 27, 12), "date"), "27 Aralık 2026");
 });
 
 test("süre yazımı", () => {

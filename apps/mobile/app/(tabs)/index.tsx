@@ -3,6 +3,7 @@ import { Animated, Pressable, ScrollView, StyleSheet, View, useWindowDimensions 
 import { useRouter } from 'expo-router';
 import { formatDuration, splitName, type LibraryBoss, type LibraryGame } from '@kulliyat/core';
 import { Backdrop } from '@/components/art';
+import { confirmRun } from '@/components/confirm';
 import { GameStrip } from '@/components/game-strip';
 import { Gate } from '@/components/gate';
 import { Icon } from '@/components/icon';
@@ -10,6 +11,7 @@ import { Notes } from '@/components/notes';
 import { Body, Button, IconButton, Title } from '@/components/ui';
 import { die, slay } from '@/lib/actions';
 import { refOf, useList, useTheme } from '@/lib/hooks';
+import { useT } from '@/lib/language';
 import { titleSize } from '@/lib/look';
 import { GUTTER, LIST_END } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
@@ -21,6 +23,7 @@ export default function NowScreen() {
 }
 
 function Now({ game }: { game: LibraryGame }) {
+  const t = useT();
   const router = useRouter();
   const { height } = useWindowDimensions();
   const { boss, met, waiting, canEdit, select } = useList();
@@ -34,13 +37,13 @@ function Now({ game }: { game: LibraryGame }) {
         {boss ? <Fight key={boss.id} boss={boss} game={game} next={others[0]} canEdit={canEdit} /> : (
           <>
             <Title accessibilityRole="header" size={36}>{game.title}</Title>
-            <Body tone="muted" style={styles.empty}>Bu oyunda henüz boss yok.</Body>
-            {canEdit && <Button label="İlk bossu ekle" variant="accent" size="large" onPress={() => router.push('/add-boss')} />}
+            <Body tone="muted" style={styles.empty}>{t('Bu oyunda henüz boss yok.')}</Body>
+            {canEdit && <Button label={t('İlk bossu ekle')} variant="accent" size="large" onPress={() => router.push('/add-boss')} />}
           </>
         )}
         {others.length > 0 && (
           <View style={styles.others}>
-            <Body size={13} weight="bold" tone="muted">Hâlâ yaşıyor</Body>
+            <Body size={13} weight="bold" tone="muted">{t('Hâlâ yaşıyor')}</Body>
             {others.map((item) => <Waiting key={item.id} boss={item} onPress={() => select(game.id, item.id)} />)}
           </View>
         )}
@@ -51,6 +54,7 @@ function Now({ game }: { game: LibraryGame }) {
 
 /** Şu an savaşılan boss: ad, ölüm sayısı ve büyük düğmeler. */
 function Fight({ boss, game, next, canEdit }: { boss: LibraryBoss; game: LibraryGame; next?: LibraryBoss; canEdit: boolean }) {
+  const t = useT();
   const router = useRouter();
   const colors = useTheme();
   const { width } = useWindowDimensions();
@@ -60,7 +64,7 @@ function Fight({ boss, game, next, canEdit }: { boss: LibraryBoss; game: Library
   const target = refOf(boss, game);
   const { title, epithet } = splitName(boss.name);
   const digits = String(boss.deaths).length;
-  const time = boss.seconds >= 60 ? `${formatDuration(Math.floor(boss.seconds / 60) * 60)} ${boss.slain ? 'sürdü' : 'savaştın'}` : '';
+  const time = boss.seconds >= 60 ? t(boss.slain ? '{time} sürdü' : '{time} savaştın', { time: formatDuration(Math.floor(boss.seconds / 60) * 60) }) : '';
 
   // Sayı başka bir cihazdan artsa da zıplar.
   useEffect(() => {
@@ -80,28 +84,33 @@ function Fight({ boss, game, next, canEdit }: { boss: LibraryBoss; game: Library
           <Title accessibilityRole="header" size={titleSize(title, width - 2 * GUTTER - 24 - digits * 28, 36)}>{title}</Title>
           <Body size={14} tone="muted">{epithet || time || game.title}</Body>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${boss.deaths} ölüm. Geçmişi aç`} onPress={() => router.push({ pathname: '/boss', params: { id: boss.id } })} style={styles.deaths}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('{n} ölüm. Geçmişi aç', { n: boss.deaths })} onPress={() => router.push({ pathname: '/boss', params: { id: boss.id } })} style={styles.deaths}>
           <Animated.View style={{ transform: [{ scale }] }}>
             <Title size={60} style={[styles.number, { color: colors.accent }]}>{boss.deaths}</Title>
           </Animated.View>
           <View style={styles.label}>
-            <Body size={13} tone="muted">ölüm</Body>
+            <Body size={13} tone="muted">{t('ölüm', { n: boss.deaths })}</Body>
             <Icon name="chevron-right" size={13} color={colors.muted} />
           </View>
         </Pressable>
       </View>
-      {!canEdit ? boss.slain && <Body weight="bold" style={styles.killed}>Kesildi</Body> : boss.slain ? (
+      {!canEdit ? boss.slain && <Body weight="bold" style={styles.killed}>{t('Kesildi')}</Body> : boss.slain ? (
         <>
           {next
-            ? <Button label={`Sıradaki: ${splitName(next.name).title}`} variant="accent" size="large" onPress={() => select(game.id, next.id)} style={styles.big} />
-            : <Body style={styles.killed}>Bu oyunda kesilmeyen boss kalmadı.</Body>}
-          <Button label="Kesilmedi yap" icon="undo" onPress={() => tracker.restore(target)} style={styles.under} />
+            ? <Button label={t('Sıradaki: {name}', { name: splitName(next.name).title })} variant="accent" size="large" onPress={() => select(game.id, next.id)} style={styles.big} />
+            : (
+              <>
+                <Body style={styles.killed}>{t('Bu oyunda kesilmeyen boss kalmadı.')}</Body>
+                <Button label={t('Yeni tur başlat')} variant="accent" size="large" onPress={() => confirmRun(game)} style={styles.under} />
+              </>
+            )}
+          <Button label={t('Kesilmedi yap')} icon="undo" onPress={() => tracker.restore(target)} style={styles.under} />
         </>
       ) : (
         <View style={[styles.actions, styles.big]}>
-          <Button label="Öldüm" variant="accent" size="large" onPress={() => die(target)} style={styles.died} />
+          <Button label={t('Öldüm')} variant="accent" size="large" onPress={() => die(target)} style={styles.died} />
           <Button
-            label="Kestim"
+            label={t('Kestim')}
             variant="light"
             size="large"
             style={styles.slain}
@@ -110,7 +119,7 @@ function Fight({ boss, game, next, canEdit }: { boss: LibraryBoss; game: Library
               slay(target);
             }}
           />
-          <IconButton icon="undo" label="Son ölümü geri al" large disabled={!boss.deaths} onPress={() => tracker.undoDeath(target)} />
+          <IconButton icon="undo" label={t('Son ölümü geri al')} large disabled={!boss.deaths} onPress={() => tracker.undoDeath(target)} />
         </View>
       )}
     </>
@@ -118,10 +127,11 @@ function Fight({ boss, game, next, canEdit }: { boss: LibraryBoss; game: Library
 }
 
 function Waiting({ boss, onPress }: { boss: LibraryBoss; onPress: () => void }) {
+  const t = useT();
   const colors = useTheme();
   const { title } = splitName(boss.name);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${boss.deaths} ölüm`} onPress={onPress} style={({ pressed }) => [styles.waiting, { borderColor: colors.line, opacity: pressed ? 0.7 : 1 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${t('{n} ölüm', { n: boss.deaths })}`} onPress={onPress} style={({ pressed }) => [styles.waiting, { borderColor: colors.line, opacity: pressed ? 0.7 : 1 }]}>
       <Body numberOfLines={1} style={styles.name}>{title}</Body>
       <Title size={18}>{boss.deaths}</Title>
     </Pressable>

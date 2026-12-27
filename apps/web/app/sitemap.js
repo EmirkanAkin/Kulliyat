@@ -1,5 +1,6 @@
 import { SITE } from "@kulliyat/core";
 
 export default function sitemap() {
-  return [{ url: SITE, changeFrequency: "monthly", priority: 1 }];
+  const languages = { tr: SITE, en: `${SITE}/en` };
+  return Object.values(languages).map((url) => ({ url, changeFrequency: "monthly", priority: 1, alternates: { languages } }));
 }

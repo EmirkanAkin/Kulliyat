@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bossId, bossOnStream, lastSession, readBackup, readStreamHash, sessionTime, streamUrl } from "../src/index.js";
+import { makeBackup } from "../src/backup.js";
 import { applyOp } from "../src/ops.js";
 
 const boss = (name, extra = {}) => ({ id: bossId("sekiro", name), name, game: "sekiro", gameTitle: null, deaths: 0, slain: false, slainAt: null, seconds: 0, added: false, note: "", history: [], createdAt: 1, ...extra });
@@ -22,8 +23,9 @@ test("son oturum: üç saatten uzun ara verilince yenisi başlar", () => {
 
 test("yayın adresi: anahtar okunur, bozuk adres reddedilir", () => {
   const url = streamUrl("ABCDEFGHJKMNPQRS", { plain: true });
-  assert.deepEqual(readStreamHash(new URL(url).hash), { key: "ABCDEFGHJKMNPQRS", plain: true });
-  assert.deepEqual(readStreamHash("#ABC"), { key: null, plain: false });
+  assert.deepEqual(readStreamHash(new URL(url).hash), { key: "ABCDEFGHJKMNPQRS", plain: true, language: "tr" });
+  assert.equal(readStreamHash(new URL(streamUrl("ABCDEFGHJKMNPQRS", { language: "en" })).hash).language, "en");
+  assert.deepEqual(readStreamHash("#ABC"), { key: null, plain: false, language: "tr" });
 });
 
 test("yayında görünen boss: seçilen, sonra ölünen, sonra kesilen", () => {
@@ -48,7 +50,16 @@ test("yedek: bozuk alanlar düzelir, yabancı dosya reddedilir", () => {
   assert.equal(bosses.length, 1);
   const [owl] = bosses;
   assert.deepEqual([owl.id, owl.deaths, owl.seconds, owl.slainAt, owl.note.length, owl.history], ["sekiro__owl", 0, 12, null, 1000, [{ kind: "died", at: 4 }]]);
-  for (const bad of ["", "{}", "[]", '{"app":"kulliyat","version":2,"games":[],"bosses":[]}']) assert.throws(() => readBackup(bad), /yedek|yedeği/);
+  for (const bad of ["", "{}", "[]", '{"app":"kulliyat","version":3,"games":[],"bosses":[]}']) assert.throws(() => readBackup(bad), /yedek|yedeği/);
+});
+
+test("yedek: biten turlar da gider gelir, tur yoksa dosya eski sürümde de açılır", () => {
+  const owl = boss("Owl", died(5));
+  const past = [{ ...owl, endedAt: 9 }];
+  assert.equal(makeBackup({ games: [], bosses: [owl], past: [] }, 1).version, 1);
+  const file = JSON.stringify(makeBackup({ games: [], bosses: [], past: [...past, { ...owl, endedAt: -1 }, { endedAt: 4 }, { ...owl, endedAt: 2 ** 60 }] }, 1));
+  assert.equal(JSON.parse(file).version, 2);
+  assert.deepEqual(readBackup(file).past, past);
 });
 
 test("not: kaydı olmayan bossa da yazılır, ikinci kez uygulanınca bir şey değişmez", () => {

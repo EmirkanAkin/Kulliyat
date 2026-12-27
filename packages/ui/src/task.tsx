@@ -1,10 +1,11 @@
 "use client"
 
 import { useState } from "react"
+import { t } from "../../core/src/index.js"
 
 export type Notify = (type: "info" | "error", message: string) => void
 
-export const messageOf = (error: unknown) => (error instanceof Error ? error.message : "Bir sorun oluştu.")
+export const messageOf = (error: unknown) => (error instanceof Error ? error.message : t("Bir sorun oluştu."))
 
 /** Sunucuya giden işlemlerin bekleme ve hata durumu. */
 export function useTask() {

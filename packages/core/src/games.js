@@ -1,4 +1,5 @@
 import { GAME_ALIASES } from "./data/aliases.js";
+import { t } from "./language.js";
 import { fold, slug } from "./text.js";
 
 export const OTHER_GAME = "diger";
@@ -83,7 +84,7 @@ export const isKnownGame = (id) => BY_ID.has(id);
 export function gameInfo(id, customTitle) {
   const known = BY_ID.get(id);
   if (known) return known;
-  const title = customTitle || (id === OTHER_GAME ? "Diğer" : id);
+  const title = customTitle || (id === OTHER_GAME ? t("Diğer") : id);
   return { id, title, fullTitle: title, studio: "" };
 }
 

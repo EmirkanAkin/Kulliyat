@@ -1,21 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GAMES, gameId, gameInfo, ownGames } from "@kulliyat/core";
-import { Backdrop, StatsContent, paletteStyle } from "@kulliyat/ui";
-import AddGame from "../components/AddGame";
-import FireEmbers from "../components/FireEmbers";
-import GameView from "../components/GameView";
-import Header from "../components/Header";
-import Landing from "../components/Landing";
-import PairingDialog from "../components/PairingDialog";
-import Toast from "../components/Toast";
+import { Backdrop, StatsContent, paletteStyle, useT } from "@kulliyat/ui";
 import { useMounted, usePreference, useSound, useToast, useTracker } from "../lib/hooks";
+import { followLanguage } from "../lib/language";
 import { isReturning, tracker, whenReady } from "../lib/tracker";
+import AddGame from "./AddGame";
+import FireEmbers from "./FireEmbers";
+import GameView from "./GameView";
+import Header from "./Header";
+import Landing from "./Landing";
+import LanguageSwitch from "./LanguageSwitch";
+import PairingDialog from "./PairingDialog";
+import Toast from "./Toast";
 
 const ROLE_TEXT = { editor: "Yoldaşının listesindesin, birlikte ekleyip sayıyorsunuz.", observer: "Yoldaşının listesini canlı izliyorsun." };
 
 export default function Home() {
+  const t = useT();
   // Yeni seçilen oyun, kaydı sunucuya yazılana kadar da ekranda durur.
   const [pending, setPending] = useState(null);
   const state = useTracker(pending);
@@ -26,6 +29,8 @@ export default function Home() {
   const [savedGame, setSavedGame] = usePreference("selected_game", "");
   const [view, setView] = useState("bosses");
   const [dialog, setDialog] = useState(null); // "pair" | "recover" | "add" | null
+
+  useEffect(followLanguage, []);
 
   const { library, connected, status } = state;
   const prefer = ownGames(state);
@@ -64,7 +69,7 @@ export default function Home() {
     }
     if (target !== game.id) {
       select(target);
-      showToast("info", `${name}, ${gameInfo(target).title} oyununa eklendi.`);
+      showToast("info", t("{boss}, {game} oyununa eklendi.", { boss: name, game: gameInfo(target).title }));
     }
     return true;
   };
@@ -78,10 +83,14 @@ export default function Home() {
     remindLater: tracker?.remindLater,
     note: tracker?.setNote,
     remove: (boss) => tracker.removeBoss(boss.id),
+    startRun: async (target) => {
+      if (await tracker.startRun(target.id)) showToast("info", t("{n}. tur başladı.", { n: target.runs.length + 2 }));
+    },
   };
 
   return (
     <div style={paletteStyle(colors)} className={`relative min-h-dvh overflow-x-clip bg-ground text-ink transition-colors duration-300 ${mounted ? "" : "first-paint"}`}>
+      <title>{t("Külliyat: boss ve ölüm sayacı")}</title>
       {!landing && view === "bosses" && <Backdrop game={colors} bright={kindled} className="absolute inset-x-0 top-0 h-[460px]" />}
       {kindled && <FireEmbers deaths={state.bosses.reduce((total, boss) => total + boss.deaths, 0)} />}
       <Header
@@ -93,28 +102,29 @@ export default function Home() {
         onPair={() => setDialog("pair")}
         onLeave={async () => {
           await tracker.disconnect();
-          showToast("info", "Kendi listene döndün.");
+          showToast("info", t("Kendi listene döndün."));
         }}
         sound={sound}
         kindled={kindled}
         onKindle={() => setKindled(!kindled)}
       />
-      {connected && status === "ready" && <p role="status" className="relative mx-auto max-w-[1200px] px-5 text-muted md:hidden">{ROLE_TEXT[state.role]}</p>}
+      {connected && status === "ready" && <p role="status" className="relative mx-auto max-w-[1200px] px-5 text-muted md:hidden">{t(ROLE_TEXT[state.role])}</p>}
 
       {landing ? (
         <Landing onPick={({ title }) => addGame(title)} onAdd={() => setDialog("add")} />
       ) : !game ? (
         <main className="relative mx-auto max-w-[1200px] px-5 pt-16 md:px-6">
           {status === "error" ? (
-            <div role="alert" className="flex flex-wrap items-center gap-4"><p>{state.error}</p><button type="button" onClick={tracker.start} className="button-raised">Şimdi dene</button></div>
+            <div role="alert" className="flex flex-wrap items-center gap-4"><p>{state.error}</p><button type="button" onClick={tracker.start} className="button-raised">{t("Şimdi dene")}</button></div>
           ) : (
-            <p role="status" className="text-[19px] text-muted">{status === "loading" ? "Listen açılıyor…" : "Bu listede henüz oyun yok."}</p>
+            <p role="status" className="text-[19px] text-muted">{status === "loading" ? t("Listen açılıyor…") : t("Bu listede henüz oyun yok.")}</p>
           )}
-          {state.canEdit && <button type="button" onClick={() => setDialog("add")} className="button-accent mt-6">Oyun ekle</button>}
+          {state.canEdit && <button type="button" onClick={() => setDialog("add")} className="button-accent mt-6">{t("Oyun ekle")}</button>}
         </main>
       ) : view === "stats" ? (
         <main className="relative mx-auto max-w-[1200px] px-5 pt-8 pb-14 md:px-6">
-          <StatsContent library={library} bosses={state.bosses} onSelect={select} notify={showToast} />
+          <StatsContent library={library} onSelect={select} notify={showToast} />
+          <LanguageSwitch className="mt-12" />
         </main>
       ) : (
         <GameView
@@ -132,18 +142,18 @@ export default function Home() {
           start={dialog === "recover" ? "recover" : "menu"}
           canDelete={state.ownId !== null}
           members={state.members}
-          count={state.bosses.length}
+          count={state.bosses.length + state.past.length}
           canEdit={state.canEdit}
           notify={showToast}
           onClose={() => setDialog(null)}
           onRecovered={() => {
             setDialog(null);
-            showToast("info", "Listen bu cihaza taşındı.");
+            showToast("info", t("Listen bu cihaza taşındı."));
           }}
           onConnected={(role) => {
             setDialog(null);
             setPending(null);
-            showToast("info", ROLE_TEXT[role]);
+            showToast("info", t(ROLE_TEXT[role]));
           }}
         />
       )}

@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { mock, test } = require('node:test');
-const { clash, createMatcher, createPads, createRecorder, openReader, padLabel, readCombos } = require('../electron/pads');
+const { clash, createMatcher, createPads, createRecorder, openReader, readCombos } = require('../electron/pads');
 
 const LB_RB = ['xbox:LB', 'xbox:RB'];
 
@@ -29,7 +29,6 @@ test('kol: seçim kaydı, çakışma ve bozuk ayar', () => {
   assert.equal(clash([...LB_RB, 'xbox:A'], { death: LB_RB, slay: null }, 'slay'), 'death');
   assert.equal(clash(LB_RB, { death: LB_RB }, 'death'), null);
   assert.deepEqual(readCombos({ death: LB_RB, slay: ['xbox:A'], undo: 'x', pause: ['<b>', 'xbox:A'] }, ['death', 'slay', 'undo', 'pause']), { death: LB_RB, slay: null, undo: null, pause: null });
-  assert.deepEqual(['ps:L1', 'kol:5', 'kol:Sol'].map(padLabel), ['L1', '5. tuş', 'Sol']);
 });
 
 /** Windows'un kol işlevlerinin yerine geçer. */

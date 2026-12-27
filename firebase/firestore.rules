@@ -109,23 +109,33 @@ service cloud.firestore {
         allow delete: if signedIn() && request.auth.uid == uid;
       }
 
-      match /bosses/{bossId} {
-        function validBoss(data) {
-          return data.keys().hasOnly(['name', 'game', 'gameTitle', 'deaths', 'slain', 'slainAt', 'seconds', 'added', 'note', 'history', 'createdAt'])
-            && data.name is string && data.name.size() > 0 && data.name.size() <= 120
-            && data.game is string && data.game.size() > 0 && data.game.size() <= 100
-            && (data.gameTitle == null || (data.gameTitle is string && data.gameTitle.size() <= 80))
-            && data.deaths is int && data.deaths >= 0 && data.deaths <= 1000000
-            && data.seconds is int && data.seconds >= 0
-            && data.slain is bool && data.added is bool
-            && (data.slainAt == null || data.slainAt is number)
-            && data.get('note', '') is string && data.get('note', '').size() <= 1000
-            && data.history is list && data.history.size() <= 3000
-            && data.createdAt is number;
-        }
+      function validBoss(data) {
+        return data.keys().hasOnly(['name', 'game', 'gameTitle', 'deaths', 'slain', 'slainAt', 'seconds', 'added', 'note', 'history', 'createdAt', 'endedAt'])
+          && data.name is string && data.name.size() > 0 && data.name.size() <= 120
+          && data.game is string && data.game.size() > 0 && data.game.size() <= 100
+          && (data.gameTitle == null || (data.gameTitle is string && data.gameTitle.size() <= 80))
+          && data.deaths is int && data.deaths >= 0 && data.deaths <= 1000000
+          && data.seconds is int && data.seconds >= 0
+          && data.slain is bool && data.added is bool
+          && (data.slainAt == null || data.slainAt is number)
+          && data.get('note', '') is string && data.get('note', '').size() <= 1000
+          && data.history is list && data.history.size() <= 3000
+          && data.createdAt is number;
+      }
 
+      match /bosses/{bossId} {
         allow read: if isOwner() || isMember() || isWatcher();
-        allow create, update: if (isOwner() || isEditor()) && validBoss(request.resource.data);
+        allow create, update: if (isOwner() || isEditor()) && validBoss(request.resource.data) && !('endedAt' in request.resource.data);
+        allow delete: if isOwner() || isEditor();
+      }
+
+      // Biten turların kayıtları. Belge adı bossun kimliği ve turun bittiği andır. Yayın ekranı bunları okumaz.
+      match /past/{record} {
+        allow read: if isOwner() || isMember();
+        allow create, update: if (isOwner() || isEditor())
+          && validBoss(request.resource.data)
+          && request.resource.data.endedAt is int
+          && record.matches('^.+~' + string(request.resource.data.endedAt) + '$');
         allow delete: if isOwner() || isEditor();
       }
 

@@ -1,3 +1,19 @@
+## 3.0.0
+
+**Yeni tur**
+- Aynı oyunu baştan oynarken "Yeni tur başlat" de: bosslar sıfırdan başlar, eski turun sayıları durur. Notların yeni tura geçer.
+- Eski turlara listenin üstünden bakılır; bir bossta önceki turda kaç kere öldüğün de yazar.
+
+**İngilizce**
+- Web, masaüstü, telefon ve yayın ekranı artık İngilizce de kullanılabiliyor. İlk açılışta cihazının diline uyar, sonra istediğin zaman değiştirirsin.
+
+**Bosslar**
+- Ana, yan ve ek paket bossları ayrı gösteriliyor. İlerleme ana bosslara göre hesaplanıyor; yan ve ek paket bosslarının sayısı yanında yazıyor.
+
+**Kendiliğinden sayma (masaüstü, deneysel)**
+- Oyundaki panel açıkken ekranda "YOU DIED" yazınca ölüm kendiliğinden eklenir. Elden Ring, Dark Souls, Demon's Souls ve Bloodborne için.
+- Kapalı gelir, Ayarlar'dan açılır. Yanlış sayarsa `F6` geri alır. Görüntü saklanmaz ve bilgisayarından çıkmaz.
+
 ## 2.5.0
 
 **Yayın ekranı**

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NoticeBar } from '@/components/notice';
 import { useAutoUpdate } from '@/components/update-card';
 import { ListProvider, useTheme } from '@/lib/hooks';
+import { loadLanguage } from '@/lib/language';
 import { FONTS } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
 
@@ -36,13 +37,17 @@ export default function RootLayout() {
     [FONTS.title]: require('@/assets/fonts/BarlowCondensed-SemiBold.ttf'),
   });
   useAutoUpdate();
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    tracker.start();
+    loadLanguage().then(() => {
+      setReady(true);
+      tracker.start();
+    });
   }, []);
   return (
     <GestureHandlerRootView style={styles.fill}>
       <SafeAreaProvider>
-        <ListProvider>{loaded || failed ? <Screens /> : null}</ListProvider>
+        <ListProvider>{ready && (loaded || failed) ? <Screens /> : null}</ListProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

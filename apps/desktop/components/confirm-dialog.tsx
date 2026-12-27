@@ -1,11 +1,13 @@
 "use client"
 
 import { useEffect, useRef } from "react"
+import { useT } from "@kulliyat/ui"
 
 export type Confirmation = { title: string; message: string; action: string; onConfirm: () => void }
 
 /** Tarayıcının kendi iletişim kutusu: odağı içeride tutar, Esc ile kapanır. */
 export function ConfirmDialog({ confirmation, onClose }: { confirmation: Confirmation | null; onClose: () => void }) {
+  const t = useT()
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     if (confirmation) dialog.current?.showModal()
@@ -22,7 +24,7 @@ export function ConfirmDialog({ confirmation, onClose }: { confirmation: Confirm
       <h2 id="confirm-title" className="title mb-3 text-3xl">{confirmation?.title}</h2>
       <p className="mb-6 text-muted">{confirmation?.message}</p>
       <div className="flex justify-end gap-3">
-        <button type="button" onClick={onClose} className="button-raised">Vazgeç</button>
+        <button type="button" onClick={onClose} className="button-raised">{t("Vazgeç")}</button>
         <button
           type="button"
           className="button-accent"

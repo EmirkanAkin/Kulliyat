@@ -19,6 +19,9 @@ contextBridge.exposeInMainWorld('kulliyat', {
   recordCombo: (name) => ipcRenderer.invoke('record-combo', String(name)),
   clearCombo: (name) => ipcRenderer.invoke('clear-combo', String(name)),
   cancelCombo: () => ipcRenderer.send('cancel-combo'),
+  setAutoDeath: (enabled) => ipcRenderer.invoke('set-auto-death', enabled === true),
+  screenSource: () => ipcRenderer.invoke('screen-source'),
+  overlayPeek: () => ipcRenderer.send('overlay-peek'),
   steam: (url) => ipcRenderer.invoke('steam', String(url)),
   checkUpdate: () => ipcRenderer.invoke('check-update'),
   installUpdate: () => ipcRenderer.send('update-install'),
@@ -26,4 +29,5 @@ contextBridge.exposeInMainWorld('kulliyat', {
   onOverlayState: listen('overlay-state'),
   onOverlayAction: listen('overlay-action'),
   onOverlayFlush: listen('overlay-flush'),
+  onAutoDeath: listen('auto-death'),
 });

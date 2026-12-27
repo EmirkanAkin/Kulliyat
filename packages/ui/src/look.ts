@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react"
-import { SAMPLE, gameArt, gamePalette, paletteFromPixels, type GameLook, type Palette } from "../../core/src/index.js"
+import { SAMPLE, gameArt, gamePalette, isCatalogBoss, isKnownGame, paletteFromPixels, type Boss, type GameLook, type Palette } from "../../core/src/index.js"
 
 export type Look = { id: string; title: string } & GameLook
 
@@ -10,6 +10,9 @@ export function artOf(game: Look) {
   const art = gameArt(game)
   return { ...art, cover: art.cover ?? COVERS[game.id] ?? null }
 }
+
+/** Bilinen oyun ve boss adları İngilizcedir; ekran okuyucu doğru okusun. Kullanıcının yazdığı adın dili bilinmez. */
+export const nameLang = (game: { id: string }, boss?: Pick<Boss, "game" | "name"> | null) => ((boss ? isCatalogBoss(boss.game, boss.name) : isKnownGame(game.id)) ? "en" : undefined)
 
 /** Oyunun renklerini CSS değişkeni olarak verir; altındaki bütün bileşenler bu renklere geçer. */
 export function paletteStyle(game: Look) {

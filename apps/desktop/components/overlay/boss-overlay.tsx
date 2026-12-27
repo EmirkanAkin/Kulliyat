@@ -2,21 +2,27 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { GAMES, splitName } from "@kulliyat/core"
-import { paletteStyle } from "@kulliyat/ui"
+import { paletteStyle, useT } from "@kulliyat/ui"
+import { AVAILABLE, DEATH_SCREENS } from "@/lib/death-screen"
 import { bridge, useDesktop, type OverlayAction } from "@/lib/electron"
 import { useTracker } from "@/lib/hooks"
+import { followLanguage } from "@/lib/language"
 import { playSound } from "@/lib/sound"
 import { tracker } from "@/lib/tracker"
 import { lastDone, remember, type Done } from "@/lib/undo"
 import { BossPicker } from "./boss-picker"
 import { BossPanel } from "./boss-panel"
+import { useDeathWatch } from "./use-death-watch"
 import { useSession } from "./use-session"
 
 const TOAST_MS = 2200
+/** Aynı ölümü hem oyuncu hem ekran sayarsa ikincisi atlanır. */
+const SAME_DEATH_MS = 8000
 
 export function BossOverlay() {
+  const t = useT()
   const { library, bosses, tracked, activeGame, canEdit, role, status } = useTracker()
-  const { shortcuts } = useDesktop()
+  const { shortcuts, autoDeath } = useDesktop()
   const [visible, setVisible] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -43,43 +49,63 @@ export function BossOverlay() {
     }, TOAST_MS)
   }, [])
 
-  const act = (action: OverlayAction) => {
-    if (!canEdit) return say(role === "observer" ? "Gözlemci olarak değiştiremezsin." : "Bağlantı henüz hazır değil.")
+  // En son ne zaman ölüm sayıldı ve kim saydı.
+  const counted = useRef({ at: -Infinity, auto: false })
+
+  const act = (action: OverlayAction, auto = false) => {
+    if (!canEdit) return say(role === "observer" ? t("Gözlemci olarak değiştiremezsin.") : t("Bağlantı henüz hazır değil."))
     if (action === "undo") {
+      counted.current.at = -Infinity
       const found = lastDone(newest.current, tracker.getState().bosses)
       setDone(found?.rest ?? [])
       if (found?.done.type === "slay") {
         tracker.restore(found.boss)
         tracker.track(found.boss)
-        return say(`${splitName(found.boss.name).title} geri alındı, savaş sürüyor.`)
+        return say(t("{name} geri alındı, savaş sürüyor.", { name: splitName(found.boss.name).title }))
       }
       // Panel yeni açıldıysa eldeki bossun son ölümü geri alınır.
       const target = found?.boss ?? boss
-      if (!target?.deaths) return say("Geri alınacak bir işlem yok.")
+      if (!target?.deaths) return say(t("Geri alınacak bir işlem yok."))
       session.flush()
       tracker.undoDeath(target)
-      return say(`Geri alındı. ${splitName(target.name).title}: ${target.deaths - 1} ölüm`)
+      return say(t("Geri alındı. {name}: {n} ölüm", { name: splitName(target.name).title, n: target.deaths - 1 }))
     }
-    if (!boss) return say("Önce hangi bossta olduğunu seç.")
+    if (!boss) return say(t("Önce hangi bossta olduğunu seç."))
     if (action === "pause") {
       session.hold(!session.held)
-      return say(session.held ? "Süre işliyor." : "Süre durdu.")
+      return say(t(session.held ? "Süre işliyor." : "Süre durdu."))
     }
+    const repeated = action === "death" && auto !== counted.current.auto && performance.now() - counted.current.at < SAME_DEATH_MS
+    const autoText = (n: number) => t("{name}: {n} ölüm, kendiliğinden sayıldı. Yanlışsa {key}", { name: splitName(boss.name).title, n, key: shortcuts.undo })
+    if (repeated) return auto ? undefined : say(autoText(boss.deaths))
     session.hold(false) // savaşıyor demektir
     session.flush()
     if (action === "death") {
       tracker.addDeath(boss)
       setDone(remember(newest.current, "death", boss.id, tracker.getState().bosses))
-      say(`${splitName(boss.name).title}: ${boss.deaths + 1} ölüm`)
+      counted.current = { at: performance.now(), auto }
+      say(auto ? autoText(boss.deaths + 1) : t("{name}: {n} ölüm", { name: splitName(boss.name).title, n: boss.deaths + 1 }))
       playSound("death")
     } else {
       tracker.slay(boss)
       setDone(remember(newest.current, "slay", boss.id, tracker.getState().bosses))
-      say(`${splitName(boss.name).title} kesildi!`)
+      say(t("{name} kesildi!", { name: splitName(boss.name).title }))
       playSound("slay")
     }
   }
 
+  useEffect(followLanguage, [])
+  useDeathWatch(
+    AVAILABLE && autoDeath && canEdit && boss !== null && DEATH_SCREENS.includes(boss.game),
+    () => {
+      bridge()?.overlayPeek()
+      act("death", true)
+    },
+    () => {
+      bridge()?.overlayPeek()
+      say(t("Ekran okunamadı, ölümü elle say."))
+    },
+  )
   // Kısayol dinleyicisi bir kez kurulur ve her zaman en güncel durumu kullanır.
   const latest = useRef(act)
   useEffect(() => {

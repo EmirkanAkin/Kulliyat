@@ -1,4 +1,4 @@
-import { gamePalette, sessionTime, splitName, type LibraryGame, type Session } from "../../core/src/index.js"
+import { gamePalette, sessionTime, splitName, t, type LibraryGame, type Session } from "../../core/src/index.js"
 import { artOf } from "./look"
 
 const [WIDTH, HEIGHT, EDGE] = [1200, 675, 64]
@@ -56,8 +56,8 @@ export async function drawSession(session: Session, game: LibraryGame): Promise<
   write(fit(game.title, `600 56px ${display}`, 800), EDGE, EDGE + 34, `600 56px ${display}`, text)
   write(sessionTime(session), EDGE, EDGE + 78, `500 26px ${body}`, muted)
   const number = write(String(session.deaths), EDGE - 6, 372, `600 260px ${display}`, accent)
-  write("ölüm", EDGE + number + 14, 330, `600 56px ${display}`, text)
-  if (session.slain) write(`${session.slain} boss kesildi`, EDGE + number + 14, 370, `500 28px ${body}`, muted)
+  write(t("ölüm", { n: session.deaths }), EDGE + number + 14, 330, `600 56px ${display}`, text)
+  if (session.slain) write(t("{n} boss kesildi", { n: session.slain }), EDGE + number + 14, 370, `500 28px ${body}`, muted)
 
   const names = session.bosses.slice(0, ROWS)
   names.forEach((boss, index) => {
@@ -65,9 +65,9 @@ export async function drawSession(session: Session, game: LibraryGame): Promise<
     write(String(boss.deaths), EDGE, y, `600 38px ${display}`, accent)
     const name = fit(splitName(boss.name).title, `500 27px ${body}`, 520)
     const width = write(name, EDGE + 66, y - 2, `500 27px ${body}`, text)
-    if (boss.slain) write("kesildi", EDGE + 66 + width + 16, y - 2, `500 22px ${body}`, muted)
+    if (boss.slain) write(t("kesildi"), EDGE + 66 + width + 16, y - 2, `500 22px ${body}`, muted)
   })
-  if (session.bosses.length > ROWS) write(`ve ${session.bosses.length - ROWS} boss daha`, WIDTH - EDGE, HEIGHT - EDGE + 16, `500 24px ${body}`, muted, "right")
+  if (session.bosses.length > ROWS) write(t("ve {n} boss daha", { n: session.bosses.length - ROWS }), WIDTH - EDGE, HEIGHT - EDGE + 16, `500 24px ${body}`, muted, "right")
 
-  return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Resim oluşturulamadı."))), "image/png"))
+  return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error(t("Resim oluşturulamadı.")))), "image/png"))
 }

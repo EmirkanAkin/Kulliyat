@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { needsRecovery } from '@kulliyat/core';
 import { useList } from '@/lib/hooks';
+import { useT } from '@/lib/language';
 import { GUTTER } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
 import { Body, Button, Panel } from './ui';
@@ -9,12 +10,13 @@ import { UpdateCard } from './update-card';
 
 /** Oyuncunun bilmesi gerekenler: güncelleme, bağlantı, kimin listesinde olduğu ve alınmamış kurtarma kodu. */
 export function Notes() {
+  const t = useT();
   const router = useRouter();
   const list = useList();
   const { offline, status, connected, role } = list;
   const lines = [
-    offline && status === 'ready' && 'İnternet yok. Yazdıkların telefonda duruyor, bağlanınca gönderilecek.',
-    connected && (role === 'observer' ? 'Yoldaşının listesini canlı izliyorsun.' : 'Yoldaşının listesindesin, birlikte sayıyorsunuz.'),
+    offline && status === 'ready' && t('İnternet yok. Yazdıkların telefonda duruyor, bağlanınca gönderilecek.'),
+    connected && (role === 'observer' ? t('Yoldaşının listesini canlı izliyorsun.') : t('Yoldaşının listesindesin, birlikte sayıyorsunuz.')),
   ].filter((line) => typeof line === 'string');
   return (
     <View style={styles.notes}>
@@ -26,10 +28,10 @@ export function Notes() {
       ))}
       {!offline && needsRecovery(list) && (
         <Panel style={styles.line}>
-          <Body size={13}>Listen yalnız bu telefonda. Kaybolmasın diye kurtarma kodunu al.</Body>
+          <Body size={13}>{t('Listen yalnız bu telefonda. Kaybolmasın diye kurtarma kodunu al.')}</Body>
           <View style={styles.actions}>
-            <Button label="Sonra" variant="text" onPress={tracker.remindLater} />
-            <Button label="Kodu al" onPress={() => router.navigate('/settings')} />
+            <Button label={t('Sonra')} variant="text" onPress={tracker.remindLater} />
+            <Button label={t('Kodu al')} onPress={() => router.navigate('/settings')} />
           </View>
         </Panel>
       )}

@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type Text
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/lib/hooks';
+import { useT } from '@/lib/language';
 import { FONTS, GUTTER, HIT, TOUCH } from '@/lib/theme';
 import { Icon, type IconName } from './icon';
 
@@ -93,12 +94,13 @@ export function useGoBack() {
 }
 
 export function ScreenHeader({ title }: { title: string }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const back = useGoBack();
   return (
     <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
       <Title accessibilityRole="header" size={26} style={styles.shrink}>{title}</Title>
-      <IconButton icon="x" label="Kapat" onPress={back} />
+      <IconButton icon="x" label={t('Kapat')} onPress={back} />
     </View>
   );
 }

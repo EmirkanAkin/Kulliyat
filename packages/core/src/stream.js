@@ -1,3 +1,4 @@
+import { t } from "./language.js";
 import { readGame } from "./ops.js";
 import { cleanCode } from "./pairing.js";
 
@@ -6,12 +7,12 @@ export const SITE = "https://enhanced-boss-tracker.vercel.app";
 export const STREAM_LENGTH = 16;
 
 /** OBS'e yapıştırılan adres. Anahtar `#` sonrasındadır; tarayıcı o kısmı sunucuya göndermez. `plain`: zeminsiz görünüm. */
-export const streamUrl = (key, { plain = false, site = SITE } = {}) => `${site}/yayin#${key}${plain ? "&sade" : ""}`;
+export const streamUrl = (key, { plain = false, site = SITE, language = "tr" } = {}) => `${site}/yayin#${key}${plain ? "&sade" : ""}${language === "en" ? "&en" : ""}`;
 
 export function readStreamHash(hash) {
   const [key = "", ...options] = String(hash).replace(/^#/, "").split("&");
   const code = cleanCode(key, STREAM_LENGTH);
-  return { key: code.length === STREAM_LENGTH ? code : null, plain: options.includes("sade") };
+  return { key: code.length === STREAM_LENGTH ? code : null, plain: options.includes("sade"), language: options.includes("en") ? "en" : "tr" };
 }
 
 const lastAt = (boss) => boss.history.at(-1)?.at ?? 0;
@@ -41,7 +42,7 @@ export async function watchStream({ fs, db, uid, key, onChange, onGone }) {
   const stream = await getDoc(doc(db, "streams", key));
   if (!stream.exists()) {
     if (!stream.metadata.fromCache) onGone();
-    else throw new Error("Bağlantı yok.");
+    else throw new Error(t("Bağlantı yok."));
     return () => {};
   }
   const { hunterId } = stream.data();

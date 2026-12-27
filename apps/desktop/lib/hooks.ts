@@ -1,19 +1,19 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
-import { buildLibrary, type Notice, type TrackerState } from "@kulliyat/core"
+import { buildLibrary, t, type Notice, type TrackerState } from "@kulliyat/core"
 import { tracker } from "./tracker"
 
 const INITIAL: TrackerState = {
   status: "loading", error: null, uid: null, ownId: null, worldId: null, role: "owner", offline: false, remindRecovery: false,
-  bosses: [], games: [], activeGame: null, tracked: null, members: [],
+  bosses: [], past: [], games: [], activeGame: null, tracked: null, members: [],
 }
 const noop = () => () => {}
 const TOAST_MS = 3200
 
 export function useTracker() {
   const state = useSyncExternalStore(tracker?.subscribe ?? noop, tracker?.getState ?? (() => INITIAL), () => INITIAL)
-  const library = useMemo(() => buildLibrary(state.games, state.bosses), [state.games, state.bosses])
+  const library = useMemo(() => buildLibrary(state.games, state.bosses, state.past), [state.games, state.bosses, state.past])
   return { ...state, library, canEdit: state.status === "ready" && state.role !== "observer" }
 }
 
@@ -55,7 +55,7 @@ export function attempt(action: () => void, showToast: ShowToast) {
     action()
     return true
   } catch (error) {
-    showToast({ type: "error", message: error instanceof Error ? error.message : "Bir sorun oluştu." })
+    showToast({ type: "error", message: error instanceof Error ? error.message : t("Bir sorun oluştu.") })
     return false
   }
 }
