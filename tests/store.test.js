@@ -4,7 +4,7 @@ import { after, beforeEach, test } from "node:test";
 import { deleteApp, initializeApp } from "firebase/app";
 import { connectAuthEmulator, deleteUser, getAuth, signInAnonymously, updateCurrentUser } from "firebase/auth";
 import * as fs from "firebase/firestore";
-import { TrackerStore, bossId, splitBosses } from "../packages/core/src/index.js";
+import { BOSS_LIMIT, TrackerStore, bossId, splitBosses } from "../packages/core/src/index.js";
 
 const PROJECT = "demo-kulliyat";
 const HOST = "http://127.0.0.1:8080";
@@ -604,4 +604,19 @@ test("tiki kaldırılan ölümsüz boss bekleyenlere döner; elle eklenen yerind
   store.restore(mine);
   const { waiting, met } = splitBosses(store.getState().bosses, null);
   assert.deepEqual([waiting.map((item) => item.name), met.map((item) => item.name)], [["Owl (Father)"], ["Benim Bossum"]]);
+});
+
+test("liste sınırına gelince yeni boss eklenmez, eldekiler sayılmaya devam eder", async () => {
+  const { store } = await client("web");
+  const { ownId } = store.getState();
+  const fields = (i) => value({ name: `Boss ${i}`, game: "diger", gameTitle: "Diğer", deaths: 0, slain: false, slainAt: null, seconds: 0, added: true, history: [], createdAt: i }).mapValue.fields;
+  const names = Array.from({ length: BOSS_LIMIT }, (_, i) => i);
+  await Promise.all([0, 1, 2, 3, 4, 5].map((part) => fetch(`${DOCUMENTS}:commit`, {
+    method: "POST", headers: admin,
+    body: JSON.stringify({ writes: names.filter((i) => i % 6 === part).map((i) => ({ update: { name: `projects/${PROJECT}/databases/(default)/documents/hunters/${ownId}/bosses/diger__boss-${i}`, fields: fields(i) } })) }),
+  }).then(async (response) => assert.ok(response.ok, await response.text()))));
+  await until(store, (state) => state.bosses.length === BOSS_LIMIT, 20_000);
+  assert.throws(() => store.addBoss("malenia"), { code: "limit" });
+  store.addDeath(boss(store.getState(), "Boss 7"));
+  await until(store, (state) => boss(state, "Boss 7").deaths === 1);
 });

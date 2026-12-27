@@ -146,9 +146,15 @@ export const MINOR_BOSSES = {
     "Pthumerian Descendant", "Pthumerian Elder", "Yharnam, Pthumerian Queen", "Bloodletting Beast",
     "Beast-possessed Soul", "Brainsucker", "Maneater Boar", "Forgotten Madman", "Loran Darkbeast",
     "Loran Silverbeast",
+    "Alfred, Hunter of Vilebloods",
   ],
   "lies-of-p": [
     "Survivor", "Puppet of the Future", "The Atoned", "King of Puppets", "Mad Clown Puppet", "Owl Doctor",
     "Robber Weasel", "Walker of Illusions", "Black Cat", "Red Fox", "Battle Maniac",
   ],
+  // Asıl savaşın bir parçası ya da evresi: ayrı boss sayılmaz, önceden kaydedilmişse listede kalır.
+  "dark-souls-iii": ["Lorian, Elder Prince", "Father Ariandel"],
+  "dark-souls": ["Dragon Slayer Ornstein", "Executioner Smough"],
+  "demons-souls": ["Garl Vinland"],
+  "mina-the-hollower": ["Major Miner", "Orrery Warden", "Furgus the Faithful", "Patchling", "Radiant Thorne"],
 };

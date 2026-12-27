@@ -66,7 +66,7 @@ function loadConfig() {
 }
 
 function saveConfig() {
-  const data = { version: 2, shortcut: shortcuts.overlay, deathShortcut: shortcuts.death, defeatShortcut: shortcuts.slay, undoShortcut: shortcuts.undo };
+  const data = { version: 2, shortcut: shortcuts.overlay, deathShortcut: shortcuts.death, defeatShortcut: shortcuts.slay, undoShortcut: shortcuts.undo, pauseShortcut: shortcuts.pause };
   fs.writeFileSync(configPath(), JSON.stringify(data, null, 2));
 }
 
@@ -168,6 +168,7 @@ const ACTIONS = {
   death: () => runAction('death'),
   slay: () => runAction('slay'),
   undo: () => runAction('undo'),
+  pause: () => runAction('pause'),
 };
 
 /** Arayüz gizliyse bildirim görünsün diye pencere kısa süreliğine açılır; bildirim bitince `overlay-idle` gelir. */

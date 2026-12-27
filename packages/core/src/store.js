@@ -10,6 +10,8 @@ const RETRY_MS = 5000;
 const HISTORY_LIMIT = 2000;
 const CACHE_MS = 400;
 const SLOW_MS = 8000;
+/** Bir listedeki en çok boss kaydı; hazır listelerin tamamı bunun yarısından azdır. */
+export const BOSS_LIMIT = 3000;
 const REMIND_MS = 7 * 86_400_000;
 
 const EMPTY_WORLD = { bosses: [], games: [], activeGame: null, tracked: null, members: [] };
@@ -614,6 +616,9 @@ export class TrackerStore {
     const existing = this.#find(id);
     if (existing && (existing.added || existing.deaths > 0 || existing.slain)) {
       throw new TrackerError("duplicate", `${existing.name} zaten listende.`);
+    }
+    if (!existing && this.#state.bosses.length >= BOSS_LIMIT) {
+      throw new TrackerError("limit", `Bir listede en çok ${BOSS_LIMIT} boss durabilir. Kullanmadıklarını sil.`);
     }
     const boss = { id, name, game: target, gameTitle };
     this.#do("add", boss);

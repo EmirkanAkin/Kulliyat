@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react"
 
 export type OverlayState = { enabled: boolean; visible: boolean }
-export type ShortcutName = "overlay" | "death" | "slay" | "undo"
+export type ShortcutName = "overlay" | "death" | "slay" | "undo" | "pause"
 export type Shortcuts = Record<ShortcutName, string>
-export type OverlayAction = "death" | "slay" | "undo"
+export type OverlayAction = "death" | "slay" | "undo" | "pause"
 export type UpdateState = {
   status: "none" | "available" | "downloading" | "restarting" | "failed"
   version?: string
@@ -49,7 +49,7 @@ export const bridge = () => (typeof window === "undefined" ? undefined : window.
 
 export function useDesktop() {
   const [overlay, setOverlay] = useState<OverlayState>({ enabled: false, visible: false })
-  const [shortcuts, setShortcuts] = useState<Shortcuts>({ overlay: "F9", death: "F7", slay: "F8", undo: "F6" })
+  const [shortcuts, setShortcuts] = useState<Shortcuts>({ overlay: "F9", death: "F7", slay: "F8", undo: "F6", pause: "F10" })
   const [version, setVersion] = useState("")
   const [update, setUpdate] = useState<UpdateState>({ status: "none" })
   const [updated, setUpdated] = useState<Updated>(null)

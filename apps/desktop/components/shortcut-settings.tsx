@@ -7,7 +7,8 @@ import { bridge, type ShortcutName, type useDesktop } from "@/lib/electron"
 const ROWS: [ShortcutName, string][] = [
   ["death", "Öldüm"],
   ["slay", "Kestim"],
-  ["undo", "Geri al"],
+  ["undo", "Son işlemi geri al"],
+  ["pause", "Süreyi durdur ya da sürdür"],
   ["overlay", "Paneli göster ya da gizle"],
 ]
 

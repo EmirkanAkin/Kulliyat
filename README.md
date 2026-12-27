@@ -17,7 +17,7 @@
 </div>
 
 ## Neler yapar?
-- **Ölümünü sayar:** Bir düğme ya da kısayolla. 50 oyunun 1000'den fazla bossu hazır gelir; listede olmayanı sen
+- **Ölümünü sayar:** Bir düğme ya da kısayolla. 52 oyunun 1000'den fazla bossu hazır gelir; listede olmayanı sen
   eklersin.
 - **Yanlış yazsan da bulur:** "malenya" yazınca Malenia'yı, "sword saint" yazınca Isshin'i önerir.
 - **Oyununun rengine girer:** Her oyunun kendi görseli ve renkleri vardır. Eklediğin oyunun görseli Steam'den gelir.
@@ -46,16 +46,16 @@ Güncellemeler uygulamanın içinden gelir; **Ayarlar** bölümünden elle de de
 | <img src="docs/media/stats.webp" alt="Toplamlar ve oyun başına ölüm"> | <img src="docs/media/mobile.webp" alt="Savaşılan boss, boss listesi, başka bir oyunun renkleri ve davet kodu"> |
 
 <details>
-<summary>Hazır gelen 50 oyun</summary>
+<summary>Hazır gelen 52 oyun</summary>
 
-Elden Ring, Sekiro: Shadows Die Twice, Bloodborne, Dark Souls III, Dark Souls II, Dark Souls, Demon's Souls, Lies of
-P, Elden Ring Nightreign, Black Myth: Wukong, Hollow Knight, Hollow Knight: Silksong, Nioh, Nioh 2, Nioh 3, Wo Long:
-Fallen Dynasty, The First Berserker: Khazan, Wuchang: Fallen Feathers, Lords of the Fallen, Phantom Blade Zero, Mortal
-Shell, Mortal Shell II, Beast of Reincarnation, Stellar Blade, Clair Obscur: Expedition 33, Code Vein, Code Vein II,
-Remnant: From the Ashes, Remnant II, The Surge, The Surge 2, Steelrising, AI Limit, Thymesia, Blasphemous, Blasphemous
-2, Salt and Sanctuary, Nine Sols, Ender Lilies: Quietus of the Knights, Another Crab's Treasure, Dead Cells, Hades,
-Hades II, Cuphead, Furi, Star Wars Jedi: Fallen Order, Star Wars Jedi: Survivor, God of War, God of War Ragnarök,
-Shadow of the Colossus.
+Elden Ring, Sekiro: Shadows Die Twice, Bloodborne, Dark Souls III, Dark Souls II, Dark Souls, Demon's Souls, Lies of P,
+Elden Ring Nightreign, Black Myth: Wukong, Hollow Knight, Hollow Knight: Silksong, Nioh, Nioh 2, Nioh 3, Wo Long: Fallen
+Dynasty, The First Berserker: Khazan, Wuchang: Fallen Feathers, Lords of the Fallen, Phantom Blade Zero, Mortal Shell,
+Mortal Shell II, Beast of Reincarnation, Valor Mortis, Stellar Blade, Clair Obscur: Expedition 33, Code Vein, Code Vein
+II, Remnant: From the Ashes, Remnant II, The Surge, The Surge 2, Steelrising, AI Limit, Thymesia, Blasphemous,
+Blasphemous 2, Salt and Sanctuary, Nine Sols, Ender Lilies: Quietus of the Knights, Another Crab's Treasure, Dead Cells,
+Hades, Hades II, Cuphead, Furi, Star Wars Jedi: Fallen Order, Star Wars Jedi: Survivor, God of War, God of War Ragnarök,
+Mina the Hollower, Shadow of the Colossus.
 
 </details>
 
@@ -69,9 +69,9 @@ Aynı bölümdeki (telefonda **Ayarlar**) **kurtarma kodu** 16 karakterlidir ve 
 değiştirsen de listen bu kodla geri gelir.
 
 ## Oyun içi kısayollar
-| `F9` | `F7` | `F8` | `F6` |
-| --- | --- | --- | --- |
-| Paneli göster / gizle | +1 ölüm | Boss kesildi | Son işlemi geri al |
+| `F9` | `F7` | `F8` | `F6` | `F10` |
+| --- | --- | --- | --- | --- |
+| Paneli göster / gizle | +1 ölüm | Boss kesildi | Son işlemi geri al | Süreyi durdur / sürdür |
 
 Kısayollar **Ayarlar** bölümünden değişir ve yalnız takip açıkken çalışır. Panel tam ekran oyunda görünmüyorsa oyunu
 kenarlıksız pencereye al.

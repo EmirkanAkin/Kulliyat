@@ -54,6 +54,8 @@ export const GAMES = [
   { id: "jedi-survivor", title: "Jedi: Survivor", fullTitle: "Star Wars Jedi: Survivor", studio: "Respawn", steam: 1774580 },
   { id: "god-of-war", title: "God of War", fullTitle: "God of War", studio: "Santa Monica Studio", steam: 1593500 },
   { id: "god-of-war-ragnarok", title: "God of War Ragnarök", fullTitle: "God of War Ragnarök", studio: "Santa Monica Studio", steam: 2322010 },
+  { id: "valor-mortis", title: "Valor Mortis", fullTitle: "Valor Mortis", studio: "One More Level", steam: 2828710 },
+  { id: "mina-the-hollower", title: "Mina the Hollower", fullTitle: "Mina the Hollower", studio: "Yacht Club Games", steam: 1875580 },
   { id: "shadow-of-the-colossus", title: "Shadow of the Colossus", fullTitle: "Shadow of the Colossus", studio: "Team Ico / Bluepoint" },
 ];
 

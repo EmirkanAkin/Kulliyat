@@ -1,12 +1,13 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { GAMES, splitName, type BossRef } from "@kulliyat/core"
+import { GAMES, splitName } from "@kulliyat/core"
 import { bridge, useDesktop, type OverlayAction } from "@/lib/electron"
 import { useTracker } from "@/lib/hooks"
 import { paletteStyle } from "@/lib/look"
 import { playSound } from "@/lib/sound"
 import { tracker } from "@/lib/tracker"
+import { lastDone, remember, type Done } from "@/lib/undo"
 import { BossPicker } from "./boss-picker"
 import { BossPanel } from "./boss-panel"
 import { useSession } from "./use-session"
@@ -23,9 +24,15 @@ export function BossOverlay() {
   const game = library.find((item) => item.id === activeGame) ?? null
   const boss = bosses.find((item) => item.id === tracked && item.game === activeGame && !item.slain) ?? null
   const session = useSession(boss, canEdit)
-  // Son kesilen boss: yanlış basıldıysa boss listeden çıkmış olsa da geri alınabilir.
-  const [slain, setSlain] = useState<BossRef | null>(null)
-  const undoable = bosses.find((item) => item.id === slain?.id && item.slain) ?? null
+  // Panelden yapılanlar, en son yapılan sonda. Boss değişse de son işlem geri alınır.
+  const [stack, setStack] = useState<Done[]>([])
+  const last = lastDone(stack, bosses)
+  // Art arda basılınca ekran henüz yenilenmemiş olabilir; yığının güncel hâli burada durur.
+  const newest = useRef(stack)
+  const setDone = (next: Done[]) => {
+    newest.current = next
+    setStack(next)
+  }
 
   const say = useCallback((text: string) => {
     clearTimeout(timer.current)
@@ -38,28 +45,38 @@ export function BossOverlay() {
 
   const act = (action: OverlayAction) => {
     if (!canEdit) return say(role === "observer" ? "Gözlemci olarak değiştiremezsin." : "Bağlantı henüz hazır değil.")
-    if (action === "undo" && undoable) {
-      tracker.restore(undoable)
-      tracker.track(undoable)
-      setSlain(null)
-      return say(`${splitName(undoable.name).title} geri alındı, savaş sürüyor.`)
+    if (action === "undo") {
+      const found = lastDone(newest.current, tracker.getState().bosses)
+      setDone(found?.rest ?? [])
+      if (found?.done.type === "slay") {
+        tracker.restore(found.boss)
+        tracker.track(found.boss)
+        return say(`${splitName(found.boss.name).title} geri alındı, savaş sürüyor.`)
+      }
+      // Panel yeni açıldıysa eldeki bossun son ölümü geri alınır.
+      const target = found?.boss ?? boss
+      if (!target?.deaths) return say("Geri alınacak bir işlem yok.")
+      session.flush()
+      tracker.undoDeath(target)
+      return say(`Geri alındı. ${splitName(target.name).title}: ${target.deaths - 1} ölüm`)
     }
-    if (!boss) return say(action === "undo" ? "Geri alınacak bir işlem yok." : "Önce hangi bossta olduğunu seç.")
+    if (!boss) return say("Önce hangi bossta olduğunu seç.")
+    if (action === "pause") {
+      session.hold(!session.held)
+      return say(session.held ? "Süre işliyor." : "Süre durdu.")
+    }
+    session.hold(false) // savaşıyor demektir
     session.flush()
     if (action === "death") {
       tracker.addDeath(boss)
+      setDone(remember(newest.current, "death", boss.id, tracker.getState().bosses))
       say(`${splitName(boss.name).title}: ${boss.deaths + 1} ölüm`)
       playSound("death")
-    } else if (action === "slay") {
+    } else {
       tracker.slay(boss)
-      setSlain(boss)
+      setDone(remember(newest.current, "slay", boss.id, tracker.getState().bosses))
       say(`${splitName(boss.name).title} kesildi!`)
       playSound("slay")
-    } else if (boss.deaths > 0) {
-      tracker.undoDeath(boss)
-      say(`Geri alındı. ${splitName(boss.name).title}: ${boss.deaths - 1} ölüm`)
-    } else {
-      say("Geri alınacak ölüm yok.")
     }
   }
 
@@ -86,9 +103,9 @@ export function BossOverlay() {
       </div>
       <div inert={!visible} className={`absolute inset-0 transition-opacity duration-200 ${visible ? "opacity-100" : "opacity-0"}`}>
         {boss ? (
-          <BossPanel boss={boss} seconds={session.seconds} paused={session.paused} canEdit={canEdit} shortcuts={shortcuts} onAct={act} />
+          <BossPanel boss={boss} seconds={session.seconds} paused={session.paused} held={session.held} canUndo={last !== null || boss.deaths > 0} canEdit={canEdit} shortcuts={shortcuts} onAct={act} />
         ) : (
-          <BossPicker game={game} canEdit={canEdit} loading={status === "loading"} undoable={canEdit ? undoable : null} onUndo={() => act("undo")} />
+          <BossPicker game={game} canEdit={canEdit} loading={status === "loading"} undoable={canEdit && last?.done.type === "slay" ? last.boss : null} onUndo={() => act("undo")} />
         )}
       </div>
     </main>

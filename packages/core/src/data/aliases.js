@@ -33,6 +33,7 @@ export const GAME_ALIASES = {
   "god-of-war": ["gow", "gow 2018", "god of war 2018"],
   "god-of-war-ragnarok": ["gowr", "gow ragnarok", "ragnarok"],
   "shadow-of-the-colossus": ["sotc"],
+  "mina-the-hollower": ["mina"],
 };
 
 export const BOSS_ALIASES = {
@@ -70,6 +71,7 @@ export const BOSS_ALIASES = {
     "Demon Prince": ["Demon in Pain", "Demon from Below"],
     "Champion's Gravetender": ["Gravetender Greatwolf"],
     "Slave Knight Gael": ["Gael"],
+    "Father Ariandel": ["Ariandel"],
   },
   "dark-souls-ii": {
     "Throne Watcher & Throne Defender": ["Throne Duo"],
@@ -149,6 +151,19 @@ export const BOSS_ALIASES = {
   "jedi-survivor": { "Bode Akuna": ["Bode"], "Rick, the Door Technician": ["Rick"] },
   "god-of-war": { "Sigrun": ["Valkyrie Queen"], "The Stranger": ["Yabancı"] },
   "god-of-war-ragnarok": { "Gná": ["Valkyrie Queen Gna"], "King Hrólf Kraki": ["Berserker King"], "The Dreki": ["Dreki"] },
+  "valor-mortis": {
+    "General Lothaire, the Eagle-Bearer": ["Lothaire"],
+    "The Iron Marshall": ["Iron Marshal"],
+    "High Justicar Aurelius, Last of the Faithful": ["Justicar Aurelius", "Aurelius"],
+    "Captain Raphael of the Nephtis Superioris": ["Captain Raphael", "Raphael"],
+    "Entity, Voice of the Void": ["The Entity"],
+  },
+  "mina-the-hollower": {
+    "The Duchess of Queensbury": ["Duchess"],
+    "Nether Kraken": ["Kraken"],
+    "Wonder Willis": ["Willis"],
+    "Evra the Undying": ["Evra"],
+  },
   "shadow-of-the-colossus": {
     "Valus": ["1st Colossus"], "Quadratus": ["2nd Colossus"], "Gaius": ["3rd Colossus"], "Phaedra": ["4th Colossus"],
     "Avion": ["5th Colossus"], "Barba": ["6th Colossus"], "Hydrus": ["7th Colossus"], "Kuromori": ["8th Colossus"],

@@ -102,6 +102,9 @@ export function convertLegacy(data: object, now: number): {
   tracked: string | null;
 };
 
+/** Bir listede durabilecek en çok boss. */
+export const BOSS_LIMIT: number;
+
 export class TrackerError extends Error {
   constructor(code: string, message: string);
   code: string;

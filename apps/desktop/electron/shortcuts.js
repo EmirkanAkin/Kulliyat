@@ -1,6 +1,6 @@
 // Kısayol metinleri: "shift + tab", "Shift-Tab" ve "SHIFT+TAB" aynı kısayoldur.
 // Shift+Tab kullanılmaz: Steam kendi panelini onunla açar.
-const DEFAULTS = { overlay: 'F9', death: 'F7', slay: 'F8', undo: 'F6' };
+const DEFAULTS = { overlay: 'F9', death: 'F7', slay: 'F8', undo: 'F6', pause: 'F10' };
 
 const MODIFIERS = new Map([
   ['ctrl', 'Ctrl'], ['control', 'Ctrl'], ['alt', 'Alt'], ['shift', 'Shift'], ['win', 'Super'], ['super', 'Super'],
@@ -40,11 +40,12 @@ function readShortcuts(saved) {
     death: parseShortcut(saved.deathShortcut),
     slay: parseShortcut(saved.defeatShortcut),
     undo: parseShortcut(saved.undoShortcut),
+    pause: parseShortcut(saved.pauseShortcut),
   };
   if (!saved.version && result.overlay === 'Shift+Tab') result.overlay = null;
   for (const name of Object.keys(DEFAULTS)) {
     const used = Object.values(result);
-    result[name] ??= [DEFAULTS[name], 'F6', 'F9', 'F10', 'F11'].find((key) => !used.includes(key));
+    result[name] ??= [DEFAULTS[name], 'F6', 'F9', 'F10', 'F11', 'F5', 'F4'].find((key) => !used.includes(key));
   }
   return result;
 }

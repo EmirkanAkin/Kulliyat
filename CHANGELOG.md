@@ -1,3 +1,17 @@
+## 2.4.1
+
+**Masaüstü**
+- Geri al, hangi bossta olursan ol gerçekten son yaptığın işlemi geri alır. Arka arkaya basınca sırayla geriye gider.
+- Savaş süresi elle durdurulup sürdürülebiliyor: paneldeki düğme ya da `F10`. Yeni bir ölüm süreyi yeniden başlatır.
+
+**Oyunlar ve bosslar**
+- Valor Mortis ve Mina the Hollower bosslarıyla eklendi.
+- Boss sayılmayan altı kayıt hazır listelerden çıktı. Daha önce eklediysen listende durur.
+- Bir listede en çok 3000 boss durabilir.
+
+**Web**
+- Site arama motorlarına tanıtıldı.
+
 ## 2.4.0
 
 **Güncelleme**

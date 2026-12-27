@@ -14,7 +14,10 @@ const IDLE_CHECK_MS = 15_000
  */
 export function useSession(boss: Boss | null, canEdit: boolean) {
   const [elapsed, setElapsed] = useState(0)
-  const [paused, setPaused] = useState(false)
+  const [idle, setIdle] = useState(false)
+  /** Kullanıcı süreyi kendi durdurdu. */
+  const [held, setHeld] = useState(false)
+  const holding = useRef(false)
   const started = useRef(0)
   const lastInput = useRef(0)
   const target = useRef<Boss | null>(null)
@@ -25,7 +28,7 @@ export function useSession(boss: Boss | null, canEdit: boolean) {
   }, [boss])
 
   const flush = useCallback(() => {
-    if (!started.current || !target.current) return
+    if (!started.current || !target.current || holding.current) return
     const now = Date.now()
     const seconds = activeSeconds(started.current, now, lastInput.current)
     if (now - started.current < 1000) return
@@ -36,16 +39,28 @@ export function useSession(boss: Boss | null, canEdit: boolean) {
     setElapsed(0)
   }, [])
 
+  /** Süreyi durdurur ya da sürdürür. Bir saniyeden kısa artık sayılmaz. */
+  const hold = useCallback((next: boolean) => {
+    if (next === holding.current || !started.current) return
+    if (next) flush()
+    holding.current = next
+    started.current = Date.now()
+    lastInput.current = Date.now()
+    setElapsed(0)
+    setHeld(next)
+  }, [flush])
+
   useEffect(() => {
     if (!id) return
     started.current = Date.now()
     lastInput.current = Date.now()
     const look = async () => {
-      const idle = (await bridge()?.idleSeconds()) ?? 0
-      lastInput.current = Math.max(lastInput.current, Date.now() - idle * 1000)
-      setPaused(idle > IDLE_LIMIT)
+      const seconds = (await bridge()?.idleSeconds()) ?? 0
+      lastInput.current = Math.max(lastInput.current, Date.now() - seconds * 1000)
+      setIdle(seconds > IDLE_LIMIT)
     }
     const tick = setInterval(() => {
+      if (holding.current) return
       if (Date.now() - started.current >= SAVE_MS) flush()
       else setElapsed(activeSeconds(started.current, Date.now(), lastInput.current))
     }, 1000)
@@ -57,9 +72,11 @@ export function useSession(boss: Boss | null, canEdit: boolean) {
       stop?.()
       started.current = 0
       setElapsed(0)
-      setPaused(false)
+      setIdle(false)
+      holding.current = false
+      setHeld(false)
     }
   }, [id, flush])
 
-  return { seconds: (boss?.seconds ?? 0) + (id ? elapsed : 0), paused, flush }
+  return { seconds: (boss?.seconds ?? 0) + (id ? elapsed : 0), paused: idle || held, held, hold, flush }
 }

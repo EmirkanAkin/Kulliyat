@@ -223,3 +223,15 @@ test("boss listesi: oynananlar ölüme göre, denenmeyenler ayrı", () => {
   assert.equal(splitBosses(list, "yeni").met.at(-1).id, "yeni");
   assert.equal(splitBosses([], null).first, null);
 });
+
+test("boss sayılmayan kayıtlar tanınır ama ilerlemeye girmez; önceden kaydedilen listede kalır", () => {
+  const moved = [["bloodborne", "Alfred, Hunter of Vilebloods"], ["dark-souls-iii", "Lorian, Elder Prince"], ["dark-souls-iii", "Father Ariandel"],
+    ["dark-souls", "Dragon Slayer Ornstein"], ["dark-souls", "Executioner Smough"], ["demons-souls", "Garl Vinland"]];
+  for (const [game, name] of moved) {
+    assert.equal(resolveBoss(name, game)?.name, name);
+    assert.ok(!bossesOf(game).includes(name), name);
+  }
+  const old = { id: bossId("dark-souls", "Executioner Smough"), name: "Executioner Smough", game: "dark-souls", deaths: 3, slain: true, history: [] };
+  const [game] = buildLibrary([], [old]);
+  assert.ok(game.bosses.some((boss) => boss.id === old.id && boss.deaths === 3));
+});

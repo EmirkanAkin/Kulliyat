@@ -50,4 +50,6 @@ export const PALETTES = {
   "god-of-war": { ground: "#0a1013", panel: "#152226", line: "#293c42", text: "#e7f0f3", muted: "#a3bac2", accent: "#7db6ce", onAccent: "#061318" },
   "god-of-war-ragnarok": { ground: "#0a0e13", panel: "#151d26", line: "#293542", text: "#e7edf3", muted: "#a3b1c2", accent: "#8ab0e0", onAccent: "#060e18" },
   "shadow-of-the-colossus": { ground: "#0d100c", panel: "#1b2119", line: "#323c2f", text: "#e9f3e7", muted: "#a9c2a3", accent: "#c7b576", onAccent: "#181406" },
+  "valor-mortis": { ground: "#130a0a", panel: "#261615", line: "#422b29", text: "#f3e8e7", muted: "#c2a6a3", accent: "#dd9c93", onAccent: "#180906" },
+  "mina-the-hollower": { ground: "#100a13", panel: "#221526", line: "#3c2942", text: "#f0e7f3", muted: "#baa3c2", accent: "#e8987d", onAccent: "#180b06" },
 };

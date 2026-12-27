@@ -47,4 +47,6 @@ export const ART = {
   "jedi-survivor": { hero: "steam/apps/1774580/library_hero.jpg", cover: "steam/apps/1774580/library_600x900.jpg" },
   "god-of-war": { hero: "steam/apps/1593500/library_hero.jpg", cover: "steam/apps/1593500/library_600x900.jpg", focus: 0.53 },
   "god-of-war-ragnarok": { hero: "steam/apps/2322010/8886984a9a1da221a8e043908c6e4918205ef784/library_hero.jpg", cover: "steam/apps/2322010/library_600x900.jpg", focus: 0.6 },
+  "valor-mortis": { hero: "steam/apps/2828710/fcaf991a4097da7178b0f27c41176f0dd62ae4cc/library_hero.jpg", cover: "steam/apps/2828710/deef1b198941015428f5b3d3e29e819f7ef86abc/library_capsule.jpg", focus: 0.7 },
+  "mina-the-hollower": { hero: "steam/apps/1875580/6ae8e5d590351ccbbc80a9f03ad49c054fdee4fc/library_hero.jpg", cover: "steam/apps/1875580/74178eabb5a8d7c2150ea655af0ef4b8fa12c4db/library_600x900.jpg", focus: 0.69 },
 };
