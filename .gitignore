@@ -28,3 +28,7 @@ apps/mobile/ios/
 *.key
 *.mobileprovision
 AGENTS.md
+
+# İmza anahtarı
+credentials.json
+credentials/
