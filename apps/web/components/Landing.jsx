@@ -35,7 +35,7 @@ export default function Landing({ onPick, onAdd }) {
           ))}
         </ul>
         <p className="mt-5 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-muted">
-          Oyunun burada yok mu? <button type="button" onClick={onAdd} className="button-line min-h-11 px-4.5">Başka oyun ekle</button>
+          Oyunun burada yok mu? <button type="button" onClick={onAdd} className="button-raised min-h-11 px-4.5">Başka oyun ekle</button>
         </p>
       </main>
 

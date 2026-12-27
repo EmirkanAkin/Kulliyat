@@ -21,7 +21,7 @@ export function Welcome({ canEdit, onPick, onAdd }: { canEdit: boolean; onPick: 
                 </li>
               ))}
             </ul>
-            <p className="mt-5 flex items-center gap-3.5 text-muted">Oyunun burada yok mu? <button type="button" onClick={onAdd} className="button-line min-h-11">Başka oyun ekle</button></p>
+            <p className="mt-5 flex items-center gap-3.5 text-muted">Oyunun burada yok mu? <button type="button" onClick={onAdd} className="button-raised min-h-11">Başka oyun ekle</button></p>
           </>
         ) : (
           <p className="mt-6 text-lg text-muted">Yoldaşının listesinde henüz oyun yok.</p>

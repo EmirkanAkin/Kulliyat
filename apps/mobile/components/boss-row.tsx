@@ -53,7 +53,7 @@ export const BossRow = memo(function BossRow({ boss, game, selected, canEdit, on
         </Pressable>
       ) : undefined}
     >
-      <View style={[styles.row, { borderColor: selected ? colors.accent : colors.line, backgroundColor: selected ? colors.panel : colors.ground }]}>
+      <View style={[styles.row, { borderColor: selected ? colors.accent : colors.line, backgroundColor: colors.panel }]}>
         <Pressable
           accessibilityRole="checkbox"
           accessibilityLabel={`${title} kesildi`}

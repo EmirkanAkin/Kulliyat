@@ -58,7 +58,7 @@ export default function BossForm({ game, prefer, onAdd }) {
         <input
           type="text" role="combobox" aria-label="Boss adı" aria-expanded={shown} aria-controls={listId} aria-autocomplete="list"
           aria-activedescendant={shown && current >= 0 ? `${listId}-${current}` : undefined}
-          placeholder="Yeni boss adı" autoComplete="off" maxLength={120} value={name}
+          placeholder="Boss adını yaz" autoComplete="off" maxLength={120} value={name}
           onChange={(event) => { setName(event.target.value); setPicked(null); setOpen(true); setUnsure(false); }}
           onFocus={() => setOpen(true)}
           onKeyDown={navigate}
@@ -82,7 +82,7 @@ export default function BossForm({ game, prefer, onAdd }) {
         )}
         {unsure && <p role="alert" className="mt-2 text-[15px] text-accent">Birkaç boss uyuyor, listeden birini seç.</p>}
       </div>
-      <button type="submit" disabled={!typed} className="button-line h-13 text-[17px]">Ekle</button>
+      <button type="submit" disabled={!typed} className="button-raised h-13 text-[17px]">Boss ekle</button>
     </form>
   );
 }

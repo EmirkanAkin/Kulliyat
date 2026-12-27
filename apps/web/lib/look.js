@@ -10,8 +10,8 @@ export function artOf(game) {
 
 /** Oyunun renklerini CSS değişkeni olarak verir; altındaki bütün bileşenler bu renklere geçer. */
 export function paletteStyle(game) {
-  const { ground, panel, line, text, muted, accent, onAccent } = gamePalette(game);
-  return { "--ground": ground, "--panel": panel, "--line": line, "--ink": text, "--muted": muted, "--accent": accent, "--on-accent": onAccent };
+  const { ground, panel, line, text, muted, accent, onAccent, raised, edge } = gamePalette(game);
+  return { "--ground": ground, "--panel": panel, "--line": line, "--ink": text, "--muted": muted, "--accent": accent, "--on-accent": onAccent, "--raised": raised, "--edge": edge };
 }
 
 /** Görselin renklerini okur. Görsel açılmazsa ya da sitesi okumaya izin vermezse `null` döner. */

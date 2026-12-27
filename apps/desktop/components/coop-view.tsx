@@ -24,7 +24,7 @@ export function CoopView({ state, showToast }: { state: ReturnType<typeof useTra
           </p>
           <button
             type="button"
-            className="button-line mt-6"
+            className="button-raised mt-6"
             onClick={async () => {
               await tracker.disconnect()
               showToast({ type: "info", message: "Kendi listene döndün." })
@@ -76,7 +76,7 @@ function Share({ members, ready }: { members: Member[]; ready: boolean }) {
             <button type="button" className="button-accent flex-1" onClick={() => navigator.clipboard.writeText(invite.code).then(() => setCopied(true), () => setError("Kopyalanamadı, elle yaz."))}>
               <Copy className="size-4" aria-hidden /> {copied ? "Kopyalandı" : "Kodu kopyala"}
             </button>
-            <button type="button" onClick={() => setInvite(null)} className="button-line">Yeni kod</button>
+            <button type="button" onClick={() => setInvite(null)} className="button-raised">Yeni kod</button>
           </div>
         </div>
       ) : (
@@ -110,11 +110,11 @@ type InviteButtonProps = { icon: typeof Eye; title: string; detail: string; disa
 
 function InviteButton({ icon: Icon, title, detail, disabled, onClick }: InviteButtonProps) {
   return (
-    <button type="button" disabled={disabled} onClick={onClick} className="flex min-h-16 items-center gap-4 rounded-xl border px-4 py-2.5 text-left not-disabled:hover:border-muted disabled:opacity-50">
+    <button type="button" disabled={disabled} onClick={onClick} className="flex min-h-16 items-center gap-4 rounded-xl border border-edge bg-raised px-4 py-2.5 text-left not-disabled:hover:border-ink disabled:opacity-50">
       <Icon className="size-5 shrink-0 text-accent" aria-hidden />
       <span>
         <span className="block font-semibold">{title}</span>
-        <span className="block text-[15px] text-muted">{detail}</span>
+        <span className="block text-[15px] text-ink/80">{detail}</span>
       </span>
     </button>
   )
@@ -190,7 +190,7 @@ function Recovery({ ready, count, showToast }: { ready: boolean; count: number; 
         {saved ? (
           <div className="flex items-center gap-3">
             <output className="flex h-13 flex-1 items-center justify-center rounded-xl bg-ground font-mono text-lg select-all">{formatRecovery(saved)}</output>
-            <button type="button" className="button-line h-13" onClick={() => navigator.clipboard.writeText(formatRecovery(saved)).then(() => showToast({ type: "info", message: "Kurtarma kodu kopyalandı." }), () => setError("Kod kopyalanamadı. Elle yazabilirsin."))}>
+            <button type="button" className="button-raised h-13" onClick={() => navigator.clipboard.writeText(formatRecovery(saved)).then(() => showToast({ type: "info", message: "Kurtarma kodu kopyalandı." }), () => setError("Kod kopyalanamadı. Elle yazabilirsin."))}>
               <Copy className="size-4" aria-hidden /> Kopyala
             </button>
           </div>
@@ -221,7 +221,7 @@ function Recovery({ ready, count, showToast }: { ready: boolean; count: number; 
             placeholder="Kurtarma kodun varsa yaz"
             className="field flex-1 bg-ground font-mono"
           />
-          <button type="submit" disabled={busy || !ready || code.length !== RECOVERY_LENGTH} className="button-line h-13">Geri getir</button>
+          <button type="submit" disabled={busy || !ready || code.length !== RECOVERY_LENGTH} className="button-raised h-13">Geri getir</button>
         </form>
       </div>
       <p role="alert" className="mt-3 text-accent empty:hidden">{error}</p>

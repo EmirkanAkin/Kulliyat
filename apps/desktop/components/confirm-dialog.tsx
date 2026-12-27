@@ -22,7 +22,7 @@ export function ConfirmDialog({ confirmation, onClose }: { confirmation: Confirm
       <h2 id="confirm-title" className="title mb-3 text-3xl">{confirmation?.title}</h2>
       <p className="mb-6 text-muted">{confirmation?.message}</p>
       <div className="flex justify-end gap-3">
-        <button type="button" onClick={onClose} className="button-line">Vazgeç</button>
+        <button type="button" onClick={onClose} className="button-raised">Vazgeç</button>
         <button
           type="button"
           className="button-accent"

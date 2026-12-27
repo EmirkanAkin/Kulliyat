@@ -107,7 +107,7 @@ export default function Home() {
       ) : !game ? (
         <main className="relative mx-auto max-w-[1200px] px-5 pt-16 md:px-6">
           {status === "error" ? (
-            <div role="alert" className="flex flex-wrap items-center gap-4"><p>{state.error}</p><button type="button" onClick={tracker.start} className="button-line">Şimdi dene</button></div>
+            <div role="alert" className="flex flex-wrap items-center gap-4"><p>{state.error}</p><button type="button" onClick={tracker.start} className="button-raised">Şimdi dene</button></div>
           ) : (
             <p role="status" className="text-[19px] text-muted">{status === "loading" ? "Listen açılıyor…" : "Bu listede henüz oyun yok."}</p>
           )}

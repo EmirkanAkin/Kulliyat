@@ -43,7 +43,7 @@ export function SettingsView({ library, canEdit, desktop, showToast, onAddGame }
         <section className="card">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="title text-[30px]">Oyunların</h2>
-            {canEdit && <button type="button" onClick={onAddGame} className="button-line min-h-11 px-4"><Plus className="size-4" aria-hidden /> Oyun ekle</button>}
+            {canEdit && <button type="button" onClick={onAddGame} className="button-raised min-h-11 px-4"><Plus className="size-4" aria-hidden /> Oyun ekle</button>}
           </div>
           {library.length ? (
             <ul>

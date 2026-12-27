@@ -42,10 +42,10 @@ export function BossPanel({ boss, seconds, paused, canEdit, shortcuts, onAct }: 
         <p className="mt-3 text-sm text-muted tabular-nums">{paused ? "Süre durdu, " : ""}{formatDuration(seconds)}{!canEdit && ", canlı izliyorsun"}</p>
       </div>
       {canEdit && (
-        <div className="flex justify-between border-t px-3 py-1.5">
+        <div className="flex flex-wrap gap-2 border-t p-3">
           {ACTIONS.map(([action, label]) => (
-            <button key={action} type="button" disabled={action === "undo" && !boss.deaths} onClick={() => onAct(action)} className="flex h-9 items-center gap-1.5 rounded-lg px-1.5 text-sm text-muted not-disabled:hover:bg-line not-disabled:hover:text-ink disabled:opacity-50">
-              <kbd className="rounded-md bg-line px-1.5 py-0.5 font-sans font-semibold text-ink">{shortcuts[action]}</kbd> {label}
+            <button key={action} type="button" disabled={action === "undo" && !boss.deaths} onClick={() => onAct(action)} className="flex h-9 flex-auto items-center justify-center gap-1.5 rounded-lg border border-edge bg-raised px-1.5 text-sm font-medium not-disabled:hover:border-ink disabled:opacity-45">
+              <kbd className="font-sans font-bold text-accent">{shortcuts[action]}</kbd> {label}
             </button>
           ))}
         </div>

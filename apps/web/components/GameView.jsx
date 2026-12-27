@@ -27,7 +27,7 @@ function Rail({ library, selected, canEdit, onSelect, onAdd }) {
         </button>
       ))}
       {canEdit && (
-        <button type="button" aria-label="Oyun ekle" title="Oyun ekle" onClick={onAdd} className="m-[5px] grid h-[114px] w-[78px] shrink-0 place-items-center rounded-[9px] border border-muted/70 bg-ground/85 hover:border-ink">
+        <button type="button" aria-label="Oyun ekle" title="Oyun ekle" onClick={onAdd} className="icon-raised m-[5px] h-[114px] w-[78px]">
           <PlusIcon size={26} />
         </button>
       )}
@@ -39,10 +39,11 @@ const Heading = ({ children }) => <h2 className="title mb-2.5 text-[30px]">{chil
 
 /** Oyunun henüz kaydı olmayan bossları; dokunulan boss listeye geçer. */
 function Remaining({ bosses, startOpen, canEdit, onStart }) {
-  const [open, setOpen] = useState(startOpen);
+  const [toggled, setToggled] = useState(null);
+  const open = toggled ?? startOpen;
   return (
     <section className="mt-9">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex items-baseline gap-3 text-left">
+      <button type="button" aria-expanded={open} onClick={() => setToggled(!open)} className="flex items-baseline gap-3 text-left">
         <span className="title text-[30px]">Sırada bekleyenler</span>
         <span className="text-muted">{bosses.length}</span>
         <ChevronIcon className={`self-center text-muted transition-transform ${open ? "rotate-180" : ""}`} />
@@ -81,7 +82,7 @@ const RecoveryNote = ({ onShow, onLater }) => (
   <div role="status" className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-panel py-3 pr-3 pl-5">
     <p className="flex-1 basis-60">Listen yalnız bu tarayıcıda. Verisi silinirse kaybolmasın diye kurtarma kodunu al.</p>
     <button type="button" onClick={onLater} className="min-h-11 px-3 font-semibold text-muted hover:text-ink">Sonra</button>
-    <button type="button" onClick={onShow} className="button-line min-h-11 px-4">Kodu al</button>
+    <button type="button" onClick={onShow} className="button-raised min-h-11 px-4">Kodu al</button>
   </div>
 );
 
@@ -101,7 +102,7 @@ export default function GameView({ state, game, prefer, onRecovery, onSelect, on
       {status === "error" ? (
         <div role="alert" className="mt-8 flex flex-wrap items-center gap-4 rounded-2xl bg-panel p-5">
           <p className="flex-1 basis-52">{state.error}</p>
-          <button type="button" onClick={actions.retry} className="button-line">Şimdi dene</button>
+          <button type="button" onClick={actions.retry} className="button-raised">Şimdi dene</button>
         </div>
       ) : status === "loading" ? (
         <p role="status" className="mt-8 text-muted">Listen açılıyor…</p>

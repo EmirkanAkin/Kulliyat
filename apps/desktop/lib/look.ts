@@ -13,8 +13,8 @@ export function artOf(game: Look) {
 
 /** Oyunun renklerini CSS değişkeni olarak verir; altındaki bütün bileşenler bu renklere geçer. */
 export function paletteStyle(game: Look) {
-  const { ground, panel, line, text, muted, accent, onAccent } = gamePalette(game)
-  return { "--ground": ground, "--panel": panel, "--line": line, "--ink": text, "--muted": muted, "--accent": accent, "--on-accent": onAccent } as CSSProperties
+  const { ground, panel, line, text, muted, accent, onAccent, raised, edge } = gamePalette(game)
+  return { "--ground": ground, "--panel": panel, "--line": line, "--ink": text, "--muted": muted, "--accent": accent, "--on-accent": onAccent, "--raised": raised, "--edge": edge } as CSSProperties
 }
 
 /** Görselin renklerini okur. Görsel açılmazsa ya da sitesi okumaya izin vermezse `null` döner. */

@@ -74,7 +74,7 @@ function ShortcutField({ name, label, current, onSaved }: FieldProps) {
           }}
           className="field bg-ground font-semibold"
         />
-        <button type="submit" disabled={!changed} className="button-line w-28">{changed ? "Kaydet" : <Check className="size-4" aria-label="Kayıtlı" />}</button>
+        <button type="submit" disabled={!changed} className="button-raised w-28">{changed ? "Kaydet" : <Check className="size-4" aria-label="Kayıtlı" />}</button>
       </div>
       <p id={`shortcut-error-${name}`} role="alert" className="mt-1.5 text-[15px] text-accent empty:hidden">{error}</p>
     </form>

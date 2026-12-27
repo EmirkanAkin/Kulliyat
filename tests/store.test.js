@@ -4,7 +4,7 @@ import { after, beforeEach, test } from "node:test";
 import { deleteApp, initializeApp } from "firebase/app";
 import { connectAuthEmulator, deleteUser, getAuth, signInAnonymously, updateCurrentUser } from "firebase/auth";
 import * as fs from "firebase/firestore";
-import { TrackerStore, bossId } from "../packages/core/src/index.js";
+import { TrackerStore, bossId, splitBosses } from "../packages/core/src/index.js";
 
 const PROJECT = "demo-kulliyat";
 const HOST = "http://127.0.0.1:8080";
@@ -544,4 +544,64 @@ test("kurtarma kodu alınmadıysa durum bunu söyler, alınınca susar", async (
   await store.start();
   await wait(300);
   assert.equal(store.getState().remindRecovery, false);
+});
+
+/** Ekranda sırayla görünen değerler; aynı kalanlar bir kez yazılır. */
+const shown = (store, pick) => {
+  const seen = [pick(store.getState())];
+  const stop = store.subscribe(() => { const next = pick(store.getState()); if (next !== seen.at(-1)) seen.push(next); });
+  return () => { stop(); return seen; };
+};
+
+for (const [device, options] of [["desktop", {}], ["mobile", { offline: true }]]) {
+  test(`sayı ve süre ekranda geri sıçramaz (${device})`, async () => {
+    const { store, db } = await client(device, undefined, options);
+    const owl = store.addBoss("Owl", "sekiro");
+    for (let i = 0; i < 3; i++) store.addDeath(owl);
+    await fs.waitForPendingWrites(db);
+    await until(store, (state) => state.bosses[0]?.deaths === 3);
+
+    const deaths = shown(store, (state) => state.bosses[0].deaths);
+    const seconds = shown(store, (state) => state.bosses[0].seconds);
+    // Oyundaki panel her ölümde önce süreyi, sonra ölümü yazar.
+    store.addSeconds(owl, 42);
+    store.addDeath(owl);
+    store.addDeath(owl);
+    store.addSeconds(owl, 8);
+    store.undoDeath(owl);
+    await fs.waitForPendingWrites(db);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.deepEqual(deaths(), [3, 4, 5, 4]);
+    assert.deepEqual(seconds(), [0, 42, 50]);
+    const [saved] = (await fs.getDocsFromServer(fs.collection(db, "hunters", store.getState().worldId, "bosses"))).docs;
+    assert.deepEqual([saved.data().deaths, saved.data().seconds, saved.data().history.length], [4, 50, 4]);
+  });
+}
+
+test("reddedilen değişiklik ekrandan geri alınır", async () => {
+  const { store, notices, db } = await client("desktop");
+  const owl = store.addBoss("Owl", "sekiro");
+  store.addDeath(owl);
+  await fs.waitForPendingWrites(db);
+  const { id, ...record } = boss(store.getState(), "Owl");
+  await seed(`hunters/${store.getState().worldId}/bosses/${id}`, { ...record, deaths: 1_000_000 });
+  await until(store, (state) => state.bosses[0].deaths === 1_000_000);
+  await hidden(async () => {
+    store.addDeath(owl);
+    assert.equal(store.getState().bosses[0].deaths, 1_000_001);
+    await until(store, (state) => state.bosses[0].deaths === 1_000_000);
+  });
+  assert.deepEqual(notices, ["Bu değişikliğe iznin yok."]);
+});
+
+test("tiki kaldırılan ölümsüz boss bekleyenlere döner; elle eklenen yerinde kalır", async () => {
+  const { store } = await client("web");
+  const owl = { id: bossId("sekiro", "Owl (Father)"), name: "Owl (Father)", game: "sekiro", gameTitle: null };
+  store.slay(owl);
+  store.restore(owl);
+  const mine = store.addBoss("Benim Bossum", "sekiro", { exact: true });
+  store.slay(mine);
+  store.restore(mine);
+  const { waiting, met } = splitBosses(store.getState().bosses, null);
+  assert.deepEqual([waiting.map((item) => item.name), met.map((item) => item.name)], [["Owl (Father)"], ["Benim Bossum"]]);
 });

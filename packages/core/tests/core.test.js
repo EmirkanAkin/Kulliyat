@@ -109,6 +109,9 @@ test("renkler: her oyunun takımı okunur, eklenen oyununki hep aynı çıkar", 
     assert.ok(contrast(colors.accent, colors.ground) >= 4.5, game.id);
     assert.ok(contrast(colors.muted, colors.panel) >= 4.5, game.id);
     assert.ok(contrast(colors.onAccent, colors.accent) >= 4.5, game.id);
+    // Düğmenin kenarı zeminden ve panelden, yazısı dolgusundan ayrılmalı.
+    assert.ok(contrast(colors.edge, colors.ground) >= 3 && contrast(colors.edge, colors.panel) >= 3, game.id);
+    assert.ok(contrast(colors.text, colors.raised) >= 7, game.id);
   }
   assert.deepEqual(gamePalette({ id: "ori", title: "Ori" }), gamePalette({ id: "ori", title: "ORİ" }));
   for (const accent of ACCENTS) assert.ok(contrast(gamePalette({ id: "x", accent }).accent, gamePalette({ id: "x", accent }).ground) >= 8);

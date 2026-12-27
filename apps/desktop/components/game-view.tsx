@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Check, ChevronDown, Plus, Search, Trash2, Undo2 } from "lucide-react"
 import { bossId, formatDuration, isCatalogBoss, isKnownGame, resolveBoss, searchBosses, splitName, type LibraryBoss, type LibraryGame } from "@kulliyat/core"
 import { Backdrop, Cover } from "@/components/art"
@@ -53,7 +53,7 @@ function Rail({ library, selected, canEdit, onSelect, onAdd }: { library: Librar
         </button>
       ))}
       {canEdit && (
-        <button type="button" aria-label="Oyun ekle" title="Oyun ekle" onClick={onAdd} className="mt-1 grid h-[52px] w-[60px] shrink-0 place-items-center rounded-xl border bg-ground/85 hover:border-muted">
+        <button type="button" aria-label="Oyun ekle" title="Oyun ekle" onClick={onAdd} className="icon-raised mt-1 h-[52px] w-[60px]">
           <Plus className="size-5" />
         </button>
       )}
@@ -64,7 +64,7 @@ function Rail({ library, selected, canEdit, onSelect, onAdd }: { library: Librar
 const Empty = ({ game }: { game: LibraryGame }) => (
   <section className="flex min-h-[340px] flex-col justify-center">
     <h1 lang={game.custom ? "tr" : "en"} className="title max-w-[760px] text-[clamp(64px,7.5vw,104px)] text-balance">{game.title}</h1>
-    <p className="mt-4 text-lg text-muted">Henüz boss yok. İlkini aşağıdaki kutuya yaz.</p>
+    <p className="mt-4 text-lg text-muted">Henüz boss yok. İlkini aşağıdaki “Boss ekle” düğmesiyle ekle.</p>
   </section>
 )
 
@@ -89,12 +89,12 @@ function Hero({ boss, game, canEdit }: { boss: LibraryBoss; game: LibraryGame; c
       {canEdit && (
         <div className="mt-8 flex items-center gap-3">
           {boss.slain ? (
-            <button type="button" onClick={() => tracker.restore(target)} className="button-line min-h-14 bg-ground/60 px-8 text-[17px]">Kesilmedi yap</button>
+            <button type="button" onClick={() => tracker.restore(target)} className="button-raised min-h-14 px-8 text-[17px]">Kesilmedi yap</button>
           ) : (
             <>
               <button type="button" onClick={() => tracker.addDeath(target)} className="button-accent min-h-14 px-11 text-lg">Öldüm</button>
-              <button type="button" onClick={() => tracker.slay(target)} className="button-line min-h-14 bg-ground/60 px-7 text-[17px]">Kestim</button>
-              <button type="button" disabled={!boss.deaths} onClick={() => tracker.undoDeath(target)} aria-label="Son ölümü geri al" title="Son ölümü geri al" className="grid size-14 place-items-center rounded-xl border bg-ground/60 not-disabled:hover:border-muted disabled:opacity-40">
+              <button type="button" onClick={() => tracker.slay(target)} className="button-ink min-h-14 px-8 text-lg">Kestim</button>
+              <button type="button" disabled={!boss.deaths} onClick={() => tracker.undoDeath(target)} aria-label="Son ölümü geri al" title="Son ölümü geri al" className="icon-raised size-14">
                 <Undo2 className="size-5" />
               </button>
             </>
@@ -118,7 +118,7 @@ function RemoveBoss({ boss }: { boss: LibraryBoss }) {
         if (asking) tracker.removeBoss(boss.id)
         setAsking(!asking)
       }}
-      className={asking ? "button-accent min-h-14 px-5" : "grid size-14 place-items-center rounded-xl text-muted opacity-0 transition-opacity group-hover/hero:opacity-100 hover:text-ink focus-visible:opacity-100"}
+      className={asking ? "button-accent min-h-14 px-5" : "icon-raised size-14 opacity-0 transition-opacity group-hover/hero:opacity-100 focus-visible:opacity-100"}
     >
       {asking ? (reset ? "Sıfırlansın mı?" : "Silinsin mi?") : <Trash2 className="size-5" />}
     </button>
@@ -133,7 +133,9 @@ type ListProps = { game: LibraryGame; met: LibraryBoss[]; waiting: LibraryBoss[]
 function BossList({ game, met, waiting, selected, canEdit, onSelect, onAdd }: ListProps) {
   const [filter, setFilter] = useState<Filter>("all")
   const [query, setQuery] = useState("")
-  const [open, setOpen] = useState(!met.length)
+  const [toggled, setToggled] = useState<boolean | null>(null)
+  const open = toggled ?? !met.length
+  const input = useRef<HTMLInputElement>(null)
   const typed = query.trim()
   const searching = typed.length >= 2
   // Arama, listede görünmeyen küçük bossları da bulur; onlar seçilince eklenir.
@@ -150,34 +152,38 @@ function BossList({ game, met, waiting, selected, canEdit, onSelect, onAdd }: Li
     else onAdd(row.name)
     setQuery("")
   }
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault()
-    if (!searching) return
+  const submit = () => {
+    if (!searching) return input.current?.focus()
     const match = isKnownGame(game.id) ? resolveBoss(typed, game.id) : null
     const row = rows.find((item) => item.name === match?.name) ?? (rows.length === 1 ? rows[0] : null)
     if (row) return choose(row)
-    if (rows.length || !canCreate) return
+    if (rows.length || !canCreate) return input.current?.focus()
     onAdd(typed)
     setQuery("")
   }
 
   return (
     <section aria-label="Bosslar" className="mt-11">
-      <div className="mb-3.5 flex items-center gap-5">
+      <div className="mb-3.5 flex items-center gap-3.5">
         <h2 lang={game.custom ? "tr" : "en"} className="title shrink-0 text-[26px]">{game.title}</h2>
-        <span aria-hidden className="h-1.5 w-[120px] shrink-0 overflow-hidden rounded-full bg-line"><span className="block h-full rounded-full bg-accent" style={{ width: `${game.progress}%` }} /></span>
+        <span aria-hidden className="hidden h-1.5 w-[100px] shrink-0 overflow-hidden min-[1240px]:block rounded-full bg-line"><span className="block h-full rounded-full bg-accent" style={{ width: `${game.progress}%` }} /></span>
         <span className="shrink-0 text-muted">{game.slain} / {game.bosses.length} kesildi, {game.deaths} ölüm</span>
-        <form onSubmit={submit} title={canEdit ? "Boss ara ya da ekle" : "Boss ara"} className={`relative ml-auto flex h-11 items-center overflow-hidden rounded-xl bg-panel text-muted transition-[width] focus-within:w-64 focus-within:ring-1 focus-within:ring-accent hover:text-ink ${query ? "w-64" : "w-11"}`}>
+        <form onSubmit={(event) => { event.preventDefault(); submit() }} className={`group/find relative ml-auto flex h-11 items-center overflow-hidden rounded-xl border border-edge bg-raised transition-[width] focus-within:w-64 focus-within:border-accent hover:border-ink ${query ? "w-64" : "w-11"}`}>
           <Search className="pointer-events-none absolute left-3.5 size-4" aria-hidden />
           <input
-            type="text" aria-label="Boss ara ya da ekle" placeholder={canEdit ? "Boss ara ya da ekle" : "Boss ara"} maxLength={120} value={query}
+            ref={input} type="text" aria-label={canEdit ? "Boss ara ya da ekle" : "Boss ara"} title={canEdit ? "Boss ara ya da ekle" : "Boss ara"} placeholder={canEdit ? "Boss ara ya da adını yaz" : "Boss ara"} maxLength={120} value={query}
             onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === "Escape" && setQuery("")}
-            className="h-full w-64 shrink-0 cursor-pointer bg-transparent pr-3 pl-10 text-ink outline-none placeholder:text-transparent focus:cursor-text focus:placeholder:text-muted"
+            className="h-full w-64 shrink-0 cursor-pointer bg-transparent pr-3 pl-10 outline-none placeholder:text-transparent focus:cursor-text focus:placeholder:text-ink/75"
           />
         </form>
-        <div role="group" aria-label="Süz" className="flex shrink-0 rounded-xl bg-panel p-1">
+        {canEdit && (
+          <button type="button" onClick={submit} className="button-raised min-h-11 shrink-0 gap-1.5 px-4">
+            <Plus className="size-4.5" aria-hidden /> Boss ekle
+          </button>
+        )}
+        <div role="group" aria-label="Süz" className="flex h-11 shrink-0 items-center rounded-xl border border-edge bg-raised px-1">
           {FILTERS.map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={filter === id && !searching} onClick={() => { setFilter(id); setQuery("") }} className={`h-9 rounded-lg px-3.5 font-medium transition-colors ${filter === id && !searching ? "bg-ink text-ground" : "text-muted hover:text-ink"}`}>
+            <button key={id} type="button" aria-pressed={filter === id && !searching} onClick={() => { setFilter(id); setQuery("") }} className={`h-9 rounded-lg px-3.5 font-medium transition-colors ${filter === id && !searching ? "bg-ink text-ground" : "text-ink hover:bg-ground/40"}`}>
               {label}
             </button>
           ))}
@@ -192,7 +198,7 @@ function BossList({ game, met, waiting, selected, canEdit, onSelect, onAdd }: Li
       </ul>
       {rest.length > 0 && (
         <>
-          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-5 mb-2 flex min-h-11 items-center gap-2.5 text-left">
+          <button type="button" aria-expanded={open} onClick={() => setToggled(!open)} className="mt-5 mb-2 flex min-h-11 items-center gap-2.5 text-left">
             <span className="title text-[22px]">Sırada bekleyenler</span> <span className="text-muted">{rest.length}</span>
             <ChevronDown className={`size-4 text-muted transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
           </button>
@@ -218,7 +224,7 @@ function BossCard({ boss, game, selected, canEdit, onSelect }: { boss: LibraryBo
   const note = epithet || (time ? `${time} savaştın` : boss.slainAt ? DATE.format(boss.slainAt) : "")
   const target = refOf(boss, game)
   return (
-    <li className={`flex h-15 items-center rounded-[14px] border transition-colors ${selected ? "border-accent bg-panel" : "bg-ground/60 hover:border-muted"}`}>
+    <li className={`flex h-15 items-center rounded-[14px] border transition-colors ${selected ? "border-accent bg-panel" : "border-edge/60 bg-panel/70 hover:border-edge"}`}>
       <button
         type="button" disabled={!canEdit} aria-pressed={boss.slain} aria-label={`${title}: ${boss.slain ? "kesilmedi yap" : "kestim"}`} title={boss.slain ? "Kesilmedi yap" : "Kestim"}
         onClick={() => (boss.slain ? tracker.restore(target) : tracker.slay(target))}

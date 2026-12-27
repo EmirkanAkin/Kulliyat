@@ -34,7 +34,7 @@ export function Button({ label, icon, variant = 'line', size = 'normal', disable
   const look = {
     accent: { fill: colors.accent, border: colors.accent, text: colors.onAccent },
     light: { fill: colors.text, border: colors.text, text: colors.ground },
-    line: { fill: 'transparent', border: colors.muted, text: colors.text },
+    line: { fill: colors.raised, border: colors.edge, text: colors.text },
   }[variant];
   const { box, text } = SIZES[size];
   return (
@@ -60,7 +60,7 @@ export function IconButton({ icon, label, accent, disabled = false, onPress }: {
       aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.iconButton, { backgroundColor: accent ? colors.accent : colors.panel, opacity: disabled ? 0.35 : pressed ? 0.7 : 1 }]}
+      style={({ pressed }) => [styles.iconButton, { backgroundColor: accent ? colors.accent : colors.raised, borderColor: accent ? colors.accent : colors.edge, opacity: disabled ? 0.35 : pressed ? 0.7 : 1 }]}
     >
       <Icon name={icon} size={22} color={accent ? colors.onAccent : colors.text} />
     </Pressable>
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: FONTS.title, includeFontPadding: false },
   button: { borderWidth: 1, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   buttonText: { fontFamily: FONTS.bold, flexShrink: 1, textAlign: 'center' },
-  iconButton: { width: TOUCH, height: TOUCH, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  iconButton: { width: TOUCH, height: TOUCH, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   panel: { borderRadius: 20, padding: 18, gap: 14 },
   field: { minHeight: 54, borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, fontFamily: FONTS.text, fontSize: 17 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14, paddingHorizontal: GUTTER, paddingBottom: 16 },

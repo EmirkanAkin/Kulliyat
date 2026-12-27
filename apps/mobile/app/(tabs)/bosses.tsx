@@ -8,7 +8,7 @@ import { BossRow } from '@/components/boss-row';
 import { confirmGame } from '@/components/confirm';
 import { GameStrip } from '@/components/game-strip';
 import { Gate } from '@/components/gate';
-import { Body, Button, IconButton, Title } from '@/components/ui';
+import { Body, Button, Title } from '@/components/ui';
 import { useList, useTheme } from '@/lib/hooks';
 import { titleSize } from '@/lib/look';
 import { BAR_SPACE, GUTTER, TOUCH } from '@/lib/theme';
@@ -49,13 +49,13 @@ function Bosses({ game }: { game: LibraryGame }) {
           <>
             <View style={styles.head}>
               <Title accessibilityRole="header" size={titleSize(game.title, 260, 42)} style={styles.fill}>{game.title}</Title>
-              {canEdit && <IconButton icon="plus" label="Boss ara ya da ekle" accent onPress={() => router.push('/add-boss')} />}
+              {canEdit && <Button label="Boss ekle" icon="plus" onPress={() => router.push('/add-boss')} />}
             </View>
             <Body tone="muted" style={styles.sum}>{game.slain} / {game.bosses.length} kesildi, {game.deaths} ölüm</Body>
-            <View style={[styles.filters, { backgroundColor: colors.panel }]}>
+            <View style={[styles.filters, { backgroundColor: colors.raised, borderColor: colors.edge }]}>
               {FILTERS.map(([id, label]) => (
                 <Pressable key={id} accessibilityRole="button" aria-selected={id === filter} onPress={() => setFilter(id)} style={[styles.filter, id === filter && { backgroundColor: colors.text }]}>
-                  <Body weight="medium" style={{ color: id === filter ? colors.ground : colors.muted }}>{label}</Body>
+                  <Body weight="medium" style={{ color: id === filter ? colors.ground : colors.text }}>{label}</Body>
                 </Pressable>
               ))}
             </View>
@@ -65,7 +65,7 @@ function Bosses({ game }: { game: LibraryGame }) {
         ListFooterComponent={
           <View style={styles.foot}>
             {rest.length > 0 && !shown && <Button label={`Sırada bekleyen ${rest.length} boss`} onPress={() => setOpened(game.id)} />}
-            {canEdit && <Button label="Oyunu listeden kaldır" onPress={() => confirmGame(game)} style={styles.remove} />}
+            {canEdit && <Button label="Oyunu listeden kaldır" onPress={() => confirmGame(game)} />}
           </View>
         }
       />
@@ -78,9 +78,8 @@ const styles = StyleSheet.create({
   list: { gap: 8, paddingHorizontal: GUTTER, paddingTop: 44 },
   head: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   sum: { marginTop: -2, marginBottom: 14 },
-  filters: { flexDirection: 'row', borderRadius: 14, padding: 4, marginBottom: 4 },
+  filters: { flexDirection: 'row', borderRadius: 14, borderWidth: 1, padding: 3, marginBottom: 4 },
   filter: { flex: 1, minHeight: TOUCH - 4, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
   empty: { paddingVertical: 20 },
   foot: { gap: 8, marginTop: 4 },
-  remove: { borderColor: 'transparent' },
 });

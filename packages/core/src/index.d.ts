@@ -57,7 +57,7 @@ export function resolveBoss(query: string, game?: string, options?: { prefer?: s
 export function suggestGame(query: string, options?: { prefer?: string[] }): string | null;
 export function isCatalogBoss(game: string, name: string): boolean;
 
-export type Palette = { ground: string; panel: string; line: string; text: string; muted: string; accent: string; onAccent: string };
+export type Palette = { ground: string; panel: string; line: string; text: string; muted: string; accent: string; onAccent: string; raised: string; edge: string };
 export const ACCENTS: string[];
 export const SAMPLE: { width: number; height: number };
 export function gamePalette(game: { id: string; title?: string; accent?: string | null; ground?: string | null }): Palette;

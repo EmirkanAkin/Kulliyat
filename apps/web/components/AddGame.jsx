@@ -131,7 +131,7 @@ export default function AddGame({ library, onAdd, onClose }) {
           <section aria-label="Önizleme" className="flex min-w-0 shrink-0 flex-col gap-4 border-t p-5 md:gap-6 md:border-0 md:p-8">
             <div className="relative hidden min-h-0 flex-1 overflow-hidden rounded-[22px] border md:block">
               <Backdrop game={look} crop="square" className="absolute inset-0" />
-              <button type="button" onClick={() => dialog.current.close()} aria-label="Kapat" className="icon-button absolute top-4 right-4 bg-ground/85"><CloseIcon /></button>
+              <button type="button" onClick={() => dialog.current.close()} aria-label="Kapat" className="icon-raised absolute top-4 right-4 size-11"><CloseIcon /></button>
               <div className="absolute inset-x-7 bottom-7 flex flex-wrap items-end justify-between gap-4">
                 <div className="min-w-0">
                   <h3 className="title text-[clamp(44px,5vw,62px)] break-words">{look.title}</h3>
@@ -163,7 +163,7 @@ export default function AddGame({ library, onAdd, onClose }) {
               >
                 {added(chosen.id) ? "Listende var" : "Oyunu ekle"}
               </button>
-              {custom && image === null && <button type="button" onClick={() => setImage("")} className="button-line min-h-14"><ImageIcon /> Kendi görselini koy</button>}
+              {custom && image === null && <button type="button" onClick={() => setImage("")} className="button-raised min-h-14"><ImageIcon /> Kendi görselini koy</button>}
             </div>
           </section>
         )}

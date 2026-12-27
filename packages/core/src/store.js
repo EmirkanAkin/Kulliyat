@@ -1,7 +1,7 @@
 import { bossId, resolveBoss } from "./catalog.js";
 import { gameId, isKnownGame } from "./games.js";
 import { convertLegacy } from "./legacy.js";
-import { applyWorldOp, diedEvent, isTraceable, readGame } from "./ops.js";
+import { applyWorldOp, diedEvent, isTraceable, keepsPlace, readGame } from "./ops.js";
 import { CODE_MINUTES, RECOVERY_LENGTH, cleanCode, createCode, isCompleteCode, normalizeRole } from "./pairing.js";
 import { ownGames } from "./stats.js";
 
@@ -63,6 +63,10 @@ export class TrackerStore {
   /** Sunucudaki liste geldi mi? Gelene kadar telefondaki liste gösterilir ve işlemler sırada bekler. */
   #live = false;
   #outbox = [];
+  /** Firestore'dan gelen son liste ve yanıtı beklenen işlemler. Yazılan değişiklik listeye biraz sonra yansır; o arada
+   *  gelen eski liste ekrandaki sayıyı geri götürmesin diye bekleyen işlemler her gelenin üzerine yeniden uygulanır. */
+  #base = EMPTY_WORLD;
+  #recent = [];
   #opened = null;
   #saving = Promise.resolve();
   #cacheTimer = null;
@@ -216,7 +220,10 @@ export class TrackerStore {
     const waiting = new Set(["hunter", "bosses"]);
     const first = {};
     const arrived = (name, patch, metadata) => {
-      if (this.#live) return this.#set({ ...patch, offline: this.#offline && metadata?.fromCache === true });
+      if (this.#live) {
+        this.#base = { ...this.#base, ...patch };
+        return this.#set({ ...this.#withRecent(), offline: this.#offline && metadata?.fromCache === true });
+      }
       // Telefonda Firestore'un kendi kaydı yoktur: bağlantı yokken gelen boş yanıt listeyi silmesin.
       if (this.#offline && metadata?.fromCache) return;
       waiting.delete(name);
@@ -272,6 +279,7 @@ export class TrackerStore {
     for (const unsubscribe of this.#unsubscribe) unsubscribe();
     this.#unsubscribe = [];
     this.#live = false;
+    this.#recent = [];
     clearTimeout(this.#slow);
   }
 
@@ -302,6 +310,7 @@ export class TrackerStore {
   /** Sunucudaki liste geldi: bekleyen işlemler üzerine uygulanır ve gönderilir. */
   #goLive(world) {
     this.#live = true;
+    this.#base = world;
     clearTimeout(this.#slow);
     const { worldId, ownId } = this.#state;
     let step = world;
@@ -319,6 +328,23 @@ export class TrackerStore {
       this.#send(op, known);
       known = applyWorldOp(known, op);
     }
+  }
+
+  #withRecent() {
+    const { bosses, games, activeGame, tracked } = this.#recent.reduce(applyWorldOp, this.#base);
+    return { bosses, games, activeGame, tracked };
+  }
+
+  /** İşlemi yanıtı gelene kadar ekranda tutar; reddedilirse geri alır. */
+  #hold(op, writing) {
+    // Geçmişe yazılmayan olay ikinci kez uygulanınca yeniden sayılır; o yalnız bir kez gösterilir.
+    if (op.silent || (op.type === "undo" && !Number.isFinite(op.at))) return;
+    this.#recent.push(op);
+    writing.then((written) => {
+      const held = this.#recent.includes(op);
+      this.#recent = this.#recent.filter((item) => item !== op);
+      if (held && !written) this.#set(this.#withRecent());
+    });
   }
 
   #saveOutbox() {
@@ -616,7 +642,14 @@ export class TrackerStore {
   };
 
   addSeconds = (boss, seconds) => {
-    if (seconds > 0) this.#save(boss, { seconds: this.#fs.increment(Math.round(seconds)) });
+    const added = Math.round(seconds);
+    if (!(added > 0)) return;
+    const { id, name, game, gameTitle = null } = boss;
+    const op = { type: "time", boss: { id, name, game, gameTitle }, until: (this.#find(id)?.seconds ?? 0) + added };
+    const writing = this.#save(boss, { seconds: this.#fs.increment(added) });
+    if (!this.#live) return;
+    this.#hold(op, writing);
+    this.#set(applyWorldOp(this.#state, op));
   };
 
   /** Kaydı siler. Bilinen bosslar kütüphanede sıfırlanmış olarak kalır. */
@@ -647,6 +680,7 @@ export class TrackerStore {
   #send(op, world) {
     op.sent = true;
     const writing = this.#sendWorldOp(op, world) ?? this.#sendBossOp(op, world.bosses.find((boss) => boss.id === op.boss.id));
+    this.#hold(op, writing);
     if (this.#offline) {
       writing.finally(() => {
         this.#outbox = this.#outbox.filter((item) => item !== op);
@@ -695,7 +729,7 @@ export class TrackerStore {
         return { deaths: increment(-1), ...(last && { history: arrayRemove(last) }) };
       },
       slay: () => ({ slain: true, slainAt: op.at, ...event("slain") }),
-      restore: () => ({ slain: false, slainAt: null, added: true, ...event("restored") }),
+      restore: () => ({ slain: false, slainAt: null, added: keepsPlace(op.boss), ...event("restored") }),
     }[op.type]?.();
     // `null`: sunucuda henüz yok. Ekrandaki listede görünse de belge güncellenmez, oluşturulur.
     return changes ? this.#save(op.boss, changes, current ?? null) : this.#write(() => deleteDoc(this.#boss(op.boss.id)));

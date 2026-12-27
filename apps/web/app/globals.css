@@ -11,6 +11,8 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
+  --color-raised: var(--raised);
+  --color-edge: var(--edge);
   --animate-rise: rise 0.25s ease-out;
   --animate-pop: pop 0.25s ease-out;
 }
@@ -24,6 +26,8 @@
     --muted: #a3bdb7;
     --accent: #f2bb62;
     --on-accent: #211503;
+    --raised: #39494a;
+    --edge: #707974;
     background: #081619;
   }
   * {
@@ -52,7 +56,7 @@
   @apply font-display leading-[0.95] font-semibold;
 }
 @utility button {
-  @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-xl px-6 font-semibold transition-[filter,background-color,border-color] not-disabled:hover:brightness-110 not-disabled:active:brightness-90 disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-xl px-6 font-semibold shadow-[0_1px_2px_rgb(0_0_0/0.45),0_4px_14px_rgb(0_0_0/0.25)] transition-[filter,background-color,border-color] not-disabled:hover:brightness-110 not-disabled:active:brightness-90 disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility button-accent {
   @apply button bg-accent text-on-accent;
@@ -60,8 +64,12 @@
 @utility button-ink {
   @apply button bg-ink text-ground;
 }
-@utility button-line {
-  @apply button border border-muted/70 text-ink not-disabled:hover:border-ink;
+@utility button-raised {
+  @apply button border border-edge bg-raised text-ink not-disabled:hover:border-ink;
+}
+/* Yazısız düğme; ölçüsü kullanıldığı yerde verilir. */
+@utility icon-raised {
+  @apply grid shrink-0 place-items-center rounded-xl border border-edge bg-raised text-ink shadow-[0_1px_2px_rgb(0_0_0/0.45)] transition-colors not-disabled:hover:border-ink disabled:cursor-not-allowed disabled:opacity-45;
 }
 @utility icon-button {
   @apply grid size-11 shrink-0 place-items-center rounded-xl text-muted transition-colors not-disabled:hover:bg-panel not-disabled:hover:text-ink disabled:opacity-35;
@@ -73,7 +81,7 @@
   }
 }
 @utility field {
-  @apply h-13 w-full min-w-0 rounded-xl border border-line bg-panel px-4 text-[17px] text-ink placeholder:text-muted focus:border-accent focus:outline-none;
+  @apply h-13 w-full min-w-0 rounded-xl border border-edge bg-panel px-4 text-[17px] text-ink placeholder:text-muted focus:border-accent focus:outline-none;
 }
 @utility no-scrollbar {
   scrollbar-width: none;

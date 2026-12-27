@@ -48,12 +48,17 @@ export function contrast(a, b) {
   return (high + 0.05) / (low + 0.05);
 }
 
+const mix = (from, to, share) => hex(rgb(from).map((value, i) => value + (rgb(to)[i] - value) * share));
+
+/** Düğmelerin dolgusu ve kenarı: hangi oyun açık olursa olsun zeminden ve panelden ayrılır. */
+const withButtons = (palette) => ({ ...palette, raised: mix(palette.panel, palette.text, 0.18), edge: mix(palette.panel, palette.text, 0.42) });
+
 /** Zemin ve vurgu tonundan bütün arayüz renklerini kurar; vurgu zeminde okunana kadar açılır. */
 function build(groundHue, groundStrength, accentHue, accentStrength) {
   const ground = fromHsl(groundHue, 0.055, groundStrength);
   let light = 0.62;
   while (light < 0.85 && contrast(hex(fromHsl(accentHue, light, accentStrength)), hex(ground)) < 8.5) light += 0.01;
-  return {
+  return withButtons({
     ground: hex(ground),
     panel: hex(fromHsl(groundHue, 0.115, groundStrength * 0.9)),
     line: hex(fromHsl(groundHue, 0.21, groundStrength * 0.75)),
@@ -61,7 +66,7 @@ function build(groundHue, groundStrength, accentHue, accentStrength) {
     muted: hex(fromHsl(groundHue, 0.7, 0.2)),
     accent: hex(fromHsl(accentHue, light, accentStrength)),
     onAccent: hex(fromHsl(accentHue, 0.06, 0.6)),
-  };
+  });
 }
 
 /** Oyunun görselindeki koyu ve canlı tonlardan renk takımı çıkarır. `pixels`: RGBA dizisi (canvas verisi). */
@@ -110,8 +115,10 @@ const isHex = (value) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(val
 const cache = new Map();
 
 /** Oyunun renk takımı: bilinen oyunda hazır, eklenen oyunda seçilen vurgudan ya da addan. */
+const KNOWN = Object.fromEntries(Object.entries(PALETTES).map(([id, palette]) => [id, withButtons(palette)]));
+
 export function gamePalette({ id, title, accent, ground }) {
-  if (PALETTES[id]) return PALETTES[id];
+  if (KNOWN[id]) return KNOWN[id];
   const chosen = isHex(accent) ? accent : accentFor(title || id);
   const key = `${chosen}|${isHex(ground) ? ground : ""}`;
   if (!cache.has(key)) {

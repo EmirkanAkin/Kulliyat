@@ -2,6 +2,7 @@
 // İnternet yokken işlemler telefonda sırada bekler. Uygulama gönderimin tam ortasında kapanmış olabilir;
 // bu yüzden aynı işlem iki kez uygulanırsa ikincisi hiçbir şeyi değiştirmez.
 // Oyun listesi ve seçim de aynı sıraya girer: game-add { game }, game-remove { id }, select { id }, track { boss }.
+import { isCatalogBoss } from "./catalog.js";
 import { gameInfo } from "./games.js";
 
 const EVENTS = { death: "died", slay: "slain", restore: "restored" };
@@ -29,7 +30,9 @@ function change(boss, op) {
     case "add": return boss.added ? boss : { ...boss, added: true };
     case "death": return { ...boss, deaths: boss.deaths + 1, history };
     case "slay": return { ...boss, slain: true, slainAt: op.at, history };
-    case "restore": return { ...boss, slain: false, slainAt: null, added: true, history };
+    case "restore": return { ...boss, slain: false, slainAt: null, added: keepsPlace(boss), history };
+    // Süre toplanarak değil ulaşacağı değerle verilir ki ikinci kez uygulanınca artmasın.
+    case "time": return boss.seconds >= op.until ? boss : { ...boss, seconds: op.until };
     case "undo": {
       const last = diedEvent(boss, op.at);
       if (!boss.deaths || (isTraceable(op) && !last)) return boss;
@@ -39,11 +42,14 @@ function change(boss, op) {
   }
 }
 
+/** Tiki kaldırılan bilinen boss, ölüm yoksa sırada bekleyenlere döner; kullanıcının kendi eklediği yerinde kalır. */
+export const keepsPlace = (boss) => !isCatalogBoss(boss.game, boss.name);
+
 /** İşlemi listeye uygular; zaten uygulanmışsa aynı listeyi döndürür. */
 export function applyOp(bosses, op) {
   const index = bosses.findIndex((boss) => boss.id === op.boss.id);
   if (op.type === "remove") return index < 0 ? bosses : bosses.filter((boss) => boss.id !== op.boss.id);
-  if (index < 0) return op.type === "undo" ? bosses : [...bosses, change({ ...NEW_BOSS, ...op.boss, createdAt: op.at }, op)];
+  if (index < 0) return op.type === "undo" || op.type === "time" ? bosses : [...bosses, change({ ...NEW_BOSS, ...op.boss, createdAt: op.at }, op)];
   const next = change(bosses[index], op);
   return next === bosses[index] ? bosses : bosses.map((boss, i) => (i === index ? next : boss));
 }

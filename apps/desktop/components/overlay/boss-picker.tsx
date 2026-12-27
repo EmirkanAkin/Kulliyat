@@ -1,8 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { Search, Undo2 } from "lucide-react"
-import { bossId, isCatalogBoss, searchBosses, splitBosses, splitName, type Boss, type LibraryGame } from "@kulliyat/core"
+import { Plus, Search, Undo2 } from "lucide-react"
+import { bossId, isCatalogBoss, isKnownGame, searchBosses, splitBosses, splitName, type Boss, type LibraryGame } from "@kulliyat/core"
 import { refOf } from "@/components/use-game"
 import { tracker } from "@/lib/tracker"
 import { PanelFrame } from "./panel-frame"
@@ -27,18 +27,22 @@ export function BossPicker({ game, canEdit, loading, undoable, onUndo }: Props) 
   const matching = new Set(searchBosses(typed, { game: game.id, limit: 30 }).map(({ name }) => bossId(game.id, name)))
   const folded = typed.toLocaleLowerCase("tr")
   const found = typed.length < 2 ? alive : alive.filter((boss) => matching.has(boss.id) || (!isCatalogBoss(boss.game, boss.name) && boss.name.toLocaleLowerCase("tr").includes(folded)))
+  // Listede olmayan küçük bosslar ve kullanıcının kendi yazdığı ad da buradan eklenir.
+  const extra = typed.length < 2 ? [] : searchBosses(typed, { game: game.id, limit: 30 }).filter(({ name }) => !game.bosses.some((boss) => boss.id === bossId(game.id, name))).map(({ name }) => name)
+  const taken = [...game.bosses.map((boss) => boss.name), ...extra].some((name) => name.toLocaleLowerCase("tr") === folded)
+  const add = (name: string) => tracker.track(tracker.addBoss(name, isKnownGame(game.id) ? game.id : game.title, { exact: true }))
   return (
     <PanelFrame>
       <div className="shrink-0 space-y-3 border-b px-5 pt-5 pb-4">
         <h1 className="title text-[30px]">Hangi bosstasın?</h1>
         {undoable && (
-          <button type="button" onClick={onUndo} className="button-line min-h-11 w-full px-3">
+          <button type="button" onClick={onUndo} className="button-raised min-h-11 w-full px-3">
             <Undo2 className="size-4 shrink-0" aria-hidden /> <span className="truncate">{splitName(undoable.name).title} kesilmedi</span>
           </button>
         )}
-        <label className="flex h-11 items-center gap-2.5 rounded-xl border bg-panel px-3.5 text-muted focus-within:border-accent">
+        <label className="flex h-11 items-center gap-2.5 rounded-xl border border-edge bg-panel px-3.5 text-muted focus-within:border-accent">
           <Search className="size-4 shrink-0" aria-hidden />
-          <input type="text" aria-label="Boss ara" placeholder="Boss ara" value={query} onChange={(event) => setQuery(event.target.value)} className="w-full min-w-0 bg-transparent text-ink outline-none placeholder:text-muted" />
+          <input type="text" aria-label="Boss ara ya da ekle" placeholder="Boss ara ya da adını yaz" maxLength={120} value={query} onChange={(event) => setQuery(event.target.value)} className="w-full min-w-0 bg-transparent text-ink outline-none placeholder:text-muted" />
         </label>
       </div>
       <ul className="cursor-default overflow-y-auto p-2">
@@ -50,8 +54,18 @@ export function BossPicker({ game, canEdit, loading, undoable, onUndo }: Props) 
             </button>
           </li>
         ))}
-        {!found.length && <li className="px-3 py-4 text-muted">{alive.length ? "Eşleşen boss yok." : "Bu oyunda kesilmeyen boss kalmadı."}</li>}
+        {extra.map((name) => <AddRow key={name} label={name} lang="en" onClick={() => add(name)} />)}
+        {typed.length >= 2 && !taken && <AddRow label={`“${typed}” adıyla ekle`} onClick={() => add(typed)} />}
+        {!found.length && typed.length < 2 && <li className="px-3 py-4 text-muted">{game.bosses.length ? "Bu oyunda kesilmeyen boss kalmadı." : "Bu oyunda boss yok. Adını yazıp ekle."}</li>}
       </ul>
     </PanelFrame>
   )
 }
+
+const AddRow = ({ label, lang, onClick }: { label: string; lang?: string; onClick: () => void }) => (
+  <li>
+    <button type="button" onClick={onClick} className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left font-medium hover:bg-line">
+      <Plus className="size-4.5 shrink-0 text-accent" aria-hidden /> <span lang={lang} className="min-w-0 truncate">{label}</span>
+    </button>
+  </li>
+)

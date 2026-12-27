@@ -9,7 +9,7 @@ const TITLES = { menu: "Birlikte say", recover: "Kurtarma kodu", erase: "Her şe
 const codeField = "w-full rounded-xl border border-line bg-panel text-center font-mono text-ink placeholder:text-muted/60 focus:border-accent focus:outline-none";
 
 const Option = ({ title, note, ...props }) => (
-  <button type="button" className="flex min-h-16 w-full flex-col justify-center rounded-xl border px-4 py-2.5 text-left transition-colors hover:border-muted disabled:opacity-50" {...props}>
+  <button type="button" className="flex min-h-16 w-full flex-col justify-center rounded-xl border border-edge bg-raised px-4 py-2.5 text-left transition-colors hover:border-ink disabled:opacity-50" {...props}>
     <span className="font-semibold">{title}</span>
     <span className="text-[15px] text-muted">{note}</span>
   </button>
@@ -38,7 +38,7 @@ function useTask() {
 function CopyButton({ text }) {
   const [note, setNote] = useState("");
   const copy = () => navigator.clipboard.writeText(text).then(() => setNote("Kopyalandı"), () => setNote("Kopyalanamadı, elle yaz"));
-  return <button type="button" onClick={copy} className="button-line w-full"><CopyIcon /> <span role="status">{note || "Kodu kopyala"}</span></button>;
+  return <button type="button" onClick={copy} className="button-raised w-full"><CopyIcon /> <span role="status">{note || "Kodu kopyala"}</span></button>;
 }
 
 function Connect({ onConnected }) {
@@ -139,7 +139,7 @@ function Recovery({ count, onRecovered }) {
           className={`${codeField} h-13 text-lg`}
         />
         {asking && <p role="alert" className="text-accent">Koddaki liste, buradaki {count} kaydın yerine geçer ve o kayıtlara bir daha dönülemez.</p>}
-        <button type="submit" disabled={busy || code.length !== RECOVERY_LENGTH} className="button-line">{asking ? "Eminim, taşı" : "Listemi geri getir"}</button>
+        <button type="submit" disabled={busy || code.length !== RECOVERY_LENGTH} className="button-raised">{asking ? "Eminim, taşı" : "Listemi geri getir"}</button>
       </form>
       <Problem>{error}</Problem>
     </>
@@ -157,7 +157,7 @@ function Erase({ count, onCancel }) {
     <>
       <p>Oyunların, {count ? `${count} boss kaydın` : "boss kayıtların"} ve kurtarma kodun sunucudan ve bu tarayıcıdan silinir. Listene bağlı cihazlar da ayrılır. Geri alınamaz.</p>
       <div className="flex gap-2.5">
-        <button type="button" disabled={busy} onClick={onCancel} className="button-line flex-1">Vazgeç</button>
+        <button type="button" disabled={busy} onClick={onCancel} className="button-raised flex-1">Vazgeç</button>
         <button type="button" disabled={busy} onClick={erase} className="button-accent flex-1">{busy ? "Siliniyor…" : "Hepsini sil"}</button>
       </div>
       <Problem>{error}</Problem>

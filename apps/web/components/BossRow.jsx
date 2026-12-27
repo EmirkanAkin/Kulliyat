@@ -37,7 +37,7 @@ export default function BossRow({ boss, canEdit, actions }) {
       </span>
       {canEdit && (
         <span className="flex w-full items-center gap-2 md:w-auto">
-          <button type="button" disabled={slain || deaths === 0} onClick={() => actions.undoDeath(boss)} aria-label={`${title}: son ölümü geri al`} title="Son ölümü geri al" className={`icon-button quiet order-last md:order-none ${slain ? "md:invisible max-md:hidden" : ""}`}>
+          <button type="button" disabled={slain || deaths === 0} onClick={() => actions.undoDeath(boss)} aria-label={`${title}: son ölümü geri al`} title="Son ölümü geri al" className={`icon-raised quiet size-11 order-last md:order-none ${slain ? "md:invisible max-md:hidden" : ""}`}>
             <UndoIcon />
           </button>
           <button
@@ -46,12 +46,12 @@ export default function BossRow({ boss, canEdit, actions }) {
             onBlur={() => setAsking(false)}
             aria-label={asking ? `${title} silinsin, onayla` : `${title} kaydını sil`}
             title={asking ? "Onayla" : "Sil"}
-            className={`icon-button order-last md:order-none ${asking ? "w-auto bg-accent px-3 font-semibold text-on-accent" : "quiet"}`}
+            className={`icon-raised h-11 order-last md:order-none ${asking ? "w-auto border-accent bg-accent px-3 font-semibold text-on-accent" : "quiet w-11"}`}
           >
             {asking ? "Silinsin mi?" : <TrashIcon />}
           </button>
           {slain ? (
-            <button type="button" onClick={() => { setSlaying(false); actions.restore(boss); }} className="button flex-1 border md:w-[236px] md:flex-none">Kesilmedi yap</button>
+            <button type="button" onClick={() => { setSlaying(false); actions.restore(boss); }} className="button-raised flex-1 md:w-[236px] md:flex-none">Kesilmedi yap</button>
           ) : (
             <>
               <button type="button" onClick={() => actions.die(boss)} className="button-accent flex-1 px-4 text-[17px] md:w-[114px] md:flex-none">Öldüm</button>

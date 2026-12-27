@@ -41,7 +41,7 @@ export function GameStrip() {
           accessibilityRole="button"
           accessibilityLabel="Oyun ekle"
           onPress={() => router.push('/add-game')}
-          style={({ pressed }) => [styles.add, { borderColor: colors.muted, backgroundColor: `${colors.ground}d6`, opacity: pressed ? 0.7 : 1 }]}
+          style={({ pressed }) => [styles.add, { borderColor: colors.edge, backgroundColor: colors.raised, opacity: pressed ? 0.7 : 1 }]}
         >
           <Icon name="plus" size={20} color={colors.text} />
         </Pressable>

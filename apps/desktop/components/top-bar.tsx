@@ -27,14 +27,14 @@ export function TopBar({ note, active, onChange, update, overlayOpen, overlayDis
   return (
     <header className="drag-region relative z-20 flex h-[72px] shrink-0 items-center gap-2 pr-3 pl-8">
       <span className="title mr-4 text-[30px] font-bold">Külliyat</span>
-      <nav aria-label="Ana menü" className="flex flex-1">
+      <nav aria-label="Ana menü" className="flex flex-1 gap-1">
         {NAV.map(({ id, label }) => (
           <button
             key={id}
             type="button"
             aria-current={active === id ? "page" : undefined}
             onClick={() => onChange(id)}
-            className={`h-11 rounded-xl px-3.5 font-medium transition-colors ${active === id ? "text-ink" : "text-muted hover:text-ink"}`}
+            className={`h-11 rounded-xl px-3.5 font-medium transition-colors ${active === id ? "bg-raised text-ink" : "text-muted hover:text-ink"}`}
           >
             {label}
           </button>
@@ -49,7 +49,7 @@ export function TopBar({ note, active, onChange, update, overlayOpen, overlayDis
           {notes && <UpdateCard update={update} />}
         </div>
       )}
-      <button type="button" onClick={onOverlay} disabled={overlayDisabled} aria-pressed={overlayOpen} className={overlayOpen ? "button-accent min-h-11 px-4.5" : "button-line min-h-11 bg-ground/85 px-4.5"}>
+      <button type="button" onClick={onOverlay} disabled={overlayDisabled} aria-pressed={overlayOpen} className={overlayOpen ? "button-accent min-h-11 px-4.5" : "button-raised min-h-11 px-4.5"}>
         {overlayOpen ? <MonitorOff className="size-[18px]" aria-hidden /> : <MonitorUp className="size-[18px]" aria-hidden />}
         {overlayOpen ? "Paneli kapat" : "Oyunda göster"}
       </button>
