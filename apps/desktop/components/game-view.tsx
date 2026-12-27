@@ -28,7 +28,7 @@ type Props = {
 export function GameView({ library, game, boss, met, waiting, canEdit, onSelect, onAddGame, onAddBoss }: Props) {
   return (
     <>
-      <Backdrop game={game} className="absolute inset-x-0 top-0 h-[540px]" />
+      <Backdrop game={game} className="absolute inset-x-0 top-[72px] h-[480px]" />
       <div className="relative flex min-h-0 flex-1">
         <Rail library={library} selected={game} canEdit={canEdit} onSelect={onSelect} onAdd={onAddGame} />
         <main key={game.id} className="min-w-0 flex-1 overflow-y-auto pt-6 pr-10 pb-10 pl-5">

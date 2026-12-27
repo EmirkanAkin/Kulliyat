@@ -2,7 +2,7 @@
 
 - Oyundaki panelde ölüm sayısı artarken bir an eski sayıya dönmüyor.
 - Hiç ölmediğin bir bossun tikini kaldırınca boss yeniden "Sırada bekleyenler" altına iniyor.
-- Düğmeler her oyunun renginde zeminden açıkça ayrılıyor.
+- Düğmeler her oyunun renginde zeminden açıkça ayrılıyor. Üst çubuk da ayrı bir şerit oldu, arkadaki görsele karışmıyor.
 - Listendeki oyunlara kendi bossunu eklemek için görünür bir "Boss ekle" düğmesi var. Oyundaki panelden de eklenebiliyor.
 
 ## 2.3.0

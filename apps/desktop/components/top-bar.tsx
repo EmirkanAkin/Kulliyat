@@ -25,16 +25,16 @@ type Props = {
 export function TopBar({ note, active, onChange, update, overlayOpen, overlayDisabled, onOverlay }: Props) {
   const [notes, setNotes] = useState(false)
   return (
-    <header className="drag-region relative z-20 flex h-[72px] shrink-0 items-center gap-2 pr-3 pl-8">
+    <header className="drag-region relative z-20 flex h-[72px] shrink-0 items-center gap-2 border-b border-edge bg-panel pr-3 pl-8 shadow-[0_6px_20px_rgb(0_0_0/0.45)]">
       <span className="title mr-4 text-[30px] font-bold">Külliyat</span>
-      <nav aria-label="Ana menü" className="flex flex-1 gap-1">
+      <nav aria-label="Ana menü" className="mr-auto flex h-11 items-center rounded-xl border border-edge bg-raised px-1">
         {NAV.map(({ id, label }) => (
           <button
             key={id}
             type="button"
             aria-current={active === id ? "page" : undefined}
             onClick={() => onChange(id)}
-            className={`h-11 rounded-xl px-3.5 font-medium transition-colors ${active === id ? "bg-raised text-ink" : "text-muted hover:text-ink"}`}
+            className={`h-9 rounded-lg px-3.5 font-medium transition-colors ${active === id ? "bg-ink text-ground" : "text-ink hover:bg-ground/40"}`}
           >
             {label}
           </button>
@@ -53,9 +53,9 @@ export function TopBar({ note, active, onChange, update, overlayOpen, overlayDis
         {overlayOpen ? <MonitorOff className="size-[18px]" aria-hidden /> : <MonitorUp className="size-[18px]" aria-hidden />}
         {overlayOpen ? "Paneli kapat" : "Oyunda göster"}
       </button>
-      <div className="ml-2 flex">
-        <button type="button" aria-label="Küçült" onClick={() => bridge()?.minimize()} className="icon-button"><Minus className="size-4" /></button>
-        <button type="button" aria-label="Kapat" onClick={() => bridge()?.close()} className="icon-button hover:bg-red-700 hover:text-white"><X className="size-4" /></button>
+      <div className="ml-2 flex gap-1.5">
+        <button type="button" aria-label="Küçült" onClick={() => bridge()?.minimize()} className="icon-raised size-11"><Minus className="size-4" /></button>
+        <button type="button" aria-label="Kapat" onClick={() => bridge()?.close()} className="icon-raised size-11 hover:bg-red-700 hover:text-white"><X className="size-4" /></button>
       </div>
     </header>
   )

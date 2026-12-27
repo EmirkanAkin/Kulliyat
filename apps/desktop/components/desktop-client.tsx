@@ -78,11 +78,11 @@ export function DesktopClient() {
         overlayOpen={overlay.enabled} overlayDisabled={opening || status !== "ready" || (!game && !overlay.enabled)} onOverlay={toggleOverlay}
       />
       {status === "error" ? (
-        <div role="alert" className="relative z-10 mx-8 flex items-center justify-between gap-4 rounded-xl bg-panel py-2 pr-2 pl-5">
+        <div role="alert" className="relative z-10 mx-8 mt-3 flex items-center justify-between gap-4 rounded-xl border border-edge bg-panel py-2 pr-2 pl-5">
           {state.error} <button type="button" onClick={tracker.start} className="button-raised min-h-11">Şimdi dene</button>
         </div>
       ) : nav === "bosses" && needsRecovery(state) ? (
-        <div role="status" className="relative z-10 mx-8 flex items-center gap-3 rounded-xl bg-panel py-2 pr-2 pl-5">
+        <div role="status" className="relative z-10 mx-8 mt-3 flex items-center gap-3 rounded-xl border border-edge bg-panel py-2 pr-2 pl-5">
           <p className="flex-1">Listen yalnız bu bilgisayarda. Uygulamanın verisi silinirse kaybolmasın diye kurtarma kodunu al.</p>
           <button type="button" onClick={tracker.remindLater} className="min-h-11 px-3 font-semibold text-muted hover:text-ink">Sonra</button>
           <button type="button" onClick={() => setNav("coop")} className="button-raised min-h-11 px-4">Kodu al</button>
