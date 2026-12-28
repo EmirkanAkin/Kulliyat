@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { useT } from "@kulliyat/ui";
+import { useHomePage } from "../lib/language";
 import { FlameIcon, SoundIcon } from "./icons";
 
 const VIEWS = [["bosses", "Bosslar"], ["stats", "İstatistikler"]];
@@ -20,13 +22,14 @@ function Sound({ sound }) {
   );
 }
 
-/** `view` boşsa tanıtım sayfasıdır; menü görünmez. */
-export default function Header({ view, onView, onHome, connected, role, onPair, onLeave, sound, kindled, onKindle }) {
+/** `view` boşsa listede henüz oyun yoktur; menü görünmez. */
+export default function Header({ view, onView, connected, role, onPair, onLeave, sound, kindled, onKindle }) {
   const t = useT();
+  const home = useHomePage();
   return (
     <header className={`relative z-10 ${view ? "border-b border-edge bg-panel shadow-[0_6px_20px_rgb(0_0_0/0.45)]" : ""}`}>
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-2.5 gap-y-2.5 px-5 py-3.5 md:px-6">
-        <button type="button" onClick={onHome} className="title mr-auto text-[30px] font-bold md:mr-3.5">{t("Külliyat")}</button>
+        <Link href={home} title={t("Tanıtım sayfası")} className="title mr-auto text-[30px] font-bold md:mr-3.5">{t("Külliyat")}</Link>
         {view && (
           <nav aria-label={t("Ana menü")} className="order-last flex h-11 w-full items-center rounded-xl border border-edge bg-raised px-1 md:order-none md:mr-auto md:w-auto">
             {VIEWS.map(([id, label]) => (

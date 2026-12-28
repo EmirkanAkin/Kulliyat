@@ -19,11 +19,14 @@ export function metadataFor(language) {
   };
 }
 
+/** Liste kişiye özeldir; aramalarda tanıtım sayfası çıkar. */
+export const listMetadata = { alternates: null, robots: { index: false } };
+
 export const viewport = { themeColor: "#081619", colorScheme: "dark" };
 
-// Sayfa çizilmeden önce çalışır: listesi olan tanıtım sayfasını, dili başka olan da öteki dildeki metni bir an görmesin.
+// Sayfa çizilmeden önce çalışır: listesi olan boş liste ekranını, dili başka olan da öteki dildeki metni bir an görmesin.
 const hideFirstPaint = (language) =>
-  `try{var s=localStorage,r=s.getItem("hunter_id"),l=s.getItem("language")||${language === "en" ? '"en"' : '(/^tr\\b/i.test(navigator.language)?"tr":"en")'};if(r||l!=="${language}")document.documentElement.dataset.waiting=""}catch{}`;
+  `try{var s=localStorage,r=/list/.test(location.pathname)&&s.getItem("hunter_id"),l=s.getItem("language")||${language === "en" ? '"en"' : '(/^tr\\b/i.test(navigator.language)?"tr":"en")'};if(r||l!=="${language}")document.documentElement.dataset.waiting=""}catch{}`;
 
 export default function RootDocument({ language, children }) {
   return (

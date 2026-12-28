@@ -1,5 +1,6 @@
 export { Backdrop, Cover } from "./art"
 export { BackupBox } from "./backup-box"
+export { HistoryButton } from "./history-button"
 export { artOf, nameLang, paletteStyle, readPalette, type Look } from "./look"
 export { PreparedLanguage, useLanguage, useT } from "./language"
 export { NoteField } from "./note-field"

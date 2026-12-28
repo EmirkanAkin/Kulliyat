@@ -2,17 +2,15 @@ import { useSyncExternalStore } from 'react';
 import { Linking } from 'react-native';
 import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
-import { createUpdateChecker } from './update-check';
+import { createUpdateChecker, firstJson } from './update-check';
 
 const RELEASE = 'https://github.com/EmirkanAkin/enhanced-boss-tracker/releases/latest/download';
+/** Yayın sayfasına ulaşılamazsa aynı bilgi depodan okunur. */
+const APK_INFO = [`${RELEASE}/apk.json`, 'https://raw.githubusercontent.com/EmirkanAkin/enhanced-boss-tracker/HEAD/apps/mobile/release.json'];
 export const VERSION = Constants.expoConfig?.version ?? '';
 
 export const updateChecker = createUpdateChecker({
-  needsApk: async () => {
-    const response = await fetch(`${RELEASE}/apk.json`, { cache: 'no-store' });
-    if (!response.ok) throw new Error(`Yayın bilgisi alınamadı (${response.status})`);
-    return Number((await response.json()).runtime) > Number(Updates.runtimeVersion);
-  },
+  needsApk: async () => Number((await firstJson(APK_INFO)).runtime) > Number(Updates.runtimeVersion),
   hasUpdate: async () => (await Updates.checkForUpdateAsync()).isAvailable,
   download: Updates.fetchUpdateAsync,
 });

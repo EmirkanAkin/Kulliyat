@@ -1,8 +1,8 @@
 // Oyun kolunu oyun öndeyken de okur. Tarayıcının kendi kol desteği yalnız pencere seçiliyken çalışır; bu yüzden
 // Windows'un iki kol arabirimine doğrudan sorulur: Xbox kolları XInput'tan, PlayStation ve ötekiler winmm'den gelir.
-const POLL_MS = 40;
+const POLL_MS = 20;
 const SCAN_MS = 3000;
-const HOLD_MS = 400;
+const HOLD_MS = 15; // ikinci okumada da basılıysa sayılır; beklediği hissedilmez
 const RECORD_MS = 10_000;
 const STICK = 12_000; // XInput çubuğunun boştaki titremesi bunun altında kalır
 const TRIGGER = 100;
@@ -29,7 +29,7 @@ function readCombos(saved, names) {
 const clash = (combo, combos, name) =>
   Object.keys(combos).find((other) => other !== name && combos[other] && (combos[other].every((button) => combo.includes(button)) || combo.every((button) => combos[other].includes(button)))) ?? null;
 
-/** Basılı tuşlardan işlem çıkarır: seçilen tuşlar birlikte kısa süre tutulunca bir kez çalışır, bırakılmadan yinelenmez. */
+/** Basılı tuşlardan işlem çıkarır: seçilen tuşlara birlikte basılınca hemen, bir kez çalışır, bırakılmadan yinelenmez. */
 function createMatcher(hold = HOLD_MS) {
   const since = new Map();
   return (pressed, combos, now) => {

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { NOTE_LIMIT, formatDate, formatDuration, kindNote, splitName, type HistoryEvent, type LibraryBoss } from '@kulliyat/core';
+import { NOTE_LIMIT, formatDuration, kindNote, readHistory, splitName, type HistoryEvent, type LibraryBoss } from '@kulliyat/core';
 import { confirmRemove } from '@/components/confirm';
 import { Icon, type IconName } from '@/components/icon';
 import { Body, Button, Field, ScreenHeader, Title, useGoBack } from '@/components/ui';
@@ -11,13 +11,7 @@ import { useT } from '@/lib/language';
 import { GUTTER } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
 
-const SHOWN_EVENTS = 100;
-const EVENTS: Record<HistoryEvent['kind'], { text: string; icon: IconName }> = {
-  died: { text: 'Öldün', icon: 'skull' },
-  slain: { text: 'Kestin', icon: 'sword' },
-  restored: { text: 'Kesilmedi yaptın', icon: 'undo' },
-};
-const when = ({ at, label }: HistoryEvent) => label ?? (at ? formatDate(at, 'moment') : '');
+const ICONS: Record<HistoryEvent['kind'], IconName> = { died: 'skull', slain: 'sword', restored: 'undo' };
 
 /** Bir bossun notu ve geçmişi. */
 export default function BossScreen() {
@@ -39,7 +33,7 @@ export default function BossScreen() {
     );
   }
 
-  const history = [...boss.history].reverse();
+  const { events, older } = readHistory(boss);
   const earlier = game?.runs.at(-1);
   const before = earlier?.bosses.find((item) => item.id === id)?.deaths;
   const details = [
@@ -63,19 +57,15 @@ export default function BossScreen() {
         <Note key={boss.id} boss={boss} canEdit={canEdit} />
 
         <View>
-          {history.length === 0 && <Body tone="muted">{t('Henüz bir şey olmadı.')}</Body>}
-          {history.slice(0, SHOWN_EVENTS).map((event, index) => {
-            const { text, icon } = EVENTS[event.kind] ?? EVENTS.died;
-            const color = event.kind === 'slain' ? colors.accent : colors.muted;
-            return (
-              <View key={`${event.at ?? event.label}-${index}`} style={[styles.event, { borderColor: colors.line }]}>
-                <Icon name={icon} size={16} color={color} />
-                <Body size={14} weight="medium" style={styles.fill}>{t(text)}</Body>
-                <Body size={13} tone="muted">{when(event)}</Body>
-              </View>
-            );
-          })}
-          {history.length > SHOWN_EVENTS && <Body size={14} tone="muted" style={styles.more}>{t('Daha eski {n} kayıt var.', { n: history.length - SHOWN_EVENTS })}</Body>}
+          {events.length === 0 && <Body tone="muted">{t('Henüz bir şey olmadı.')}</Body>}
+          {events.map(({ kind, text, when }, index) => (
+            <View key={`${when}-${index}`} style={[styles.event, { borderColor: colors.line }]}>
+              <Icon name={ICONS[kind]} size={16} color={kind === 'slain' ? colors.accent : colors.muted} />
+              <Body size={14} weight="medium" style={styles.fill}>{t(text)}</Body>
+              <Body size={13} tone="muted">{when}</Body>
+            </View>
+          ))}
+          {older > 0 && <Body size={14} tone="muted" style={styles.more}>{t('Daha eski {n} kayıt var.', { n: older })}</Body>}
         </View>
 
         {canEdit && boss.recorded && <Button label={t('Bu kaydı sil')} icon="trash-2" onPress={() => confirmRemove(boss, back)} />}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { formatDuration, kindNote, splitName } from "@kulliyat/core";
-import { NoteField, nameLang, useT } from "@kulliyat/ui";
+import { HistoryButton, NoteField, nameLang, useT } from "@kulliyat/ui";
 import { useConfirm } from "../lib/hooks";
 import { NoteIcon, TrashIcon, UndoIcon } from "./icons";
 
@@ -24,26 +24,31 @@ export default function BossRow({ boss, canEdit, actions }) {
   };
 
   return (
-    <li className={`group flex animate-rise flex-wrap items-center gap-x-4.5 gap-y-2.5 border-t py-3.5 transition-opacity duration-300 ${slaying && !slain ? "opacity-40" : ""}`}>
-      <span aria-label={t("{n} ölüm", { n: deaths })} className={`title min-w-[74px] text-5xl leading-[0.9] ${slain ? "text-muted" : "text-accent"}`}>
+    <li className={`group flex animate-rise flex-wrap items-center gap-x-4.5 gap-y-2.5 rounded-2xl border border-edge/60 bg-panel/70 px-4 py-3 transition-opacity md:px-5 duration-300 ${slaying && !slain ? "opacity-40" : ""}`}>
+      <span aria-label={t("{n} ölüm", { n: deaths })} className={`title min-w-[52px] text-5xl md:min-w-[74px] leading-[0.9] ${slain ? "text-muted" : "text-accent"}`}>
         <span key={deaths} className={`inline-block ${deaths ? "animate-pop" : ""}`}>{deaths}</span>
       </span>
-      <span className="min-w-0 flex-1 basis-40">
+      <span className="min-w-0 flex-1 basis-32">
         <span lang={nameLang(boss, boss)} className={`relative inline-block text-[19px] leading-tight font-semibold ${slain ? "text-muted" : ""}`}>
           {title}
           <span aria-hidden="true" className={`absolute top-1/2 left-0 h-0.5 bg-ink transition-[width] duration-300 ${slaying && !slain ? "w-full" : "w-0"}`} />
         </span>
         {(epithet || details) && <span className="block text-[15px] text-muted">{epithet && <span lang="en">{epithet}</span>}{epithet && details && ", "}{details}</span>}
       </span>
-      {canEdit && !boss.note && (
-        <button type="button" onClick={() => setNoting(true)} aria-label={t("{title}: not ekle", { title })} title={t("Not ekle")} className="icon-button md:hidden"><NoteIcon /></button>
-      )}
+      <span className="-mr-2 flex md:hidden">
+        <HistoryButton boss={boss} className="icon-button" />
+        {canEdit && !boss.note && (
+          <button type="button" onClick={() => setNoting(true)} aria-label={t("{title}: not ekle", { title })} title={t("Not ekle")} className="icon-button"><NoteIcon /></button>
+        )}
+      </span>
+      {!canEdit && <HistoryButton boss={boss} className="icon-raised quiet size-11 max-md:hidden" />}
       {canEdit && (
         <span className="flex w-full items-center gap-2 md:w-auto">
+          <HistoryButton boss={boss} className="icon-raised quiet size-11 max-md:hidden" />
           {!boss.note && (
             <button type="button" onClick={() => setNoting(true)} aria-label={t("{title}: not ekle", { title })} title={t("Not ekle")} className="icon-raised quiet size-11 max-md:hidden"><NoteIcon /></button>
           )}
-          <button type="button" disabled={slain || deaths === 0} onClick={() => actions.undoDeath(boss)} aria-label={t("{title}: son ölümü geri al", { title })} title={t("Son ölümü geri al")} className={`icon-raised quiet size-11 order-last md:order-none ${slain ? "md:invisible max-md:hidden" : ""}`}>
+          <button type="button" disabled={slain || deaths === 0} onClick={() => actions.undoDeath(boss)} aria-label={t("{title}: son ölümü geri al", { title })} title={t("Son ölümü geri al")} className={`icon-raised quiet size-11 order-last md:order-none ${slain ? "hidden" : ""}`}>
             <UndoIcon />
           </button>
           <button

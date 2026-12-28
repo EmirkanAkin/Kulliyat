@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, type ScrollViewInstance } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GameTheme, useList, useTheme } from '@/lib/hooks';
@@ -31,9 +31,10 @@ export function GameStrip() {
               accessibilityLabel={item.title}
               aria-selected={active}
               onPress={() => select(item.id)}
-              style={[styles.game, { borderColor: active ? colors.accent : 'transparent', opacity: active ? 1 : 0.62 }]}
+              style={[styles.game, { borderColor: active ? colors.accent : 'transparent' }]}
             >
               <Cover game={item} width={38} height={55} radius={7} />
+              {!active && <View style={[styles.shade, { backgroundColor: colors.ground }]} />}
             </Pressable>
           </GameTheme>
         );
@@ -56,5 +57,6 @@ const styles = StyleSheet.create({
   strip: { flexGrow: 0, flexShrink: 0 },
   content: { gap: 4, paddingHorizontal: 12 },
   game: { borderWidth: 1.5, borderRadius: 10, padding: 2.5 },
+  shade: { position: 'absolute', top: 2.5, left: 2.5, width: 38, height: 55, borderRadius: 7, opacity: 0.4 },
   add: { width: 38, height: 55, margin: 4, borderWidth: 1, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
 });

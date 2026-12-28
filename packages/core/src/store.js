@@ -17,6 +17,9 @@ const RETRY_MS = 5000;
 const HISTORY_LIMIT = 2000;
 const CACHE_MS = 400;
 const SLOW_MS = 8000;
+/** Bağlantı izlenirken kaç milisaniyede bir bakılır; bu kadar bekleyen yazma gecikmiş, bunun üstündeki takılmış sayılır. */
+const PULSE_MS = 3000;
+const STUCK_MS = 10_000;
 /** Bir listedeki en çok boss kaydı; hazır listelerin tamamı bunun yarısından azdır. */
 export const BOSS_LIMIT = 3000;
 const REMIND_MS = 7 * 86_400_000;
@@ -45,6 +48,9 @@ const isDenied = (error) => error?.code === "permission-denied";
  *
  * Web ve Electron'da Firestore kayıtları kendisi diske yazar. React Native'de yazamaz; orada `offline: true`
  * verilir: son liste ve henüz gönderilmemiş işlemler `storage` içinde tutulur, bağlantı gelince gönderilir.
+ *
+ * React Native bağlantının geldiğini de haber vermez; Firestore ölü bağlantıyı bekler durur. `network` verilirse
+ * ({ reachable, reset }) gönderilmemiş işlem varken bağlantıyı depo izler ve gelince Firestore'u yeniden bağlar.
  */
 export class TrackerStore {
   #fs; #db; #signIn; #signOut; #storage; #device; #random; #now;
@@ -67,9 +73,17 @@ export class TrackerStore {
   #saving = Promise.resolve();
   #cacheTimer = null;
   #slow = null;
+  #network;
+  #pulse = null;
+  /** Gönderilen ve yanıtı beklenen işlemlerin gönderildiği an. */
+  #sending = new Map();
+  /** Yeniden bağlanırken listeler bir an "bağlantısız" görünür; ekrana yansımasın. */
+  #resetting = false;
+  #resetAt = -Infinity;
 
-  constructor({ fs, db, signIn, signOut, storage, device, random, offline = false, now = Date.now }) {
+  constructor({ fs, db, signIn, signOut, storage, device, random, offline = false, network = null, now = Date.now }) {
     this.#offline = offline;
+    this.#network = network;
     this.#fs = fs;
     this.#db = db;
     this.#signIn = signIn;
@@ -138,6 +152,8 @@ export class TrackerStore {
   stop = () => {
     this.#run++;
     clearTimeout(this.#retry);
+    clearTimeout(this.#pulse);
+    this.#pulse = null;
     this.#stopListening();
   };
 
@@ -218,7 +234,7 @@ export class TrackerStore {
     const arrived = (name, patch, metadata) => {
       if (this.#live) {
         this.#base = { ...this.#base, ...patch };
-        return this.#set({ ...this.#withRecent(), offline: this.#offline && metadata?.fromCache === true });
+        return this.#set({ ...this.#withRecent(), offline: this.#resetting ? this.#state.offline : this.#offline && metadata?.fromCache === true });
       }
       // Telefonda Firestore'un kendi kaydı yoktur: bağlantı yokken gelen boş yanıt listeyi silmesin.
       if (this.#offline && metadata?.fromCache) return;
@@ -290,6 +306,36 @@ export class TrackerStore {
 
   get #hasCache() {
     return this.#offline && this.#state.worldId !== null && this.#state.status === "ready";
+  }
+
+  /**
+   * Bağlantı yokken ya da yazma beklerken sunucuya ulaşılıyor mu diye bakar. Yeniden ulaşılınca (ya da yazma uzun süre
+   * takılı kalınca) Firestore'u baştan bağlar; bekleyen yazmalar o anda gider. İş bitince kendiliğinden durur.
+   */
+  #watchNetwork(down = false) {
+    if (!this.#network || this.#pulse) return;
+    const pulse = setTimeout(async () => {
+      const waited = this.#now() - Math.min(...this.#sending.values());
+      const mayReset = this.#now() - this.#resetAt >= STUCK_MS;
+      if (this.#state.offline || waited >= PULSE_MS - 500) {
+        const up = await this.#network.reachable().catch(() => false);
+        if (this.#pulse !== pulse) return; // depo bu arada durdu
+        if (!up) {
+          down = true;
+          this.#set({ offline: true });
+        } else if (down || (mayReset && (this.#state.offline || waited >= STUCK_MS))) {
+          this.#resetting = true;
+          await this.#network.reset().catch(console.error);
+          this.#resetting = false;
+          if (this.#pulse !== pulse) return;
+          this.#resetAt = this.#now();
+          down = false;
+        }
+      }
+      this.#pulse = null;
+      if (this.#sending.size || this.#state.offline) this.#watchNetwork(down);
+    }, PULSE_MS);
+    this.#pulse = pulse;
   }
 
   /** Son açılıştaki liste ve gönderilmemiş işlemler: uygulama internet olmadan da dolu açılır. */
@@ -716,7 +762,10 @@ export class TrackerStore {
     const writing = this.#sendWorldOp(op, world) ?? this.#sendBossOp(op, world.bosses.find((boss) => boss.id === op.boss.id));
     this.#hold(op, writing);
     if (this.#offline) {
+      this.#sending.set(op, this.#now());
+      this.#watchNetwork();
       writing.finally(() => {
+        this.#sending.delete(op);
         this.#outbox = this.#outbox.filter((item) => item !== op);
         this.#saveOutbox();
       });
@@ -920,6 +969,7 @@ export class TrackerStore {
 
   #set(patch) {
     this.#state = { ...this.#state, ...patch };
+    if (this.#state.offline) this.#watchNetwork();
     this.#saveCache();
     for (const listener of this.#listeners) listener();
   }

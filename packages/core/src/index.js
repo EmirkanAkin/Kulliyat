@@ -2,6 +2,7 @@ export { NOTE_LIMIT, readBackup } from "./backup.js";
 export * from "./catalog.js";
 export * from "./emulator.js";
 export * from "./games.js";
+export { readHistory } from "./history.js";
 export * from "./language.js";
 export * from "./pairing.js";
 export * from "./palette.js";

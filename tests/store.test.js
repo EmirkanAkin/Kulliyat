@@ -379,6 +379,33 @@ test("telefon: internetsiz yazılanlar uygulama kapansa da kaybolmaz ve bir kez 
   assert.equal(raw.fields.history.arrayValue.values.length, 4);
 });
 
+test("telefon: bağlantı gelince bekleyen ölümler yeni bir şey yazılmadan gider", async () => {
+  let up = true;
+  let resets = 0;
+  const network = {
+    reachable: async () => up,
+    reset: async () => { resets++; await fs.disableNetwork(phone.db); await fs.enableNetwork(phone.db); },
+  };
+  const phone = await client("mobile", {}, { offline: true, network });
+  const desktop = await client("desktop");
+  await desktop.store.connect((await phone.store.share("editor")).code);
+  const owl = phone.store.addBoss("Owl", "Sekiro");
+  for (let i = 0; i < 3; i++) phone.store.addDeath(owl);
+  await until(desktop.store, (state) => boss(state, "Owl")?.deaths === 3);
+
+  up = false;
+  await fs.disableNetwork(phone.db);
+  for (let i = 0; i < 7; i++) phone.store.addDeath(owl);
+  await until(phone.store, (state) => state.offline && state.bosses[0].deaths === 10);
+  assert.deepEqual([boss(desktop.store.getState(), "Owl").deaths, resets], [3, 0]);
+
+  up = true;
+  await until(desktop.store, (state) => boss(state, "Owl").deaths === 10);
+  await until(phone.store, (state) => !state.offline);
+  await wait(300);
+  assert.deepEqual([boss(phone.store.getState(), "Owl").deaths, await phone.storage.get("outbox"), resets], [10, "[]", 1]);
+});
+
 test("telefon: gönderilmiş ama onayı görülmemiş işlem ikinci kez sayılmaz", async () => {
   const { store, storage } = await client("mobile", undefined, { offline: true });
   const owl = store.addBoss("Owl", "Sekiro");

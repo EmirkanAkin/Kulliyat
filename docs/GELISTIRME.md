@@ -38,7 +38,7 @@ Anahtar yalnız okuma izni verir; kuralı `firestore.rules` içindeki `isWatcher
 ## Diller
 Türkçe metin aynı zamanda anahtardır: ekranda `t("Kestim")` yazılır, İngilizcesi
 [`english.js`](../packages/core/src/data/english.js) içindedir. Karşılığı olmayan ya da artık kullanılmayan metni `npm test` söyler.
-Web'in İngilizce adresi `/en`; yayın ekranı dilini adresten alır.
+Web'de `/` tanıtım sayfası, `/liste` listedir; İngilizceleri `/en` ve `/en/list`; yayın ekranı dilini adresten alır.
 
 ## Turlar
 Yeni tur başlayınca eski turun bossları listenin `past` bölümüne geçer ve bir daha değişmez. Bunun izni güvenlik kurallarındadır;

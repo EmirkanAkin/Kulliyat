@@ -3,7 +3,7 @@ import { getRandomBytes } from 'expo-crypto';
 import { initializeApp } from 'firebase/app';
 import * as authModule from 'firebase/auth';
 import {
-  arrayRemove, arrayUnion, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocFromServer, getDocsFromServer,
+  arrayRemove, arrayUnion, collection, connectFirestoreEmulator, deleteDoc, deleteField, disableNetwork, doc, enableNetwork, getDoc, getDocFromServer, getDocsFromServer,
   increment, initializeFirestore, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch,
 } from 'firebase/firestore';
 import { Platform } from 'react-native';
@@ -36,6 +36,21 @@ if (EMULATOR) {
   connectFirestoreEmulator(db, EMULATOR, 8080);
 }
 
+const SERVER = EMULATOR ? `http://${EMULATOR}:8080/` : 'https://firestore.googleapis.com/';
+/** Sunucudan herhangi bir yanıt geliyor mu? React Native isteği kendiliğinden bırakmaz, süreyi biz koyarız. */
+async function reachable() {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 5000);
+  try {
+    await fetch(SERVER, { method: 'HEAD', mode: 'no-cors', cache: 'no-store', signal: abort.signal });
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export const tracker = new TrackerStore({
   fs: {
     arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocFromServer, getDocsFromServer, increment,
@@ -44,6 +59,13 @@ export const tracker = new TrackerStore({
   db,
   device: 'mobile',
   offline: true,
+  network: {
+    reachable,
+    reset: async () => {
+      await disableNetwork(db);
+      await enableNetwork(db);
+    },
+  },
   storage: {
     get: (key) => AsyncStorage.getItem(key),
     set: (key, value) => AsyncStorage.setItem(key, value),

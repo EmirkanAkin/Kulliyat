@@ -40,6 +40,7 @@ export default function SettingsScreen() {
 const VERSION_TEXT = {
   idle: 'Yenisi var mı bak',
   checking: 'Bakılıyor…',
+  downloading: 'Yeni sürüm iniyor…',
   current: 'Güncel sürümdesin',
   ready: 'Yeni sürüm hazır',
   apk: 'Yeni sürüm çıktı, üstüne kur',
@@ -58,7 +59,7 @@ function Version() {
       </View>
       {found
         ? <Button label={status === 'apk' ? t('İndir') : t('Güncelle')} variant="accent" onPress={apply} />
-        : <Button label={t('Denetle')} icon="refresh" disabled={status === 'checking'} onPress={() => updateChecker.check()} />}
+        : <Button label={t('Denetle')} icon="refresh" disabled={status === 'checking' || status === 'downloading'} onPress={() => updateChecker.check()} />}
     </Panel>
   );
 }
@@ -72,7 +73,7 @@ function LanguageChoice() {
       <Body weight="bold" style={styles.fill}>{t('Dil')}</Body>
       <View style={[styles.languages, { backgroundColor: colors.raised, borderColor: colors.edge }]}>
         {(Object.entries(LANGUAGES) as [Language, string][]).map(([id, name]) => (
-          <Pressable key={id} accessibilityRole="button" accessibilityLanguage={id} aria-selected={id === current} hitSlop={{ top: HIT, bottom: HIT }} onPress={() => chooseLanguage(id)} style={[styles.language, id === current && { backgroundColor: colors.text }]}>
+          <Pressable key={`${id}-${id === current}`} accessibilityRole="button" accessibilityLanguage={id} aria-selected={id === current} hitSlop={{ top: HIT, bottom: HIT }} onPress={() => chooseLanguage(id)} style={[styles.language, { backgroundColor: id === current ? colors.text : colors.raised }]}>
             <Body size={13} weight="medium" style={{ color: id === current ? colors.ground : colors.text }}>{name}</Body>
           </Pressable>
         ))}

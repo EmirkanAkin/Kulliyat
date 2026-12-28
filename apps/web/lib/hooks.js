@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { buildLibrary } from "@kulliyat/core";
 import { tracker } from "./tracker";
 
+export { useMounted } from "./client";
+
 const SERVER_STATE = {
   status: "loading", error: null, uid: null, ownId: null, worldId: null, role: "owner", offline: false, remindRecovery: false,
   bosses: [], past: [], games: [], activeGame: null, tracked: null, members: [],
@@ -49,8 +51,6 @@ export function usePreference(key, fallback) {
   }, [key]);
   return [value, update];
 }
-
-export const useMounted = () => useSyncExternalStore(noop, () => true, () => false);
 
 const TOAST_MS = 3500;
 

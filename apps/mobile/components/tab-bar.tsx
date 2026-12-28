@@ -29,7 +29,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
             }}
             style={({ pressed }) => [styles.tab, { opacity: pressed ? 0.7 : 1 }]}
           >
-            <View style={[styles.mark, active && { backgroundColor: colors.accent }]}>
+            <View key={String(active)} style={[styles.mark, { backgroundColor: active ? colors.accent : colors.panel }]}>
               <Icon name={ICONS[route.name]} size={18} color={active ? colors.onAccent : color} />
             </View>
             <Body size={11} maxFontSizeMultiplier={1.1} numberOfLines={1} weight={active ? 'bold' : 'medium'} style={{ color }}>{descriptors[route.key].options.title}</Body>
@@ -43,5 +43,5 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', borderTopWidth: 1 },
   tab: { flex: 1, height: BAR_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  mark: { width: 46, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  mark: { width: 46, height: 26, borderRadius: 13, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
 });

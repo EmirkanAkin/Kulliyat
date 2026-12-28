@@ -8,11 +8,10 @@ import { ChevronIcon, PlusIcon } from "./icons";
 import LanguageSwitch from "./LanguageSwitch";
 
 function subtitle(game, t) {
-  const { deaths, slain, bosses, groups, progress } = game;
+  const { deaths, slain, bosses } = game;
   if (!bosses.length) return t("Henüz boss yok, ilkini aşağıya yaz");
   if (!deaths && !slain) return t("{n} boss seni bekliyor", { n: bosses.length });
-  const count = groups.length > 1 ? t("{n} ölüm, hikâye %{percent}", { n: deaths, percent: progress }) : t("{n} ölüm", { n: deaths });
-  return `${count}, ${progressText(game)}`;
+  return `${t("{n} ölüm", { n: deaths })}, ${progressText(game)}`;
 }
 
 /** Oyunun kapakları; seçili olan parlak, ötekiler hafif soluk durur. */
@@ -54,22 +53,25 @@ function useSteadyOrder(bosses) {
   return next.map((id) => byId.get(id));
 }
 
+function Filter({ value, onChange }) {
+  const t = useT();
+  return (
+    <div role="group" aria-label={t("Süz")} className="flex h-11 flex-1 items-center rounded-xl border border-edge bg-raised px-1 md:flex-none">
+      {FILTERS.map(([id, label]) => (
+        <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)} className={`h-9 flex-1 rounded-lg px-3.5 font-medium transition-colors md:flex-none ${value === id ? "bg-ink text-ground" : "text-ink hover:bg-ground/40"}`}>{t(label)}</button>
+      ))}
+    </div>
+  );
+}
+
 /** Oynanan bosslar; masaüstündeki ve telefondaki gibi en çok öldürenden başlar, kesilenler aralarında durur. */
-function Met({ bosses, filter, onFilter, canEdit, actions, runs }) {
+function Met({ bosses, filter, canEdit, actions }) {
   const t = useT();
   const ordered = useSteadyOrder(bosses);
   const rows = ordered.filter((boss) => filter === "all" || boss.slain === (filter === "slain"));
   return (
     <section aria-label={t("Bosslar")}>
-      <div className="mb-4 flex flex-wrap items-center gap-2.5">
-        <div role="group" aria-label={t("Süz")} className="flex h-11 flex-1 items-center rounded-xl border border-edge bg-raised px-1 md:flex-none">
-          {FILTERS.map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={filter === id} onClick={() => onFilter(id)} className={`h-9 flex-1 rounded-lg px-3.5 font-medium transition-colors md:flex-none ${filter === id ? "bg-ink text-ground" : "text-ink hover:bg-ground/40"}`}>{t(label)}</button>
-          ))}
-        </div>
-        {runs}
-      </div>
-      {rows.length ? <ul>{rows.map((boss) => <BossRow key={boss.id} boss={boss} canEdit={canEdit} actions={actions} />)}</ul> : <p className="py-4 text-muted">{t(EMPTY[filter])}</p>}
+      {rows.length ? <ul className="grid gap-2">{rows.map((boss) => <BossRow key={boss.id} boss={boss} canEdit={canEdit} actions={actions} />)}</ul> : <p className="py-4 text-muted">{t(EMPTY[filter])}</p>}
     </section>
   );
 }
@@ -89,15 +91,15 @@ function Remaining({ bosses, startOpen, canEdit, onStart }) {
       {open && byKind(bosses).map(({ kind, bosses: list }, _, groups) => (
         <div key={kind} className="mt-3">
           {groups.length > 1 && <h3 className="pt-2 pb-2.5 font-semibold text-muted">{t(KIND_TITLES[kind])}</h3>}
-          <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {list.map((boss) => (
-              <li key={boss.id} className="border-t">
+              <li key={boss.id} className={`rounded-xl border border-edge/60 bg-panel/70 ${canEdit ? "hover:border-edge" : ""}`}>
                 {canEdit ? (
-                  <button type="button" lang="en" onClick={() => onStart(boss)} className="group flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left font-medium">
+                  <button type="button" lang="en" onClick={() => onStart(boss)} className="group flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2 text-left font-medium">
                     {boss.name} <PlusIcon size={18} className="shrink-0 text-muted group-hover:text-accent" />
                   </button>
                 ) : (
-                  <span lang="en" className="flex min-h-12 items-center font-medium">{boss.name}</span>
+                  <span lang="en" className="flex min-h-12 items-center px-4 font-medium">{boss.name}</span>
                 )}
               </li>
             ))}
@@ -168,6 +170,7 @@ export default function GameView({ state, game, prefer, onRecovery, onSelect, on
   const [chosen, setChosen] = useState({ game: null, number: null });
   const run = game.runs.find(({ number }) => chosen.game === game.id && chosen.number === number) ?? null;
   const { met, waiting } = splitBosses((run ?? game).bosses, run ? null : tracked);
+  const adding = canEdit && !run;
   const runs = <RunSelect runs={game.runs} value={run?.number ?? null} onChange={(number) => setChosen({ game: game.id, number })} />;
   const [filter, setFilter] = useState("all");
 
@@ -187,10 +190,13 @@ export default function GameView({ state, game, prefer, onRecovery, onSelect, on
       ) : (
         <>
           {needsRecovery(state) && <RecoveryNote onShow={onRecovery} onLater={actions.remindLater} />}
-          {canEdit && !run ? <BossForm key={game.id} game={game} prefer={prefer} onAdd={onAddBoss} /> : <div className="h-8" />}
-          {met.length > 0 ? <Met key={`liste-${game.id}-${run?.number}`} bosses={met} filter={filter} onFilter={setFilter} canEdit={canEdit && !run} actions={actions} runs={runs} /> : runs}
+          <div className="mt-8 mb-4 flex flex-col-reverse gap-2.5 md:flex-row md:items-center">
+            {(met.length > 0 || game.runs.length > 0) && <div className="flex flex-wrap items-center gap-2.5">{met.length > 0 && <Filter value={filter} onChange={setFilter} />}{runs}</div>}
+            {adding && <BossForm key={game.id} game={game} prefer={prefer} onAdd={onAddBoss} />}
+          </div>
+          {met.length > 0 && <Met key={`liste-${game.id}-${run?.number}`} bosses={met} filter={filter} canEdit={adding} actions={actions} />}
           {!run && waiting.length > 0 && filter !== "slain" && <Remaining key={`sira-${game.id}`} bosses={waiting} startOpen={!met.some((boss) => !boss.slain)} canEdit={canEdit} onStart={onAddBoss} />}
-          <Footer key={`son-${game.id}`} game={game} canEdit={canEdit && !run} onStartRun={actions.startRun} onRemove={onRemoveGame} />
+          <Footer key={`son-${game.id}`} game={game} canEdit={adding} onStartRun={actions.startRun} onRemove={onRemoveGame} />
         </>
       )}
     </main>

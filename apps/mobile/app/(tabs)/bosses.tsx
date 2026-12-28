@@ -80,7 +80,7 @@ function Bosses({ game }: { game: LibraryGame }) {
             )}
             <View style={[styles.filters, { backgroundColor: colors.raised, borderColor: colors.edge }]}>
               {FILTERS.map(([id, label]) => (
-                <Pressable key={id} accessibilityRole="button" aria-selected={id === filter} hitSlop={{ top: HIT + 2, bottom: HIT + 2 }} onPress={() => setFilter(id)} style={[styles.filter, id === filter && { backgroundColor: colors.text }]}>
+                <Pressable key={`${id}-${id === filter}`} accessibilityRole="button" aria-selected={id === filter} hitSlop={{ top: HIT + 2, bottom: HIT + 2 }} onPress={() => setFilter(id)} style={[styles.filter, { backgroundColor: id === filter ? colors.text : colors.raised }]}>
                   <Body size={13} weight="medium" style={{ color: id === filter ? colors.ground : colors.text }}>{t(label)}</Body>
                 </Pressable>
               ))}

@@ -4,20 +4,19 @@ const { clash, createMatcher, createPads, createRecorder, openReader, readCombos
 
 const LB_RB = ['xbox:LB', 'xbox:RB'];
 
-test('kol: iki tuş kısa süre tutulunca bir kez sayılır', () => {
-  const match = createMatcher(400);
+test('kol: iki tuşa birlikte basılınca hemen ve bir kez sayılır', () => {
+  const match = createMatcher();
   const combos = { death: LB_RB, slay: null };
   const [both, more] = [new Set(LB_RB), new Set([...LB_RB, 'xbox:B'])];
   assert.deepEqual(match(both, combos, 0), []);
-  assert.deepEqual(match(both, combos, 200), []);
-  assert.deepEqual(match(more, combos, 400), ['death']); // koşarken basılı duran başka tuş bozmaz
-  for (let at = 440; at < 5000; at += 40) assert.deepEqual(match(both, combos, at), []);
-  // Dövüşte bir an birlikte basılması sayılmaz.
+  assert.deepEqual(match(more, combos, 20), ['death']); // koşarken basılı duran başka tuş bozmaz
+  for (let at = 40; at < 5000; at += 20) assert.deepEqual(match(both, combos, at), []);
+  // Tek tuş ve yalnız bir okumada görünen titreme sayılmaz.
   match(new Set(['xbox:LB']), combos, 5000);
-  assert.deepEqual(match(both, combos, 5040), []);
-  assert.deepEqual(match(new Set(), combos, 5300), []);
-  assert.deepEqual(match(both, combos, 5500), []);
-  assert.deepEqual(match(both, combos, 5900), ['death']);
+  assert.deepEqual(match(both, combos, 5020), []);
+  assert.deepEqual(match(new Set(), combos, 5040), []);
+  assert.deepEqual(match(both, combos, 5060), []);
+  assert.deepEqual(match(both, combos, 5080), ['death']);
 });
 
 test('kol: seçim kaydı, çakışma ve bozuk ayar', () => {
@@ -87,6 +86,8 @@ test('kol: yalnız gerektiğinde okunur, okunamıyorsa uygulama sürer', async (
   assert.equal(reads, 0);
   pads.listen(true);
   pressed = new Set(LB_RB);
+  pass(80);
+  assert.equal(onAction.mock.callCount(), 1); // basınca hemen
   pass(2000);
   assert.deepEqual(onAction.mock.calls.map(({ arguments: [name] }) => name), ['death']);
   assert.ok(pads.idleSeconds() < 1);

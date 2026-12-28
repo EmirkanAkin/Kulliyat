@@ -36,7 +36,7 @@ export function DesktopClient() {
     else if (updated) showToast({ type: "error", message: translate("Güncelleme kurulamadı, eski sürümle devam ediyorsun.") })
   }, [updated, showToast])
 
-  /** Oyundaki panel açıkken burada seçilen boss panele de geçer. */
+  /** Oyundaki panel açıkken burada seçilen ya da eklenen oyun ve boss panele de geçer. */
   const pick = (id: string, wanted: string | null = null) => {
     select(id, wanted)
     const next = library.find((item) => item.id === id)
@@ -48,15 +48,19 @@ export function DesktopClient() {
   const addGame = (title: string, look: GameLook | null = null) =>
     attempt(() => {
       tracker.addGame(title, look)
-      select(gameId(title))
+      const id = gameId(title)
+      select(id)
       setNav("bosses")
+      if (overlay.enabled) tracker.setActiveGame(id)
     }, showToast)
   const addBoss = (name: string) => {
     if (!game) return
     attempt(() => {
       const added = tracker.addBoss(name, isKnownGame(game.id) ? game.id : game.title, { exact: true })
       select(game.id, added.id)
-      if (overlay.enabled) tracker.track(added)
+      if (!overlay.enabled) return
+      if (state.activeGame !== game.id) tracker.setActiveGame(game.id)
+      tracker.track(added)
     }, showToast)
   }
   const startRun = async (target: LibraryGame) => {

@@ -23,7 +23,7 @@
 - **Oyununun rengine girer:** Her oyunun kendi görseli ve renkleri vardır. Eklediğin oyunun görseli Steam'den gelir.
 - **Oyunun üstünde çalışır:** Masaüstü sürümü küçük bir panel açar; oyundan çıkmadan ölüm eklersin, savaş süresi de
   ölçülür.
-- **Koldan da sayar:** Kolundan iki tuş seçersin; birlikte basılı tutunca ölüm eklenir, klavyeye uzanman gerekmez.
+- **Koldan da sayar:** Kolundan iki tuş seçersin; birlikte basınca ölüm eklenir, klavyeye uzanman gerekmez.
 - **Yayında gösterir:** Bir adresi OBS'e yapıştırırsın; bossun adı ve ölüm sayın yayında kendiliğinden değişir.
 - **Yeni turu ayrı tutar:** Oyunu baştan oynarken yeni tur açarsın; eski turun sayıları olduğu gibi durur.
 - **Ana ve yan bossu ayırır:** İlerleme ana bosslara göre hesaplanır; yan ve ek paket bossları ayrı gösterilir.
@@ -37,7 +37,7 @@
 ## İndir
 | Sürüm | Nasıl başlanır? |
 | --- | --- |
-| **Web** | [enhanced-boss-tracker.vercel.app](https://enhanced-boss-tracker.vercel.app) adresini aç |
+| **Web** | [enhanced-boss-tracker.vercel.app/liste](https://enhanced-boss-tracker.vercel.app/liste) adresini aç |
 | **Windows** | [Kulliyat-Portable.exe](https://github.com/EmirkanAkin/enhanced-boss-tracker/releases/latest/download/Kulliyat-Portable.exe) dosyasını indir ve çalıştır, kurulum gerekmez |
 | **Android** | [Kulliyat.apk](https://github.com/EmirkanAkin/enhanced-boss-tracker/releases/latest/download/Kulliyat.apk) dosyasını indir ve aç; "bilinmeyen kaynak" izni ister |
 
@@ -82,7 +82,7 @@ değiştirsen de listen bu kodla geri gelir.
 Kısayollar **Ayarlar** bölümünden değişir ve yalnız takip açıkken çalışır. Panel tam ekran oyunda görünmüyorsa oyunu
 kenarlıksız pencereye al.
 
-**Oyun kolu:** **Ayarlar → Oyun kolu** bölümünden iki tuş seç, oyunda ikisini birlikte yarım saniye basılı tut. Xbox kolları
+**Oyun kolu:** **Ayarlar → Oyun kolu** bölümünden iki tuş seç, oyunda ikisine birlikte bas. Xbox kolları
 ve Windows'un tanıdığı öteki kollar okunur; tuşlar oyuna da gider, bu yüzden oyunun kullanmadığı bir ikili seç.
 
 **Kendiliğinden sayma (deneysel):** **Ayarlar → Kendiliğinden say** açıkken panel, ekranda "YOU DIED" yazısını görünce ölümü

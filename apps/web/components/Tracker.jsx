@@ -10,14 +10,15 @@ import AddGame from "./AddGame";
 import FireEmbers from "./FireEmbers";
 import GameView from "./GameView";
 import Header from "./Header";
-import Landing from "./Landing";
 import LanguageSwitch from "./LanguageSwitch";
 import PairingDialog from "./PairingDialog";
 import Toast from "./Toast";
+import Welcome from "./Welcome";
 
 const ROLE_TEXT = { editor: "Yoldaşının listesindesin, birlikte ekleyip sayıyorsunuz.", observer: "Yoldaşının listesini canlı izliyorsun." };
 
-export default function Home() {
+/** Kişinin listesi: bosslar, istatistikler ve kodla bağlanma. */
+export default function Tracker() {
   const t = useT();
   // Yeni seçilen oyun, kaydı sunucuya yazılana kadar da ekranda durur.
   const [pending, setPending] = useState(null);
@@ -37,7 +38,7 @@ export default function Home() {
   const byId = (id) => library.find((game) => game.id === id);
   const game = byId(savedGame) ?? prefer.map(byId).find(Boolean) ?? library[0] ?? null;
   const opening = mounted && isReturning() && status !== "ready";
-  const landing = !game && !connected && !opening;
+  const empty = !game && !connected && !opening;
   const colors = game ?? GAMES[0];
   const kindled = kindledValue === "true";
 
@@ -91,12 +92,11 @@ export default function Home() {
   return (
     <div style={paletteStyle(colors)} className={`relative min-h-dvh overflow-x-clip bg-ground text-ink transition-colors duration-300 ${mounted ? "" : "first-paint"}`}>
       <title>{t("Külliyat: boss ve ölüm sayacı")}</title>
-      {!landing && view === "bosses" && <Backdrop game={colors} bright={kindled} className="absolute inset-x-0 top-0 h-[460px]" />}
+      {!empty && view === "bosses" && <Backdrop game={colors} bright={kindled} className="absolute inset-x-0 top-0 h-[460px]" />}
       {kindled && <FireEmbers deaths={state.bosses.reduce((total, boss) => total + boss.deaths, 0)} />}
       <Header
-        view={landing ? null : view}
+        view={empty ? null : view}
         onView={setView}
-        onHome={() => { setView("bosses"); scrollTo({ top: 0 }); }}
         connected={connected}
         role={status === "ready" ? state.role : null}
         onPair={() => setDialog("pair")}
@@ -110,8 +110,8 @@ export default function Home() {
       />
       {connected && status === "ready" && <p role="status" className="relative mx-auto max-w-[1200px] px-5 text-muted md:hidden">{t(ROLE_TEXT[state.role])}</p>}
 
-      {landing ? (
-        <Landing onPick={({ title }) => addGame(title)} onAdd={() => setDialog("add")} />
+      {empty ? (
+        <Welcome onPick={(title) => addGame(title)} onAdd={() => setDialog("add")} />
       ) : !game ? (
         <main className="relative mx-auto max-w-[1200px] px-5 pt-16 md:px-6">
           {status === "error" ? (

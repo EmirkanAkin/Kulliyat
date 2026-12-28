@@ -3,7 +3,7 @@
 import { useRef, useState } from "react"
 import { Check, ChevronDown, Plus, Search, Trash2, Undo2 } from "lucide-react"
 import { KIND_TITLES, bossId, byKind, fold, formatDate, formatDuration, isCatalogBoss, isKnownGame, kindNote, progressText, resolveBoss, searchBosses, splitBosses, splitName, type LibraryBoss, type LibraryGame } from "@kulliyat/core"
-import { Backdrop, Cover, NoteField, RunSelect, nameLang, paletteStyle, useT } from "@kulliyat/ui"
+import { Backdrop, Cover, HistoryButton, NoteField, RunSelect, nameLang, paletteStyle, useT } from "@kulliyat/ui"
 import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog"
 import { refOf } from "@/components/use-game"
 import { useConfirm } from "@/lib/hooks"
@@ -96,9 +96,9 @@ function Hero({ boss, game, canEdit }: { boss: LibraryBoss; game: LibraryGame; c
           <span className="block text-muted">{details}</span>
         </span>
       </p>
-      {canEdit && (
+      {(canEdit || boss.history.length > 0) && (
         <div className="mt-8 flex items-center gap-3">
-          {boss.slain ? (
+          {!canEdit ? null : boss.slain ? (
             <button type="button" onClick={() => tracker.restore(target)} className="button-raised min-h-14 px-8 text-[17px]">{t("Kesilmedi yap")}</button>
           ) : (
             <>
@@ -109,7 +109,8 @@ function Hero({ boss, game, canEdit }: { boss: LibraryBoss; game: LibraryGame; c
               </button>
             </>
           )}
-          {boss.recorded && <RemoveBoss key={boss.id} boss={boss} />}
+          <HistoryButton key={`gecmis-${boss.id}`} boss={boss} className="icon-raised size-14" />
+          {canEdit && boss.recorded && <RemoveBoss key={boss.id} boss={boss} />}
         </div>
       )}
       <div className="mt-4 flex max-w-[620px] flex-col text-shadow-[0_1px_12px_var(--ground)]"><NoteField key={boss.id} value={boss.note} canEdit={canEdit} onSave={(text) => tracker.setNote(target, text)} /></div>

@@ -42,7 +42,7 @@ export function PadSettings({ desktop }: { desktop: ReturnType<typeof useDesktop
   return (
     <section className="card">
       <h2 className="title text-[30px]">{t("Oyun kolu")}</h2>
-      <p className="mt-2 mb-3 text-muted">{t("İki tuş seç. Oyunda ikisini birlikte yarım saniye basılı tutunca sayılır. Oyunun kendi kullandığı bir ikili seçme.")}</p>
+      <p className="mt-2 mb-3 text-muted">{t("İki tuş seç. Oyunda ikisine birlikte basınca hemen sayılır. Oyunun kendi kullandığı bir ikili seçme.")}</p>
       <ul>
         {ROWS.map(([name, label]) => {
           const combo = combos[name]

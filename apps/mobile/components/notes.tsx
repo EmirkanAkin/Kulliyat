@@ -27,12 +27,10 @@ export function Notes() {
         </Panel>
       ))}
       {!offline && needsRecovery(list) && (
-        <Panel style={styles.line}>
-          <Body size={13}>{t('Listen yalnız bu telefonda. Kaybolmasın diye kurtarma kodunu al.')}</Body>
-          <View style={styles.actions}>
-            <Button label={t('Sonra')} variant="text" onPress={tracker.remindLater} />
-            <Button label={t('Kodu al')} onPress={() => router.navigate('/settings')} />
-          </View>
+        <Panel style={[styles.line, styles.row]}>
+          <Body size={13} style={styles.fill}>{t('Listen kaybolmasın, kurtarma kodunu al.')}</Body>
+          <Button label={t('Sonra')} variant="text" onPress={tracker.remindLater} style={styles.later} />
+          <Button label={t('Kodu al')} onPress={() => router.navigate('/settings')} />
         </Panel>
       )}
     </View>
@@ -41,6 +39,8 @@ export function Notes() {
 
 const styles = StyleSheet.create({
   notes: { gap: 8, marginHorizontal: GUTTER, marginTop: 8 },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 4 },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  fill: { flex: 1 },
+  later: { paddingHorizontal: 8 },
   line: { borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8, gap: 4 },
 });

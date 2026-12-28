@@ -14,6 +14,22 @@
 - Oyundaki panel açıkken ekranda "YOU DIED" yazınca ölüm kendiliğinden eklenir. Elden Ring, Dark Souls, Demon's Souls ve Bloodborne için.
 - Kapalı gelir, Ayarlar'dan açılır. Yanlış sayarsa `F6` geri alır. Görüntü saklanmaz ve bilgisayarından çıkmaz.
 
+**Geçmiş**
+- Bir bossta ne zaman öldüğün ve ne zaman kestiğin artık masaüstünde ve webde de görünüyor. Eskiden yalnız telefondaydı.
+
+**Oyun kolu ve panel (masaüstü)**
+- Kolda seçtiğin iki tuşa birlikte basınca ölüm hemen sayılır, basılı tutmak gerekmez.
+- Panel açıkken yeni bir oyun ekleyince panel o oyunun bosslarına geçer.
+
+**Web**
+- Ana sayfa artık masaüstü ve telefon sürümünü tanıtıyor. Listen sağ üstteki "Webde kullan" düğmesinde.
+- Bosslar masaüstündeki gibi ayrı kartlarda; arama kutusu ve süzgeç tek satırda.
+
+**Telefon**
+- İnternetsizken eklediğin ölümler bağlantı gelince birkaç saniyede kendiliğinden gider.
+- Oyun görselinin kenarında kalan çizgi, köşeli duran sekme işareti ve başlıkla iç içe geçen uyarı düzeldi.
+- Sürüm denetimi artık en geç 12 saniyede sonuç verir, takılıp kalmaz.
+
 ## 2.5.0
 
 **Yayın ekranı**

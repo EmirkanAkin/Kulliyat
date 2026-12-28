@@ -31,9 +31,12 @@ const STEAM_RATIO = 1920 / 620;
 
 /** `now`: ekranı dolduran görsel, `list`: başlığın arkasındaki şerit. Her durak: yer, zeminin yoğunluğu. */
 const FADES = {
-  now: [[0, 0.84], [0.24, 0], [0.36, 0], [0.66, 0.84], [0.92, 1], [1, 1]],
+  now: [[0, 0.9], [0.12, 0.62], [0.26, 0], [0.36, 0], [0.66, 0.84], [0.92, 1], [1, 1]],
   list: [[0, 0.84], [0.4, 0.1], [0.7, 0.62], [0.98, 1], [1, 1]],
 };
+
+/** Android'de çizim yüzeyi yarım piksel eksik kalabilir; görsel o aralıktan çizgi gibi görünmesin diye örtü taşırılır. */
+const SPILL = 2;
 
 /** Ekranın üstündeki oyun görseli: yoksa kapağın bulanık hâli, o da yoksa büyük baş harfler. */
 export function Backdrop({ game, height, fade }: { game: Look; height: number; fade: keyof typeof FADES }) {
@@ -57,13 +60,13 @@ export function Backdrop({ game, height, fade }: { game: Look; height: number; f
       ) : (
         <Title size={250} style={[styles.big, { color: colors.line }]}>{initials(game.title)}</Title>
       )}
-      <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+      <Svg width={width + SPILL * 2} height={height + SPILL * 2} style={styles.veil}>
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
             {FADES[fade].map(([offset, opacity]) => <Stop key={offset} offset={offset} stopColor={colors.ground} stopOpacity={opacity} />)}
           </LinearGradient>
         </Defs>
-        <Rect width={width} height={height} fill={`url(#${id})`} />
+        <Rect width={width + SPILL * 2} height={height + SPILL * 2} fill={`url(#${id})`} />
       </Svg>
     </View>
   );
@@ -72,6 +75,7 @@ export function Backdrop({ game, height, fade }: { game: Look; height: number; f
 const styles = StyleSheet.create({
   letters: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
+  veil: { position: 'absolute', top: -SPILL, left: -SPILL },
   blurred: { opacity: 0.6 },
   big: { position: 'absolute', top: 120, right: 6, opacity: 0.8 },
 });

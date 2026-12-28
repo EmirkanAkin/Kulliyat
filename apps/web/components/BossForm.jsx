@@ -54,7 +54,7 @@ export default function BossForm({ game, prefer, onAdd }) {
     <form
       onSubmit={(event) => { event.preventDefault(); add(options[current]); }}
       onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setOpen(false)}
-      className="relative z-20 mt-6 mb-8 flex gap-2.5"
+      className="relative z-20 flex gap-2 md:ml-auto md:w-[460px]"
     >
       <div className="relative min-w-0 flex-1">
         <input
@@ -64,7 +64,7 @@ export default function BossForm({ game, prefer, onAdd }) {
           onChange={(event) => { setName(event.target.value); setPicked(null); setOpen(true); setUnsure(false); }}
           onFocus={() => setOpen(true)}
           onKeyDown={navigate}
-          className="field"
+          className="field md:h-11"
         />
         {shown && (
           <ul id={listId} role="listbox" aria-label={t("Boss önerileri")} className="absolute inset-x-0 top-full mt-1.5 overflow-hidden rounded-xl border border-line bg-panel p-1.5 shadow-2xl">
@@ -84,7 +84,7 @@ export default function BossForm({ game, prefer, onAdd }) {
         )}
         {unsure && <p role="alert" className="mt-2 text-[15px] text-accent">{t("Birkaç boss uyuyor, listeden birini seç.")}</p>}
       </div>
-      <button type="submit" disabled={!typed} className="button-raised h-13 text-[17px]">{t("Boss ekle")}</button>
+      <button type="submit" disabled={!typed} className="button-raised h-13 px-5 md:min-h-11 md:h-11">{t("Boss ekle")}</button>
     </form>
   );
 }

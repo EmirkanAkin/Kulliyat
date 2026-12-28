@@ -68,6 +68,9 @@ export const t: Translate;
 export function pickLanguage(saved: string | null | undefined, options?: { returning?: boolean; device?: string | null }): Language;
 export function formatDate(at: number, style?: "day" | "date" | "moment"): string;
 
+/** Bossun geçmişi, en yeni başta. `text` çevrilecek metindir; `older`: gösterilmeyen eski kayıt sayısı. */
+export function readHistory(boss: Pick<Boss, "history">): { events: { kind: HistoryEvent["kind"]; text: string; when: string }[]; older: number };
+
 export const GAMES: GameInfo[];
 export const OTHER_GAME: string;
 export function gameId(value: unknown): string;
@@ -177,6 +180,8 @@ export type TrackerOptions = {
   random?: (length: number) => Uint8Array;
   /** Firestore kendisi diske yazamıyorsa (React Native) liste ve bekleyen işlemler `storage` içinde tutulur. */
   offline?: boolean;
+  /** Bağlantının geldiğini haber vermeyen ortamda (React Native): sunucuya ulaşılıyor mu, ulaşılınca nasıl yeniden bağlanılır? */
+  network?: { reachable: () => Promise<boolean>; reset: () => Promise<void> };
   now?: () => number;
 };
 

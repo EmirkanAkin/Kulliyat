@@ -7,7 +7,7 @@ Electron 43 penceresi içinde Next.js arayüzü. Veri katmanı [`packages/core`]
 | --- | --- |
 | `electron/main.js` | Pencereler, oyun üstü panel, kısayollar, dosya sunumu |
 | `electron/shortcuts.js` | Kısayol metinlerini denetler |
-| `electron/pads.js` | Oyun kolunu okur (XInput ve winmm), iki tuşun birlikte basılı tutulduğunu anlar |
+| `electron/pads.js` | Oyun kolunu okur (XInput ve winmm), iki tuşa birlikte basıldığını anlar |
 | `lib/death-screen.ts` | Ekrandaki "YOU DIED" yazısını tanır (deneysel) |
 | `electron/preload.js` | Arayüze açılan tek köprü (`window.kulliyat`) |
 | `electron/updater.js` | Yeni sürümü bulur, indirir, exe dosyasını değiştirir |
