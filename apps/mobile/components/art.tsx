@@ -25,9 +25,8 @@ export function Cover({ game, width, height, radius = 9 }: { game: Look; width: 
   );
 }
 
-// Steam'in geniş görselleri hep bu orandadır; oyuncunun kendi görseli ortadan kırpılır.
-const STEAM_HERO = /\/library_hero[^/]*$/;
-const STEAM_RATIO = 1920 / 620;
+/** Mağazaların geniş görselleri hep aynı orandadır; oyuncunun kendi görselinin oranı bilinmez, ortadan kırpılır. */
+const heroRatio = (url: string) => (/\/library_hero[^/]*$/.test(url) ? 1920 / 620 : url.startsWith('https://image.api.playstation.com/') ? 16 / 9 : null);
 
 /** `now`: ekranı dolduran görsel, `list`: başlığın arkasındaki şerit. Her durak: yer, zeminin yoğunluğu. */
 const FADES = {
@@ -47,8 +46,9 @@ export function Backdrop({ game, height, fade }: { game: Look; height: number; f
   const id = useId().replace(/\W/g, '');
 
   let place: StyleProp<ImageStyle> = { width, height };
-  if (hero && STEAM_HERO.test(hero)) {
-    const wide = Math.max(width, height * STEAM_RATIO);
+  const ratio = hero && heroRatio(hero);
+  if (ratio) {
+    const wide = Math.max(width, height * ratio);
     place = { width: wide, height, left: ((width - wide) * heroPosition(focus, 'tall')) / 100 };
   }
   return (

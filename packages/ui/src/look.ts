@@ -3,13 +3,7 @@ import { SAMPLE, gameArt, gamePalette, isCatalogBoss, isKnownGame, paletteFromPi
 
 export type Look = { id: string; title: string } & GameLook
 
-// Steam'de olmayan oyunların kapakları uygulamaların kendi `public` klasöründedir.
-const COVERS: Record<string, string> = { bloodborne: "/covers/bloodborne.webp", "demons-souls": "/covers/demons-souls.webp" }
-
-export function artOf(game: Look) {
-  const art = gameArt(game)
-  return { ...art, cover: art.cover ?? COVERS[game.id] ?? null }
-}
+export const artOf = (game: Look) => gameArt(game)
 
 /** Bilinen oyun ve boss adları İngilizcedir; ekran okuyucu doğru okusun. Kullanıcının yazdığı adın dili bilinmez. */
 export const nameLang = (game: { id: string }, boss?: Pick<Boss, "game" | "name"> | null) => ((boss ? isCatalogBoss(boss.game, boss.name) : isKnownGame(game.id)) ? "en" : undefined)

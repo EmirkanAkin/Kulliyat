@@ -130,6 +130,7 @@ function createMainWindow() {
 /** Oyun üstü pencere yalnız takip açıkken vardır; kapalıyken ne bellek ne de ekran kartı harcar. */
 function openOverlay() {
   if (overlayWindow) return;
+  if (autoDeath) findScreens().catch(console.error);
   const { bounds } = screen.getDisplayMatching(mainWindow?.getBounds() ?? screen.getPrimaryDisplay().bounds);
   overlayWindow = createBrowserWindow({
     ...bounds, transparent: true, hasShadow: false, resizable: false, skipTaskbar: true, alwaysOnTop: true,
@@ -259,11 +260,24 @@ function setAutoDeath(enabled) {
   return autoDeath;
 }
 
+/**
+ * Ekranların listesi. Aramak ana süreci çeyrek saniye durdurur ve panel açıkken fare de takılır; bu yüzden panel
+ * açılmadan bir kez aranır, ekranlar değişene kadar saklanır.
+ */
+let screens = null;
+function findScreens() {
+  screens ??= desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } }).catch((error) => {
+    screens = null;
+    throw error;
+  });
+  return screens;
+}
+
 /** Panelin bulunduğu ekran. Görüntüyü yalnız panel penceresi, yalnız ayar açıkken alabilir. */
 async function screenSource() {
   if (!autoDeath || !overlayWindow) return null;
   const { id } = screen.getDisplayMatching(HIDDEN ? screen.getPrimaryDisplay().bounds : overlayWindow.getBounds());
-  const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } });
+  const sources = await findScreens();
   return (sources.find((source) => source.display_id === String(id)) ?? sources[0])?.id ?? null;
 }
 
@@ -396,6 +410,7 @@ if (!app.requestSingleInstanceLock()) {
     session.defaultSession.setPermissionRequestHandler((contents, permission, done) => done(allowed(contents, permission)));
     session.defaultSession.setPermissionCheckHandler(allowed);
     if (HIDDEN) session.defaultSession.on('will-download', (_event, item) => item.setSavePath(path.join(app.getPath('userData'), item.getFilename())));
+    for (const change of ['display-added', 'display-removed', 'display-metrics-changed']) screen.on(change, () => { screens = null; });
     loadConfig();
     if (EXE) updated = updater.takeResult({ exe: EXE, dataDir: app.getPath('userData') });
     createMainWindow();

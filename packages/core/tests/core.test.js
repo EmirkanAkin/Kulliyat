@@ -121,7 +121,8 @@ test("renkler: her oyunun takımı okunur, eklenen oyununki hep aynı çıkar", 
   assert.ok(contrast(red.accent, red.ground) >= 8);
   assert.equal(initials("Ori and the Blind Forest"), "OA");
   assert.equal(initials("Furi"), "FU");
-  assert.equal(gameArt({ id: "bloodborne" }).hero, null);
+  for (const { id } of GAMES) for (const url of [gameArt({ id }).hero, gameArt({ id }).cover]) assert.match(url, /^https:\/\/(shared\.akamai\.steamstatic|image\.api\.playstation)\.com\/[^:]+$/, id);
+  assert.equal(gameArt({ id: "ori" }).hero, null);
   assert.equal(heroPosition(0, "wide"), 0);
   assert.equal(heroPosition(0.5, "tall"), 50);
   assert.equal(heroPosition(1, "wide"), 100);

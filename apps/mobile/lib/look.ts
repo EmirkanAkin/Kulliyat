@@ -1,17 +1,10 @@
-import type { ImageSourcePropType } from 'react-native';
 import { gameArt, type GameLook } from '@kulliyat/core';
 
 export type Look = { id: string; title: string } & GameLook;
 
-// Steam'de olmayan oyunların kapakları uygulamanın içindedir.
-const COVERS: Record<string, ImageSourcePropType> = {
-  bloodborne: require('@/assets/images/bloodborne.webp'),
-  'demons-souls': require('@/assets/images/demons-souls.webp'),
-};
-
 export function artOf(game: Look) {
   const { hero, cover, focus } = gameArt(game);
-  return { hero, focus, cover: cover ? { uri: cover } : (COVERS[game.id] ?? null) };
+  return { hero, focus, cover: cover ? { uri: cover } : null };
 }
 
 /** Uzun adlar satıra sığana kadar küçülür: en uzun sözcük `width` içine girer. */

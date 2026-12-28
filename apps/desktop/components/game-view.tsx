@@ -147,13 +147,13 @@ function BossList({ game, met, waiting, selected, canEdit, onSelect, onAdd, onSt
   const t = useT()
   const [filter, setFilter] = useState<Filter>("all")
   const [query, setQuery] = useState("")
-  const [toggled, setToggled] = useState<boolean | null>(null)
+  // Hiç oynanmamış oyunda baştan açıktır; ilk boss seçilince kullanıcının önünden kapanmaz.
+  const [open, setOpen] = useState(!met.length)
   const [chosen, setChosen] = useState<number | null>(null)
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   // Biten tur yalnız gösterilir.
   const run = game.runs.find(({ number }) => number === chosen) ?? null
   const editable = canEdit && !run
-  const open = toggled ?? !met.length
   const input = useRef<HTMLInputElement>(null)
   const typed = query.trim()
   const searching = typed.length >= 2
@@ -231,7 +231,7 @@ function BossList({ game, met, waiting, selected, canEdit, onSelect, onAdd, onSt
       </ul>
       {rest.length > 0 && (
         <>
-          <button type="button" aria-expanded={open} onClick={() => setToggled(!open)} className="mt-5 mb-2 flex min-h-11 items-center gap-2.5 text-left">
+          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-5 mb-2 flex min-h-11 items-center gap-2.5 text-left">
             <span className="title text-[22px]">{t("Sırada bekleyenler")}</span> <span className="text-muted">{rest.length}</span>
             <ChevronDown className={`size-4 text-muted transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
           </button>

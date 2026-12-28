@@ -1,6 +1,10 @@
-// Oyunların Steam'deki geniş görseli ve kapağı. `focus`: karakterin görseldeki yatay yeri (0–1); yazılmadıysa ortadadır.
+// Oyunların mağazadaki geniş görseli ve kapağı: Steam'de olanların yalnız yolu, PlayStation'a özel olanların tam adresi yazılır.
+// `focus`: karakterin görseldeki yatay yeri (0–1); yazılmadıysa ortadadır.
 export const ART = {
   "elden-ring": { hero: "steam/apps/1245620/library_hero.jpg", cover: "steam/apps/1245620/library_600x900.jpg" },
+  "bloodborne": { hero: "https://image.api.playstation.com/vulcan/img/rnd/202010/2614/O2Z66UWrZH8zcejxopwWxhGu.png?w=1920", cover: "https://image.api.playstation.com/vulcan/img/rnd/202010/2614/Sy5e8DmeKIJVjlAGraPAJYkT.png?w=600", focus: 0.62 },
+  "demons-souls": { hero: "https://image.api.playstation.com/vulcan/img/rnd/202011/1717/brIXKBE5BqYgBSrsDn6Wo18O.png?w=1920", cover: "https://image.api.playstation.com/vulcan/img/rnd/202011/1717/qHFrrJINxIfsvIyudYAyjfDq.png?w=600", focus: 0.55 },
+  "shadow-of-the-colossus": { hero: "https://image.api.playstation.com/vulcan/img/rnd/202010/2621/Nn4IUORGlwf1p6NSbBqINU8j.png?w=1920", cover: "https://image.api.playstation.com/vulcan/img/rnd/202010/2823/13c4K2rs7knjs7aMjTAL4mib.png?w=600", focus: 0.64 },
   "sekiro": { hero: "steam/apps/814380/library_hero.jpg", cover: "steam/apps/814380/library_600x900.jpg" },
   "dark-souls-iii": { hero: "steam/apps/374320/library_hero.jpg", cover: "steam/apps/374320/library_600x900.jpg", focus: 0.65 },
   "dark-souls-ii": { hero: "steam/apps/335300/library_hero.jpg", cover: "steam/apps/335300/library_600x900.jpg", focus: 0.56 },

@@ -14,6 +14,9 @@
 - Oyundaki panel açıkken ekranda "YOU DIED" yazınca ölüm kendiliğinden eklenir. Elden Ring, Dark Souls, Demon's Souls ve Bloodborne için.
 - Kapalı gelir, Ayarlar'dan açılır. Yanlış sayarsa `F6` geri alır. Görüntü saklanmaz ve bilgisayarından çıkmaz.
 
+**Görseller**
+- Bloodborne, Demon's Souls ve Shadow of the Colossus artık bulanık değil; kendi geniş görselleri ve net kapakları var.
+
 **Geçmiş**
 - Bir bossta ne zaman öldüğün ve ne zaman kestiğin artık masaüstünde ve webde de görünüyor. Eskiden yalnız telefondaydı.
 
@@ -22,6 +25,8 @@
 - Program açıkken exe'ye yeniden tıklamak artık çalışan programı bozmuyor; eskiden sonrasında panel açılmıyordu.
 - Panel açıkken yeni bir oyun ekleyince panel o oyunun bosslarına geçer.
 - Panelden boss seçince ekranın geri kalanı artık tıklanabiliyor; eskiden fare panelin üstünden yeniden geçene kadar tıklamalar kayboluyordu.
+- Kendiliğinden sayma açıkken boss seçmek fareyi bir an takmıyor.
+- Yeni oyunda ilk bossu seçince "Sırada bekleyenler" listesi kapanmıyor.
 
 **Web**
 - Ana sayfa artık masaüstü ve telefon sürümünü tanıtıyor. Listen sağ üstteki "Webde kullan" düğmesinde.

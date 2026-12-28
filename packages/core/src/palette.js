@@ -130,13 +130,14 @@ export function gamePalette({ id, title, accent, ground }) {
 }
 
 const STEAM_ART = "https://shared.akamai.steamstatic.com/store_item_assets/";
+const storeUrl = (path) => (path.startsWith("https:") ? path : STEAM_ART + path);
 
 /** Oyunun geniş görseli ve kapağı; ikisi de yoksa `null` döner ve arayüz baş harfleri gösterir. */
 export function gameArt({ id, cover, hero }) {
   const known = isKnownGame(id) ? ART[id] : null;
   return {
-    hero: hero || (known ? STEAM_ART + known.hero : null),
-    cover: cover || (known ? STEAM_ART + known.cover : null),
+    hero: hero || (known ? storeUrl(known.hero) : null),
+    cover: cover || (known ? storeUrl(known.cover) : null),
     focus: (!hero && known?.focus) || 0.5,
   };
 }
