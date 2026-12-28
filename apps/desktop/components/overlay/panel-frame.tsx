@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState, type RefObject } from "react"
 import { X } from "lucide-react"
 import { useT } from "@kulliyat/ui"
 import { bridge } from "@/lib/electron"
@@ -30,17 +30,46 @@ function savedPosition(): Point {
   return clamp({ x: window.innerWidth - WIDTH - MARGIN, y: MARGIN })
 }
 
+/**
+ * Tıklamaları yalnız fare panelin üstündeyken yakalar; kalan her yerde oyuna bırakır. Boss seçilince uzun liste gider,
+ * yerine küçük panel gelir: fare kıpırdamadan dışarıda kalabilir ve kapanan panel için "fare çıktı" olayı gelmez.
+ * Bu yüzden panelin kendi olaylarına değil, farenin ekranda neyin üstünde olduğuna bakılır.
+ */
+function useMouseCapture(panel: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let inside = false
+    const set = (next: boolean) => {
+      if (next !== inside) bridge()?.overlayHover(next)
+      inside = next
+    }
+    const look = (event: PointerEvent) => {
+      const over = event.type === "pointerout" ? event.relatedTarget : event.target
+      set(over instanceof Node && panel.current?.contains(over) === true)
+    }
+    const events = ["pointermove", "pointerover", "pointerout"] as const
+    for (const name of events) document.addEventListener(name, look)
+    // Panel gizlenip açılınca ana süreç fareyi yeniden oyuna bırakır.
+    const stop = bridge()?.onOverlayState(() => { inside = false })
+    return () => {
+      for (const name of events) document.removeEventListener(name, look)
+      stop?.()
+      set(false)
+    }
+  }, [panel])
+}
+
 /** Boş yerinden tutulup taşınan panel. Araç düğmeleri yalnız fare üstündeyken görünür; oyunda yer kaplamaz. */
 export function PanelFrame({ children, tools }: { children: React.ReactNode; tools?: React.ReactNode }) {
   const t = useT()
   const [position, setPosition] = useState(savedPosition)
   const drag = useRef<Point | null>(null)
+  const panel = useRef<HTMLElement>(null)
+  useMouseCapture(panel)
 
   return (
     <section
+      ref={panel}
       suppressHydrationWarning
-      onPointerEnter={() => bridge()?.overlayHover(true)}
-      onPointerLeave={() => { if (!drag.current) bridge()?.overlayHover(false) }}
       onPointerDown={(event) => {
         if ((event.target as Element).closest("button, input, ul")) return
         drag.current = { x: event.clientX - position.x, y: event.clientY - position.y }

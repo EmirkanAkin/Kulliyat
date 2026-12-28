@@ -21,6 +21,7 @@
 - Kolda seçtiğin iki tuşa birlikte basınca ölüm hemen sayılır, basılı tutmak gerekmez.
 - Program açıkken exe'ye yeniden tıklamak artık çalışan programı bozmuyor; eskiden sonrasında panel açılmıyordu.
 - Panel açıkken yeni bir oyun ekleyince panel o oyunun bosslarına geçer.
+- Panelden boss seçince ekranın geri kalanı artık tıklanabiliyor; eskiden fare panelin üstünden yeniden geçene kadar tıklamalar kayboluyordu.
 
 **Web**
 - Ana sayfa artık masaüstü ve telefon sürümünü tanıtıyor. Listen sağ üstteki "Webde kullan" düğmesinde.
