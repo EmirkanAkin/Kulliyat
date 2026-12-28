@@ -47,7 +47,7 @@ Güncellemeler uygulamanın içinden gelir; **Ayarlar** bölümünden elle de de
 ## Görünüm
 | Masaüstü | Oyun üstü panel |
 | --- | --- |
-| <img src="docs/media/desktop.webp" alt="Masaüstünde Malenia, 87 ölüm ve boss listesi"> | <img src="docs/media/overlay.webp" alt="Oyunun üstünde ölüm sayacı, süre ve kısayollar"> |
+| <img src="docs/media/desktop.webp" alt="Masaüstünde Malenia, 87 ölüm ve boss listesi"> | <img src="docs/media/overlay.webp" alt="Oyunun üstünde ölüm sayacı, süre, boss notu ve kısayollar"> |
 | **İstatistikler** | **Telefon** |
 | <img src="docs/media/stats.webp" alt="Toplamlar ve oyun başına ölüm"> | <img src="docs/media/mobile.webp" alt="Savaşılan boss, boss listesi, başka bir oyunun renkleri ve davet kodu"> |
 
@@ -85,10 +85,6 @@ kenarlıksız pencereye al.
 **Oyun kolu:** **Ayarlar → Oyun kolu** bölümünden iki tuş seç, oyunda ikisine birlikte bas. Xbox kolları
 ve Windows'un tanıdığı öteki kollar okunur; tuşlar oyuna da gider, bu yüzden oyunun kullanmadığı bir ikili seç.
 
-**Kendiliğinden sayma (deneysel):** **Ayarlar → Kendiliğinden say** açıkken panel, ekranda "YOU DIED" yazısını görünce ölümü
-ekler. Elden Ring, Dark Souls, Demon's Souls ve Bloodborne içindir. Kapalı gelir; yanlış sayarsa `F6` ile geri al. Oyuna
-dokunmaz, yalnız ekrana bakar.
-
 ## Yayın ekranı
 1. **Birlikte oyna** (webde **Kodla bağlan**, telefonda **Birlikte**) bölümünden yayın adresini al.
 2. OBS'te kaynak olarak **Tarayıcı** ekle, adresi yapıştır, boyutu 640 × 220 yap.
@@ -100,7 +96,6 @@ Adresi bilen listeni izleyebilir ama değiştiremez. Adres yayında göründüys
 - Kayıtlarını yalnız sen ve davet ettiğin cihazlar görür. Rolü arayüz değil, sunucu denetler.
 - Boss adları, sayılar, tarihler ve cihaz türü saklanır. Ad, e-posta ya da konum istenmez.
 - Kurtarma kodunu kimseyle paylaşma; kodu giren kişi listenin sahibi olur.
-- Kendiliğinden sayma açıkken ekran görüntüsü yalnız bilgisayarında incelenir; saklanmaz, gönderilmez.
 - İstatistikler'deki resim ve yedek dosyası cihazında hazırlanır, bir yere gönderilmez.
 - **Bütün kayıtlarımı sil** (webde **Kodla bağlan**, telefonda ve masaüstünde **Ayarlar** içinde) listeni,
   kurtarma kodunu ve bağlı cihazları sunucudan siler.

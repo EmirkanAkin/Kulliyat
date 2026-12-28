@@ -59,8 +59,8 @@ export function StatsContent({ library, onSelect, notify }: Props) {
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fill,minmax(210px,1fr))] md:gap-5">
         {played.map((game) => (
           <li key={game.id} style={paletteStyle(game)}>
-            <button type="button" onClick={() => onSelect(game.id)} className="block size-full overflow-hidden rounded-[20px] bg-panel text-left text-ink transition-transform hover:-translate-y-1">
-              <Cover game={{ ...game, cover: artOf(game).hero ?? artOf(game).cover }} className="block h-28 w-full md:h-[150px]" />
+            <button type="button" onClick={() => onSelect(game.id)} className="flex size-full flex-col overflow-hidden rounded-[20px] bg-panel text-left text-ink transition-transform hover:-translate-y-1">
+              <Cover game={{ ...game, cover: artOf(game).hero ?? artOf(game).cover }} className="block h-28 w-full shrink-0 md:h-[150px]" />
               <span className="block p-4 md:px-4.5">
                 <span className="block truncate font-semibold">{game.title}</span>
                 <span className="title my-3 block text-[58px] leading-[0.85] text-accent">{game.allDeaths}</span>

@@ -4,10 +4,9 @@
  */
 
 /**
- * Özellik ayarlarda görünsün mü? Gerçek oyunda 50 ölümlük bir kayıt elle sayılanla tutmadan yayımlanmaz; tutmazsa
- * burası `false` yapılır.
+ * Özellik ayarlarda görünsün mü? Gerçek oyunda 50 ölümlük bir kayıt elle sayılanla tutmadan açılmaz.
  */
-export const AVAILABLE = true
+export const AVAILABLE = false
 export const FRAME = { width: 320, height: 180 }
 /** Kaç milisaniyede bir bakılır. */
 export const LOOK_MS = 350

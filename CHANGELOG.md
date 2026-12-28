@@ -10,10 +10,6 @@
 **Bosslar**
 - Ana, yan ve ek paket bossları ayrı gösteriliyor. İlerleme ana bosslara göre hesaplanıyor; yan ve ek paket bosslarının sayısı yanında yazıyor.
 
-**Kendiliğinden sayma (masaüstü, deneysel)**
-- Oyundaki panel açıkken ekranda "YOU DIED" yazınca ölüm kendiliğinden eklenir. Elden Ring, Dark Souls, Demon's Souls ve Bloodborne için.
-- Kapalı gelir, Ayarlar'dan açılır. Yanlış sayarsa `F6` geri alır. Görüntü saklanmaz ve bilgisayarından çıkmaz.
-
 **Görseller**
 - Bloodborne, Demon's Souls ve Shadow of the Colossus artık bulanık değil; kendi geniş görselleri ve net kapakları var.
 
@@ -25,7 +21,6 @@
 - Program açıkken exe'ye yeniden tıklamak artık çalışan programı bozmuyor; eskiden sonrasında panel açılmıyordu.
 - Panel açıkken yeni bir oyun ekleyince panel o oyunun bosslarına geçer.
 - Panelden boss seçince ekranın geri kalanı artık tıklanabiliyor; eskiden fare panelin üstünden yeniden geçene kadar tıklamalar kayboluyordu.
-- Kendiliğinden sayma açıkken boss seçmek fareyi bir an takmıyor.
 - Yeni oyunda ilk bossu seçince "Sırada bekleyenler" listesi kapanmıyor.
 
 **Web**
@@ -33,6 +28,7 @@
 - Bosslar masaüstündeki gibi ayrı kartlarda; arama kutusu ve süzgeç tek satırda.
 
 **Telefon**
+- 2.4.2 öncesinden geliyorsan yeni APK gerekir. Eskisini silmeden üzerine kur, kayıtların yerinde kalır.
 - İnternetsizken eklediğin ölümler bağlantı gelince birkaç saniyede kendiliğinden gider.
 - Oyun görselinin kenarında kalan çizgi, köşeli duran sekme işareti ve başlıkla iç içe geçen uyarı düzeldi.
 - Sürüm denetimi artık en geç 12 saniyede sonuç verir, takılıp kalmaz.

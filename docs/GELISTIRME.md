@@ -45,9 +45,8 @@ Yeni tur başlayınca eski turun bossları listenin `past` bölümüne geçer ve
 kurallar uygulamalardan önce gönderilmezse yeni tur başlatılamaz.
 
 ## Kendiliğinden sayma
-Ölüm yazısını [`death-screen.ts`](../apps/desktop/lib/death-screen.ts) tanır. Yayımlamadan önce gerçek oyunda en az 50 ölümlük
-bir kayıtta elle sayılanla karşılaştırılır. Tutmazsa aynı dosyadaki `AVAILABLE` değeri `false` yapılır; ayar görünmez olur.
-README ile CHANGELOG'daki ilgili satırlar da silinir.
+Ölüm yazısını [`death-screen.ts`](../apps/desktop/lib/death-screen.ts) tanır. Şimdilik kapalıdır (`AVAILABLE = false`), ayarlarda
+görünmez. Açmadan önce gerçek oyunda en az 50 ölümlük bir kayıtta elle sayılanla karşılaştırılmalı.
 
 ## Yeni sürüm
 - **Güvenlik kuralları değiştiyse** önce onlar gönderilir (`npx firebase-tools@16 deploy --only firestore:rules`), uygulamalar sonra.
