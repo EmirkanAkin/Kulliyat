@@ -14,9 +14,9 @@ import type { ShowToast } from "@/lib/hooks"
 import { chooseLanguage } from "@/lib/language"
 import { tracker } from "@/lib/tracker"
 
-type Props = { library: LibraryGame[]; count: number; canEdit: boolean; desktop: ReturnType<typeof useDesktop>; showToast: ShowToast; onAddGame: () => void }
+type Props = { library: LibraryGame[]; count: number; canEdit: boolean; watching: boolean; desktop: ReturnType<typeof useDesktop>; showToast: ShowToast; onAddGame: () => void }
 
-export function SettingsView({ library, count, canEdit, desktop, showToast, onAddGame }: Props) {
+export function SettingsView({ library, count, canEdit, watching, desktop, showToast, onAddGame }: Props) {
   const t = useT()
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const askRemove = (game: LibraryGame) => setConfirmation({
@@ -78,7 +78,7 @@ export function SettingsView({ library, count, canEdit, desktop, showToast, onAd
             ) : (
               <p className="text-muted">{t("Henüz oyun yok.")}</p>
             )}
-            {!canEdit && <p className="mt-2 text-[15px] text-muted">{t("Yoldaşının listesini izlerken oyun ekleyip silemezsin.")}</p>}
+            {watching && <p className="mt-2 text-[15px] text-muted">{t("Yoldaşının listesini izlerken oyun ekleyip silemezsin.")}</p>}
           </section>
           <LanguageChoice />
         </div>

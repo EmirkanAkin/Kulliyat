@@ -101,7 +101,7 @@ export function DesktopClient() {
       ) : nav === "coop" ? (
         <CoopView state={state} showToast={showToast} />
       ) : nav === "settings" ? (
-        <SettingsView library={library} count={state.bosses.length + state.past.length} canEdit={canEdit} desktop={desktop} showToast={showToast} onAddGame={() => setAdding(true)} />
+        <SettingsView library={library} count={state.bosses.length + state.past.length} canEdit={canEdit} watching={role === "observer"} desktop={desktop} showToast={showToast} onAddGame={() => setAdding(true)} />
       ) : game ? (
         <GameView library={library} game={game} boss={boss} met={met} waiting={waiting} canEdit={canEdit} onSelect={pick} onAddGame={() => setAdding(true)} onAddBoss={addBoss} onStartRun={startRun} />
       ) : status === "ready" ? (
