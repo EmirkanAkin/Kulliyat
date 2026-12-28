@@ -76,3 +76,8 @@ test('değişim: yeni dosya yerine geçer, konamazsa eskisi kalır', { skip: pro
   assert.equal(takeResult(good), null);
   assert.ok(!fs.existsSync(`${good.exe}.eski`));
 });
+
+test('taşınabilir exe: her açılış kendi klasörünü kullanır', () => {
+  // Klasör ortak olunca ikinci kez açmak, çalışan kopyanın dosyalarını siliyor ve panel açılmıyordu.
+  assert.equal(require('../package.json').build.portable.unpackDirName, true);
+});

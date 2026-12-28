@@ -68,7 +68,7 @@
     },
     "portable": {
       "artifactName": "Kulliyat-Portable.exe",
-      "unpackDirName": "Kulliyat_Portable_Cache"
+      "unpackDirName": true
     }
   }
 }

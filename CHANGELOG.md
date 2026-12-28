@@ -19,6 +19,7 @@
 
 **Oyun kolu ve panel (masaüstü)**
 - Kolda seçtiğin iki tuşa birlikte basınca ölüm hemen sayılır, basılı tutmak gerekmez.
+- Program açıkken exe'ye yeniden tıklamak artık çalışan programı bozmuyor; eskiden sonrasında panel açılmıyordu.
 - Panel açıkken yeni bir oyun ekleyince panel o oyunun bosslarına geçer.
 
 **Web**
