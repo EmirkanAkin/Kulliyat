@@ -44,7 +44,7 @@ export async function drawSession(session: Session, game: LibraryGame): Promise<
   if (image) {
     const scale = Math.max(WIDTH / image.width, HEIGHT / image.height)
     const [width, height] = [image.width * scale, image.height * scale]
-    const left = Math.min(0, Math.max(WIDTH - width, WIDTH * 0.68 - width * (focus / 100)))
+    const left = Math.min(0, Math.max(WIDTH - width, WIDTH * 0.68 - width * focus))
     context.drawImage(image, left, (HEIGHT - height) * 0.36, width, height)
     const shade = context.createLinearGradient(0, 0, WIDTH, 0)
     for (const [stop, alpha] of [[0, "f5"], [0.5, "d9"], [1, "59"]] as const) shade.addColorStop(stop, ground + alpha)

@@ -1,7 +1,7 @@
 import { BOSS_ALIASES } from "./data/aliases.js";
 import { BOSSES } from "./data/bosses.js";
 import { KINDS } from "./data/kinds.js";
-import { gameNames } from "./games.js";
+import { gameNames, isKnownGame } from "./games.js";
 import { MINOR_BOSSES } from "./data/minor-bosses.js";
 import { fold, slug } from "./text.js";
 
@@ -33,7 +33,8 @@ const CATALOG = [...entries(BOSSES, false), ...entries(MINOR_BOSSES, true)];
 
 export const bossId = (game, name) => `${game}__${slug(name)}`;
 
-export const bossesOf = (game) => BOSSES[game] ?? [];
+// Kullanıcının oyunu "constructor" gibi bir ad da taşıyabilir; yalnız listenin kendi oyunlarına bakılır.
+export const bossesOf = (game) => (isKnownGame(game) ? BOSSES[game] ?? [] : []);
 
 // head: adın unvandan önceki kısmı ("Gwyn, Lord of Cinder" için "gwyn").
 const RANK = { exact: 0, alias: 1, head: 2, start: 3, word: 4, words: 5, sound: 6, inside: 7, typo: 8, none: 9 };
@@ -196,4 +197,4 @@ const kinds = new Map(Object.entries(BOSSES).flatMap(([game, names]) => {
 }));
 
 /** Bossun türü: "main", "side" ya da "dlc". Bilinen oyunda listede olmayan boss yan sayılır, ana yüzdeyi değiştirmez. */
-export const kindOf = ({ id, game }) => kinds.get(id) ?? (game in BOSSES ? "side" : "main");
+export const kindOf = ({ id, game }) => kinds.get(id) ?? (bossesOf(game).length ? "side" : "main");

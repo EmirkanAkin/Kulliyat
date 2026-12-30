@@ -4,6 +4,7 @@
 // Oyun listesi ve seçim de aynı sıraya girer: game-add { game }, game-remove { id }, select { id }, track { boss }. Not: note { boss, note }.
 // Yeni tur: run { id: oyun, at }. O ana kadarki kayıtlar `past` listesine geçer, oyun baştan başlar.
 import { isCatalogBoss } from "./catalog.js";
+import { cleanLook, moment } from "./clean.js";
 import { gameInfo } from "./games.js";
 
 const EVENTS = { death: "died", slay: "slain", restore: "restored" };
@@ -70,8 +71,7 @@ export function applyOp(bosses, op) {
 
 /** Oyunun ekranda kullanılan hâli; bilinen oyunun adı kayıttan değil listeden gelir. */
 export const readGame = (id, game) => ({
-  id, title: gameInfo(id, game.title).title, cover: game.cover ?? null, hero: game.hero ?? null,
-  accent: game.accent ?? null, ground: game.ground ?? null, addedAt: game.addedAt ?? 0,
+  id, title: gameInfo(id, typeof game?.title === "string" ? game.title : null).title, ...cleanLook(game), addedAt: moment(game?.addedAt, 0),
 });
 
 /** İşlemi bütün listeye uygular: bosslar, oyunlar, açık oyun ve takip edilen boss. Değişiklik yoksa aynı nesneyi döndürür. */

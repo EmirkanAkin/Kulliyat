@@ -6,6 +6,8 @@ import { StreamCard, paletteStyle, useT } from "@kulliyat/ui";
 import { db, fs, signIn } from "../lib/firebase";
 
 const RETRY_MS = 5000;
+/** Sunucu uzun süre yanıt vermezse (günlük kota gibi) denemeler bu kadar seyrekleşir. */
+const RETRY_LIMIT_MS = 60_000;
 /** Kesilen boss bu kadar ekranda kalır, sonra oyunun toplamı görünür. */
 const SLAIN_MS = 12_000;
 
@@ -21,7 +23,13 @@ export default function StreamView() {
   const [finished, setFinished] = useState(null);
 
   useEffect(() => {
-    let [stop, closed, retry] = [null, false, null];
+    let [stop, closed, retry, wait] = [null, false, null, RETRY_MS];
+    // Yayında hata yazısı görünmesin: ekrandaki son sayı kalır, sessizce yeniden denenir.
+    const again = () => {
+      if (closed) return;
+      retry = setTimeout(open, wait);
+      wait = Math.min(wait * 2, RETRY_LIMIT_MS);
+    };
     const open = async () => {
       const { key, plain: wanted, language } = readStreamHash(location.hash);
       setLanguage(language);
@@ -30,15 +38,18 @@ export default function StreamView() {
       try {
         const end = await watchStream({
           fs, db, key, uid: await signIn(),
-          onChange: (world) => setView((before) => ({ world, shown: bossOnStream(world, before && { ...before.world, shown: before.shown }) })),
+          onChange: (world) => {
+            wait = RETRY_MS;
+            setView((before) => ({ world, shown: bossOnStream(world, before && { ...before.world, shown: before.shown }) }));
+          },
           onGone: () => setGone(true),
+          onLost: again,
         });
         if (closed) end();
         else stop = end;
       } catch (error) {
-        // Bağlantı yoktur; yayında hata yazısı görünmesin, sessizce yeniden denenir.
         console.error(error);
-        if (!closed) retry = setTimeout(open, RETRY_MS);
+        again();
       }
     };
     const reload = () => location.reload();

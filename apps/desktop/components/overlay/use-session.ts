@@ -8,7 +8,7 @@ const SAVE_MS = 60_000
 const IDLE_CHECK_MS = 15_000
 
 /**
- * Takip edilen bossta geçen süreyi ölçer; dakikada bir ve arayüz kapanırken kaydeder.
+ * Takip edilen bossta geçen süreyi ölçer; dakikada bir, boss değişince ve arayüz kapanırken kaydeder.
  * Klavyeye, fareye ve oyun koluna uzun süre dokunulmazsa durur: masadan kalkılan zaman savaş sayılmaz.
  */
 export function useSession(boss: Boss | null, canEdit: boolean) {
@@ -69,6 +69,8 @@ export function useSession(boss: Boss | null, canEdit: boolean) {
       clearInterval(tick)
       clearInterval(watch)
       stop?.()
+      // Boss değişti: son kayıttan bu yana geçen süre eski bossa yazılır. Silinen boss bu yüzden geri gelmesin.
+      if (tracker.canEdit && tracker.getState().bosses.some((item) => item.id === id)) flush()
       started.current = 0
       setElapsed(0)
       setIdle(false)

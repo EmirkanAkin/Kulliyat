@@ -11,8 +11,9 @@ export default function BossRow({ boss, canEdit, actions }) {
   const [slaying, setSlaying] = useState(false);
   const [asking, setAsking] = useConfirm();
   const [noting, setNoting] = useState(false);
-  const timer = useRef(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  /** Çizgi animasyonu bitince kaydeden iş. Oyun ya da süzgeç o arada değişip satır kapanırsa beklemeden kaydedilir. */
+  const pending = useRef(null);
+  useEffect(() => () => pending.current?.(), []);
 
   const { slain, deaths } = boss;
   const { title, epithet } = splitName(boss.name);
@@ -20,7 +21,13 @@ export default function BossRow({ boss, canEdit, actions }) {
   const slay = () => {
     actions.slash();
     setSlaying(true);
-    timer.current = setTimeout(() => actions.slay(boss), SLAY_MS);
+    const timer = setTimeout(() => pending.current?.(), SLAY_MS);
+    pending.current = () => {
+      pending.current = null;
+      clearTimeout(timer);
+      actions.slay(boss);
+      setSlaying(false);
+    };
   };
 
   return (
@@ -62,7 +69,7 @@ export default function BossRow({ boss, canEdit, actions }) {
             {asking ? t("Silinsin mi?") : <TrashIcon />}
           </button>
           {slain ? (
-            <button type="button" onClick={() => { setSlaying(false); actions.restore(boss); }} className="button-raised flex-1 md:w-[236px] md:flex-none">{t("Kesilmedi yap")}</button>
+            <button type="button" onClick={() => actions.restore(boss)} className="button-raised flex-1 md:w-[236px] md:flex-none">{t("Kesilmedi yap")}</button>
           ) : (
             <>
               <button type="button" onClick={() => actions.die(boss)} className="button-accent flex-1 px-4 text-[17px] md:w-[114px] md:flex-none">{t("Öldüm")}</button>

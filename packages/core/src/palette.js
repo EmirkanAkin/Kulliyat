@@ -118,7 +118,7 @@ const cache = new Map();
 const KNOWN = Object.fromEntries(Object.entries(PALETTES).map(([id, palette]) => [id, withButtons(palette)]));
 
 export function gamePalette({ id, title, accent, ground }) {
-  if (KNOWN[id]) return KNOWN[id];
+  if (isKnownGame(id) && KNOWN[id]) return KNOWN[id];
   const chosen = isHex(accent) ? accent : accentFor(title || id);
   const key = `${chosen}|${isHex(ground) ? ground : ""}`;
   if (!cache.has(key)) {

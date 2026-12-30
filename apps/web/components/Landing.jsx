@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { GAMES, gameArt } from "@kulliyat/core";
 import { Backdrop, Cover, paletteStyle, useT } from "@kulliyat/ui";
-import { useMounted } from "../lib/client";
+import { useMounted, usePageLoaded } from "../lib/client";
 import { followLanguage, useListPage } from "../lib/language";
 import { DownloadIcon } from "./icons";
 import LanguageSwitch from "./LanguageSwitch";
@@ -24,6 +24,7 @@ const Key = ({ name, children }) => (
 export default function Landing() {
   const t = useT();
   const mounted = useMounted();
+  const loaded = usePageLoaded();
   const list = useListPage();
   useEffect(followLanguage, []);
   return (
@@ -54,7 +55,7 @@ export default function Landing() {
             <a href={WINDOWS} className="button-accent mt-7 min-h-13 self-start text-[17px]"><DownloadIcon /> {t("Windows'a indir")}</a>
           </div>
           <div className="relative min-h-[360px] overflow-hidden md:min-h-[480px]">
-            <img src={gameArt(SEKIRO).hero} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+            {loaded && <img loading="lazy" src={gameArt(SEKIRO).hero} alt="" className="absolute inset-0 size-full object-cover" />}
             <div role="img" aria-label={t("Oyunun üstünde duran sayaç paneli")} className="absolute top-6 right-5 w-[290px] rounded-[18px] border bg-ground/92 px-5 pt-4.5 pb-4 shadow-2xl md:top-8 md:right-8">
               <p className="title flex items-end justify-between text-[38px]">Isshin <span className="text-[66px] leading-[0.78] text-accent">34</span></p>
               <p className="mt-4 flex justify-between text-sm text-muted"><Key name="F7">{t("Öldüm")}</Key><Key name="F8">{t("Kestim")}</Key><Key name="F6">{t("Geri al")}</Key></p>
@@ -64,7 +65,7 @@ export default function Landing() {
 
         <section id="telefon" style={paletteStyle(LIES_OF_P)} className="grid bg-panel text-ink md:grid-cols-[1.35fr_1fr]">
           <div className="relative order-last min-h-[500px] overflow-hidden md:order-none md:min-h-[520px]">
-            <img src={gameArt(LIES_OF_P).hero} alt="" loading="lazy" className="absolute inset-0 size-full object-cover object-[30%_50%]" />
+            {loaded && <img loading="lazy" src={gameArt(LIES_OF_P).hero} alt="" className="absolute inset-0 size-full object-cover object-[30%_50%]" />}
             <div role="img" aria-label={t("Telefonda ölüm sayacı")} className="absolute top-11 left-1/2 flex h-[540px] w-[270px] -translate-x-1/2 flex-col rounded-[40px] border-7 border-black bg-ground px-5 pt-9 shadow-2xl md:right-[9%] md:left-auto md:translate-x-0">
               <span lang="en" className="title text-[46px]">Laxasia</span>
               <span lang="en" className="mt-1.5 text-muted">the Complete</span>
@@ -85,7 +86,7 @@ export default function Landing() {
           <p className="mt-3 text-[17px] text-muted">{t("Oyunun listede yoksa adını yazıp eklersin.")}</p>
           <ul className="mt-8 grid grid-cols-4 gap-2.5 md:gap-3.5 lg:grid-cols-8">
             {GAMES.slice(0, 8).map((game) => (
-              <li key={game.id} lang="en" title={game.title} style={paletteStyle(game)}><Cover game={game} className="block aspect-2/3 w-full rounded-xl" /><span className="sr-only">{game.title}</span></li>
+              <li key={game.id} lang="en" title={game.title} style={paletteStyle(game)}>{loaded ? <Cover game={game} className="block aspect-2/3 w-full rounded-xl" /> : <span className="block aspect-2/3 w-full rounded-xl bg-panel" />}<span className="sr-only">{game.title}</span></li>
             ))}
           </ul>
           <p className="mt-9 flex flex-wrap items-center gap-x-4 gap-y-3">

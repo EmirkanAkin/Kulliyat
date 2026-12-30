@@ -1,3 +1,4 @@
+import { cleanBoss } from "./clean.js";
 import { t } from "./language.js";
 import { readGame } from "./ops.js";
 import { cleanCode } from "./pairing.js";
@@ -35,9 +36,10 @@ export function bossOnStream({ bosses, tracked }, before) {
 
 /**
  * Yayın sayfası için listeyi yalnız izler: kendi dünyasını açmaz, hiçbir şey sayamaz. Anahtar sahibince değiştirilince
- * ya da geçersizse `onGone` çağrılır. Dinlemeyi bitiren işlevi döndürür.
+ * ya da geçersizse `onGone` çağrılır. Geçici bir hatada (kota, sunucu) dinleme biter ve `onLost` çağrılır; sayfa sonra
+ * yeniden bağlanır. Dinlemeyi bitiren işlevi döndürür.
  */
-export async function watchStream({ fs, db, uid, key, onChange, onGone }) {
+export async function watchStream({ fs, db, uid, key, onChange, onGone, onLost }) {
   const { getDoc, setDoc, doc, collection, onSnapshot } = fs;
   const stream = await getDoc(doc(db, "streams", key));
   if (!stream.exists()) {
@@ -59,38 +61,28 @@ export async function watchStream({ fs, db, uid, key, onChange, onGone }) {
     Object.assign(parts, patch);
     if (open && parts.bosses && parts.games) onChange({ ...parts });
   };
-  const gone = (error) => {
+  const gone = () => {
     if (!open) return;
-    if (error) console.error(error);
     stop();
     onGone();
   };
+  const failed = (error) => {
+    if (!open) return;
+    console.error(error);
+    if (error?.code === "permission-denied") return gone();
+    stop();
+    onLost();
+  };
   stops.push(
-    onSnapshot(doc(db, "streams", key), (snapshot) => { if (!snapshot.exists() && !snapshot.metadata.fromCache) gone(); }, gone),
+    onSnapshot(doc(db, "streams", key), (snapshot) => { if (!snapshot.exists() && !snapshot.metadata.fromCache) gone(); }, failed),
     onSnapshot(doc(db, "hunters", hunterId), (snapshot) => {
-      const { games = {}, tracked = null } = snapshot.data() ?? {};
-      arrived({ games: Object.entries(games).map(([id, game]) => readGame(id, game)), tracked });
-    }, gone),
-    onSnapshot(collection(db, "hunters", hunterId, "bosses"), (snapshot) => arrived({ bosses: snapshot.docs.map(readBoss) }), gone),
+      const { games, tracked = null } = snapshot.data() ?? {};
+      arrived({ games: Object.entries(games ?? {}).map(([id, game]) => readGame(id, game)), tracked });
+    }, failed),
+    onSnapshot(collection(db, "hunters", hunterId, "bosses"), (snapshot) => arrived({ bosses: snapshot.docs.map(readBoss) }), failed),
   );
   return stop;
 }
 
 /** Sunucudaki boss kaydının uygulamada kullanılan hâli. */
-export const readBoss = (snapshot) => {
-  const data = snapshot.data();
-  return {
-    id: snapshot.id,
-    name: data.name,
-    game: data.game,
-    gameTitle: data.gameTitle ?? null,
-    deaths: data.deaths ?? 0,
-    slain: data.slain === true,
-    slainAt: data.slainAt ?? null,
-    seconds: data.seconds ?? 0,
-    added: data.added === true,
-    note: data.note ?? "",
-    history: data.history ?? [],
-    createdAt: data.createdAt ?? 0,
-  };
-};
+export const readBoss = (snapshot) => cleanBoss(snapshot.id, snapshot.data());

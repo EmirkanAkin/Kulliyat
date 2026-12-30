@@ -1,25 +1,29 @@
 # "v2.0.0" gibi bir etiket gönderilince masaüstü paketini derler, EAS'ta hazır olan APK ile birlikte yayınlar.
+# Yayınlama izni yalnız ikinci iştedir: npm paketlerinin çalıştığı derleme işi depoya yazamaz. Action'lar sabit commit'e
+# bağlıdır; etiketleri sonradan başka koda çevrilebilir.
 name: Yayın
 on:
   push:
     tags: ["v*"]
-permissions:
-  contents: write
+permissions: {}
 jobs:
-  release:
+  build:
+    name: Masaüstü paketi
     runs-on: windows-latest
+    permissions:
+      contents: read
     defaults:
       run:
         shell: bash
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      # npm önbelleği bilerek yok: başka bir işin yazdığı paket yayına karışmasın.
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: apps/desktop/package-lock.json
+          package-manager-cache: false
       - name: Masaüstü paketi
         working-directory: apps/desktop
         env:
@@ -31,6 +35,29 @@ jobs:
           test -n "$NEXT_PUBLIC_FIREBASE_API_KEY" || { echo "FIREBASE_* depo değişkenleri eksik"; exit 1; }
           npm ci
           npm run build:portable
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: masaustu
+          path: apps/desktop/dist/Kulliyat-Portable.exe
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+  publish:
+    name: Yayın
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: masaustu
       - name: Android paketi
         run: |
           # Expo eski derlemeleri siler. Aynı APK önceki sürümde yayınlandıysa oradan alınır; değilse yayın durur.
@@ -45,8 +72,9 @@ jobs:
             curl -fsSL --retry 3 "$onceki/SHA256SUMS.txt" | tr -d '\r' | grep "Kulliyat.apk" | sha256sum -c -
           }
       - name: Yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          mv apps/desktop/dist/Kulliyat-Portable.exe .
           sha256sum Kulliyat-Portable.exe Kulliyat.apk > SHA256SUMS.txt
           cp apps/mobile/release.json apk.json # telefondaki uygulama yeni APK gerekip gerekmediğine buradan bakar
           gh release create "$GITHUB_REF_NAME" --title "Külliyat ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md \

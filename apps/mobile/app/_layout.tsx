@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NoticeBar } from '@/components/notice';
+import { Button, Title } from '@/components/ui';
 import { useAutoUpdate } from '@/components/update-card';
 import { ListProvider, useTheme } from '@/lib/hooks';
-import { loadLanguage } from '@/lib/language';
+import { loadLanguage, useT } from '@/lib/language';
 import { FONTS } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
 
@@ -53,4 +54,21 @@ export default function RootLayout() {
   );
 }
 
-const styles = StyleSheet.create({ fill: { flex: 1 } });
+/** Beklenmedik bir hata uygulamayı kapatmasın: kayıtlar telefonda ve sunucuda durur, ekran yeniden çizilir. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const t = useT();
+  const { ground } = useTheme();
+  useEffect(() => console.error(error), [error]);
+  return (
+    <View accessibilityRole="alert" style={[styles.fill, styles.error, { backgroundColor: ground }]}>
+      <StatusBar style="light" />
+      <Title size={30}>{t('Bir sorun oluştu.')}</Title>
+      <Button label={t('Yeniden dene')} variant="accent" size="large" onPress={retry} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  error: { alignItems: 'center', justifyContent: 'center', gap: 20, padding: 32 },
+});

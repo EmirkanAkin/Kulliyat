@@ -143,7 +143,7 @@ export function streamUrl(key: string, options?: { plain?: boolean; site?: strin
 export function readStreamHash(hash: string): { key: string | null; plain: boolean; language: Language };
 export type StreamWorld = { bosses: Boss[]; games: AddedGame[]; tracked: string | null };
 export function bossOnStream(world: Pick<StreamWorld, "bosses" | "tracked">, before: (Pick<StreamWorld, "bosses" | "tracked"> & { shown: string | null }) | null): string | null;
-export function watchStream(options: { fs: object; db: object; uid: string; key: string; onChange: (world: StreamWorld) => void; onGone: () => void }): Promise<() => void>;
+export function watchStream(options: { fs: object; db: object; uid: string; key: string; onChange: (world: StreamWorld) => void; onGone: () => void; onLost: () => void }): Promise<() => void>;
 
 export function fold(value: unknown): string;
 export function slug(value: unknown): string;

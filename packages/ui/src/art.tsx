@@ -12,7 +12,7 @@ function useWorking(url: string | null): [string | null, () => void] {
 
 export function Cover({ game, className = "" }: { game: Look; className?: string }) {
   const [cover, onError] = useWorking(artOf(game).cover)
-  if (cover) return <img src={cover} alt="" onError={onError} className={`object-cover ${className}`} />
+  if (cover) return <img loading="lazy" decoding="async" src={cover} alt="" onError={onError} className={`object-cover ${className}`} />
   return (
     <span aria-hidden className={`title @container grid place-items-center bg-panel text-accent ${className}`}>
       <span className="text-[42cqw]">{initials(game.title)}</span>

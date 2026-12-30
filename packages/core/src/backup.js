@@ -1,18 +1,12 @@
 import { bossId } from "./catalog.js";
+import { cleanHistory, cleanLook, isMoment, moment, whole } from "./clean.js";
 import { gameId, isKnownGame } from "./games.js";
 import { t } from "./language.js";
 
-const KINDS = ["died", "slain", "restored"];
 const MAX_HISTORY = 3000;
 export const NOTE_LIMIT = 1000;
 
 const text = (value, limit) => (typeof value === "string" && value.trim() ? value.trim().slice(0, limit) : null);
-const whole = (value, limit = Number.MAX_SAFE_INTEGER) => (Number.isFinite(value) ? Math.min(limit, Math.max(0, Math.floor(value))) : 0);
-const color = (value) => (/^#[0-9a-f]{6}$/i.test(value ?? "") ? value : null);
-const image = (value) => (/^https:\/\/\S+$/.test(value ?? "") ? value.slice(0, 500) : null);
-
-/** Oyunun kaydedilecek görünümü; tanınmayan değerler boş bırakılır. */
-export const cleanLook = (look) => ({ cover: image(look?.cover), hero: image(look?.hero), accent: color(look?.accent), ground: color(look?.ground) });
 
 /**
  * Listenin dosyaya yazılacak hâli. Eski sürümler biten turları tanımaz: tur varsa sürüm 2 olur ki dosya onlarda sessizce
@@ -42,23 +36,22 @@ export function readBackup(content) {
       id, name, game,
       gameTitle: isKnownGame(game) ? null : text(saved.gameTitle, 80) ?? "Diğer",
       deaths: whole(saved.deaths, 1_000_000), seconds: whole(saved.seconds),
-      slain: saved.slain === true, slainAt: saved.slain === true && Number.isFinite(saved.slainAt) ? saved.slainAt : null,
+      slain: saved.slain === true, slainAt: saved.slain === true ? moment(saved.slainAt) : null,
       added: saved.added === true, note: text(saved.note, NOTE_LIMIT) ?? "",
-      history: (Array.isArray(saved.history) ? saved.history : [])
-        .filter((event) => KINDS.includes(event?.kind)).slice(-MAX_HISTORY)
+      history: cleanHistory(saved.history).slice(-MAX_HISTORY)
         .map(({ kind, at, label }) => ({ kind, ...(Number.isFinite(at) ? { at } : { label: String(label ?? "").slice(0, 60) }) })),
-      createdAt: Number.isFinite(saved.createdAt) ? saved.createdAt : 0,
+      createdAt: moment(saved.createdAt, 0),
     };
   };
   const bosses = new Map(data.bosses.map(readRecord).filter(Boolean).map((boss) => [boss.id, boss]));
-  const past = (Array.isArray(data.past) ? data.past : []).filter((saved) => Number.isSafeInteger(saved?.endedAt) && saved.endedAt > 0)
+  const past = (Array.isArray(data.past) ? data.past : []).filter((saved) => Number.isInteger(saved?.endedAt) && saved.endedAt > 0 && isMoment(saved.endedAt))
     .map((saved) => ({ ...readRecord(saved), endedAt: saved.endedAt })).filter((boss) => boss.id);
   const games = new Map();
   for (const saved of data.games) {
     const title = text(saved?.title, 80);
     if (!title) continue;
     const id = gameId(title);
-    games.set(id, { id, title: isKnownGame(id) ? null : title, ...cleanLook(saved), addedAt: Number.isFinite(saved.addedAt) ? saved.addedAt : 0 });
+    games.set(id, { id, title: isKnownGame(id) ? null : title, ...cleanLook(saved), addedAt: moment(saved.addedAt, 0) });
   }
-  return { savedAt: Number.isFinite(data.savedAt) ? data.savedAt : null, games: [...games.values()], bosses: [...bosses.values()], past };
+  return { savedAt: moment(data.savedAt), games: [...games.values()], bosses: [...bosses.values()], past };
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bossId, bossOnStream, lastSession, readBackup, readStreamHash, sessionTime, streamUrl } from "../src/index.js";
+import { bossId, bossOnStream, lastSession, readBackup, readStreamHash, sessionTime, streamUrl, watchStream } from "../src/index.js";
 import { makeBackup } from "../src/backup.js";
 import { applyOp } from "../src/ops.js";
 
@@ -40,6 +40,42 @@ test("yayında görünen boss: seçilen, sonra ölünen, sonra kesilen", () => {
   world = { bosses: [owl, isshin], tracked: isshin.id };
   assert.equal(step({ bosses: [owl, isshin], tracked: null }, isshin.id), isshin.id);
   assert.equal(step({ bosses: [owl], tracked: null }, isshin.id), null);
+});
+
+/** Yayın sayfasının sunucuyla konuşması, sahte bir sunucuyla. `fail(i, error)`: i. dinleyiciye hata gönderir. */
+async function openStream() {
+  const [listeners, seen] = [[], []];
+  const fs = {
+    doc: (_db, ...path) => path.join("/"), collection: (_db, ...path) => path.join("/"), setDoc: async () => {},
+    getDoc: async () => ({ exists: () => true, data: () => ({ hunterId: "sahip" }) }),
+    onSnapshot: (path, next, error) => {
+      const listener = { path, next, error, open: true };
+      listeners.push(listener);
+      return () => { listener.open = false; };
+    },
+  };
+  await watchStream({ fs, db: {}, uid: "obs", key: "K", onChange: (world) => seen.push(world), onGone: () => seen.push("gone"), onLost: () => seen.push("lost") });
+  const quietly = (action) => {
+    const { error } = console;
+    console.error = () => {};
+    try { action(); } finally { console.error = error; }
+  };
+  return { listeners, seen, fail: (index, error) => quietly(() => listeners[index].error(error)) };
+}
+
+test("yayın: geçici hatada yeniden bağlanılır, yalnız geçersiz adreste kapanır", async () => {
+  for (const [code, result] of [["resource-exhausted", "lost"], ["unavailable", "lost"], ["permission-denied", "gone"]]) {
+    const { listeners, seen, fail } = await openStream();
+    fail(2, { code });
+    fail(1, { code }); // aynı anda düşen öteki dinleyici ikinci kez haber vermez
+    assert.deepEqual(seen, [result], code);
+    assert.ok(listeners.every(({ open }) => !open), code);
+  }
+  const { listeners, seen } = await openStream();
+  listeners[0].next({ exists: () => false, metadata: { fromCache: true } });
+  assert.deepEqual(seen, []);
+  listeners[0].next({ exists: () => false, metadata: { fromCache: false } });
+  assert.deepEqual(seen, ["gone"]);
 });
 
 test("yedek: bozuk alanlar düzelir, yabancı dosya reddedilir", () => {

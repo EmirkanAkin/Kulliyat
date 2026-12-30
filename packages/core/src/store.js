@@ -1,5 +1,6 @@
-import { NOTE_LIMIT, cleanLook, makeBackup } from "./backup.js";
+import { NOTE_LIMIT, makeBackup } from "./backup.js";
 import { bossId, resolveBoss } from "./catalog.js";
+import { cleanBoss, cleanLook, isMoment, moment } from "./clean.js";
 import { gameId, isKnownGame } from "./games.js";
 import { t } from "./language.js";
 import { convertLegacy } from "./legacy.js";
@@ -11,6 +12,13 @@ import { STREAM_LENGTH, readBoss } from "./stream.js";
 /** Biten turun kaydı `past` altında, bossun kimliği ve turun bittiği anla durur; iki turun kaydı üst üste gelmez. */
 const pastKey = ({ id, endedAt }) => `${id}~${endedAt}`;
 const readPast = (snapshot) => ({ ...readBoss(snapshot), id: snapshot.id.slice(0, snapshot.id.lastIndexOf("~")), endedAt: snapshot.data().endedAt });
+
+/** Telefonda saklanan liste, sunucudan gelen gibi süzülür: eski bir sürümün yazdığı bozuk kayıt açılışta çökmesin. */
+const readCache = ({ bosses, past, games }) => ({
+  bosses: (bosses ?? []).map((boss) => cleanBoss(boss.id, boss)),
+  past: (past ?? []).filter((boss) => isMoment(boss.endedAt)).map((boss) => ({ ...cleanBoss(boss.id, boss), endedAt: boss.endedAt })),
+  games: (games ?? []).map((game) => readGame(game.id, game)),
+});
 
 const KEYS = { own: "hunter_id", world: "paired_hunter_id", role: "paired_role", cache: "world_cache", outbox: "outbox", invites: "invites", saved: "recovery_saved", past: "past_worlds", later: "recovery_later" };
 const RETRY_MS = 5000;
@@ -271,7 +279,7 @@ export class TrackerStore {
         }, snapshot.metadata);
       }, failed),
       onSnapshot(collection(this.#db, "hunters", worldId, "past"), options, (snapshot) => {
-        arrived("past", { past: snapshot.docs.map(readPast) }, snapshot.metadata);
+        arrived("past", { past: snapshot.docs.map(readPast).filter((boss) => isMoment(boss.endedAt)) }, snapshot.metadata);
       }, (error) => {
         // Kurallar uygulamadan sonra gönderilmişse eski turlar okunamaz; liste yine açılır.
         if (this.#state.worldId === worldId && isDenied(error)) arrived("past", { past: [] });
@@ -280,7 +288,7 @@ export class TrackerStore {
     ];
     if (own) {
       this.#unsubscribe.push(onSnapshot(collection(this.#db, "hunters", worldId, "members"), (snapshot) => {
-        this.#set({ members: snapshot.docs.map((item) => ({ uid: item.id, ...item.data() })).sort((a, b) => a.joinedAt - b.joinedAt) });
+        this.#set({ members: snapshot.docs.map((item) => ({ ...item.data(), uid: item.id, joinedAt: moment(item.data().joinedAt, 0) })).sort((a, b) => a.joinedAt - b.joinedAt) });
       }, failed));
     } else {
       // Sahip bağlantıyı kaldırırsa ya da rolü değişirse bu cihaz hemen öğrenir.
@@ -345,7 +353,7 @@ export class TrackerStore {
       this.#outbox = JSON.parse(outbox ?? "[]");
       const saved = JSON.parse(cache ?? "null");
       if (!saved?.worldId) return;
-      this.#set({ ...this.#withQueued({ ...EMPTY_WORLD, ...saved }, saved.worldId), status: "ready", error: null });
+      this.#set({ ...this.#withQueued({ ...EMPTY_WORLD, ...saved, ...readCache(saved) }, saved.worldId), status: "ready", error: null });
     } catch (error) {
       console.error(error); // Bozuk kayıt açılışı engellemez; liste sunucudan gelir.
     }
