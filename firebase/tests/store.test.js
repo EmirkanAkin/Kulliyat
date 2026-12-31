@@ -4,7 +4,7 @@ import { after, beforeEach, test } from "node:test";
 import { deleteApp, initializeApp } from "firebase/app";
 import { connectAuthEmulator, deleteUser, getAuth, signInAnonymously, updateCurrentUser } from "firebase/auth";
 import * as fs from "firebase/firestore";
-import { BOSS_LIMIT, TrackerStore, bossId, readBackup, splitBosses, watchStream } from "../packages/core/src/index.js";
+import { BOSS_LIMIT, TrackerStore, bossId, readBackup, splitBosses, watchStream } from "../../packages/core/src/index.js";
 
 const PROJECT = "demo-kulliyat";
 const HOST = "http://127.0.0.1:8080";
@@ -167,6 +167,41 @@ test("bağlantı uygulama kapanınca sürer; sahip kaldırınca biter", async ()
   assert.equal(mobile.store.getState().role, "owner");
   assert.equal(await mobile.storage.get("paired_hunter_id"), null);
   await assert.rejects(hidden(() => fs.getDocs(fs.collection(mobile.db, "hunters", web.store.getState().ownId, "bosses"))), { code: "permission-denied" });
+});
+
+test("kaldırılan cihaz eski davet koduyla geri giremez", async () => {
+  const web = await client("web");
+  const mobile = await client("mobile");
+  const { code } = await web.store.share("editor");
+  await mobile.store.connect(code);
+  await until(web.store, (state) => state.members.length === 1);
+  const { uid } = mobile.store.getState();
+  await hidden(async () => {
+    await web.store.removeMember(uid);
+    await until(mobile.store, (state) => state.worldId === state.ownId && state.status === "ready");
+    await assert.rejects(mobile.store.connect(code), { code: "not_found" });
+    // Arayüz atlansa bile sunucu reddeder.
+    const member = fs.doc(mobile.db, "hunters", web.store.getState().ownId, "members", uid);
+    await assert.rejects(fs.setDoc(member, { role: "editor", code, device: "mobile", joinedAt: 1 }), { code: "permission-denied" });
+  });
+  // Sahip yeni kod verirse yeniden bağlanabilir.
+  await mobile.store.connect((await web.store.share("observer")).code);
+  await until(web.store, (state) => state.members[0]?.role === "observer");
+});
+
+test("bağlantı denemeleri seyrekleşir, liste açılınca baştan başlar", async (context) => {
+  const waits = [];
+  const real = globalThis.setTimeout;
+  context.mock.method(globalThis, "setTimeout", (run, ms, ...rest) => {
+    if (ms >= 4000 && ms <= 30_000 && run === store?.start) { waits.push(ms); return real(run, 0); }
+    return real(run, ms, ...rest);
+  });
+  let [failing, store] = [6, null];
+  store = new TrackerStore({ fs: { ...fs, doc: () => ({}), getDoc: async () => { throw new Error("yok"); } }, db: null, storage: memoryStorage(), device: "web", signIn: async () => { if (!failing--) store.stop(); throw new Error("yok"); } });
+  stores.push(store);
+  await hidden(async () => { await store.start(); await eventually(() => waits.length >= 6); });
+  const limits = [5000, 10_000, 20_000, 30_000, 30_000, 30_000];
+  limits.forEach((limit, i) => assert.ok(waits[i] <= limit && waits[i] >= limit * 0.8, `${i}: ${waits[i]}`));
 });
 
 test("kendi isteğiyle ayrılan cihaz kendi dünyasına döner", async () => {

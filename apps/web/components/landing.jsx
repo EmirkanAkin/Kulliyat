@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { GAMES, gameArt } from "@kulliyat/core";
 import { Backdrop, Cover, paletteStyle, useT } from "@kulliyat/ui";
-import { useMounted, usePageLoaded } from "../lib/client";
-import { followLanguage, useListPage } from "../lib/language";
-import { DownloadIcon } from "./icons";
-import LanguageSwitch from "./LanguageSwitch";
+import { useMounted, usePageLoaded } from "@/lib/client";
+import { followLanguage, useListPage } from "@/lib/language";
+import { DownloadIcon } from "@/components/icons";
+import LanguageSwitch from "@/components/language-switch";
 
 const REPO = "https://github.com/EmirkanAkin/enhanced-boss-tracker";
 const DOWNLOAD = `${REPO}/releases/latest/download`;

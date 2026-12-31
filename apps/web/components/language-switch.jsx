@@ -1,6 +1,6 @@
 import { LANGUAGES } from "@kulliyat/core";
 import { useLanguage } from "@kulliyat/ui";
-import { chooseLanguage } from "../lib/language";
+import { chooseLanguage } from "@/lib/language";
 
 /** Öteki dile geçer; düğmede o dilin kendi adı yazar. */
 export default function LanguageSwitch({ className = "" }) {

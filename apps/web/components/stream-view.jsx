@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { GAMES, bossOnStream, buildLibrary, ownGames, readStreamHash, setLanguage, watchStream } from "@kulliyat/core";
 import { StreamCard, paletteStyle, useT } from "@kulliyat/ui";
-import { db, fs, signIn } from "../lib/firebase";
+import { db, fs, signIn } from "@/lib/firebase";
 
 const RETRY_MS = 5000;
 /** Sunucu uzun süre yanıt vermezse (günlük kota gibi) denemeler bu kadar seyrekleşir. */

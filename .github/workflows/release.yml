@@ -60,16 +60,13 @@ jobs:
           name: masaustu
       - name: Android paketi
         run: |
-          # Expo eski derlemeleri siler. Aynı APK önceki sürümde yayınlandıysa oradan alınır; değilse yayın durur.
-          curl -fsSL --retry 3 -o Kulliyat.apk "$(jq -r .apk apps/mobile/release.json)" || {
-            onceki="https://github.com/$GITHUB_REPOSITORY/releases/latest/download"
-            curl -fsSL --retry 3 -o onceki.json "$onceki/apk.json"
-            if [ "$(jq -Sc . onceki.json)" != "$(jq -Sc . apps/mobile/release.json)" ]; then
-              echo "::error::release.json içindeki APK artık Expo'da yok ve önceki sürümde de yayınlanmamış. Yeni APK derle, adresini release.json dosyasına yaz."
-              exit 1
-            fi
-            curl -fsSL --retry 3 -o Kulliyat.apk "$onceki/Kulliyat.apk"
-            curl -fsSL --retry 3 "$onceki/SHA256SUMS.txt" | tr -d '\r' | grep "Kulliyat.apk" | sha256sum -c -
+          # Expo eski derlemeleri siler; o zaman aynı APK önceki sürümden alınır. Nereden gelirse gelsin özeti tutmalıdır.
+          bilgi=apps/mobile/release.json
+          curl -fsSL --retry 3 -o Kulliyat.apk "$(jq -r .apk $bilgi)" \
+            || curl -fsSL --retry 3 -o Kulliyat.apk "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/Kulliyat.apk"
+          echo "$(jq -r .sha256 $bilgi)  Kulliyat.apk" | sha256sum -c - || {
+            echo "::error::İndirilen APK, release.json içindeki özete uymuyor. Yeni APK derle; adresini ve SHA-256 özetini oraya yaz."
+            exit 1
           }
       - name: Yayınla
         env:

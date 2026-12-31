@@ -1,97 +1,14 @@
 @import "tailwindcss";
+@import "../../../packages/ui/src/base.css";
 @source "../../../packages/ui/src";
-
-/* Renkler seçili oyundan gelir: packages/ui/src/look.ts bu değişkenleri sayfanın köküne yazar. */
-@theme inline {
-  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-condensed), var(--font-barlow), sans-serif;
-  --color-ground: var(--ground);
-  --color-panel: var(--panel);
-  --color-line: var(--line);
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-accent: var(--accent);
-  --color-on-accent: var(--on-accent);
-  --color-raised: var(--raised);
-  --color-edge: var(--edge);
-  --animate-rise: rise 0.25s ease-out;
-  --animate-pop: pop 0.25s ease-out;
-}
 
 @layer base {
   :root {
-    --ground: #081619;
-    --panel: #10252a;
-    --line: #21403f;
-    --ink: #f4ecd8;
-    --muted: #a3bdb7;
-    --accent: #f2bb62;
-    --on-accent: #211503;
-    --raised: #39494a;
-    --edge: #707974;
     background: #081619;
   }
-  * {
-    border-color: var(--line);
-    scrollbar-width: thin;
-    scrollbar-color: var(--line) transparent;
-  }
-  body {
-    @apply font-sans text-ink antialiased;
-  }
-  button:not(:disabled),
   summary {
     cursor: pointer;
   }
-  :focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
-  }
-  ::selection {
-    background: var(--accent);
-    color: var(--on-accent);
-  }
-}
-
-@utility title {
-  @apply font-display leading-[0.95] font-semibold;
-}
-@utility button {
-  @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-xl px-6 font-semibold shadow-[0_1px_2px_rgb(0_0_0/0.45),0_4px_14px_rgb(0_0_0/0.25)] transition-[filter] not-disabled:hover:brightness-90 not-disabled:active:brightness-75 disabled:cursor-not-allowed disabled:opacity-50;
-}
-@utility button-accent {
-  @apply button bg-accent text-on-accent;
-}
-@utility button-ink {
-  @apply button bg-ink text-ground;
-}
-@utility button-raised {
-  @apply button border border-edge bg-raised text-ink;
-}
-/* Yazısız düğme; ölçüsü kullanıldığı yerde verilir. */
-@utility icon-raised {
-  @apply grid shrink-0 place-items-center rounded-xl border border-edge bg-raised text-ink shadow-[0_1px_2px_rgb(0_0_0/0.45)] transition-[filter] not-disabled:hover:brightness-90 not-disabled:active:brightness-75 disabled:cursor-not-allowed disabled:opacity-45;
-}
-@utility icon-button {
-  @apply grid size-11 shrink-0 place-items-center rounded-xl text-muted transition-colors not-disabled:hover:bg-panel not-disabled:hover:text-ink disabled:opacity-35;
-}
-@utility field {
-  @apply h-13 w-full min-w-0 rounded-xl border border-edge bg-panel px-4 text-[17px] text-ink placeholder:text-muted focus:border-accent focus:outline-none;
-}
-@utility no-scrollbar {
-  scrollbar-width: none;
-}
-@utility card {
-  @apply rounded-[20px] bg-panel p-5 md:p-6;
-}
-
-.backdrop::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--ground) 84%, transparent), transparent 22%, transparent 46%, var(--ground)),
-    linear-gradient(90deg, var(--ground), color-mix(in srgb, var(--ground) 84%, transparent) 26%, transparent 64%);
 }
 
 /* Dar ekranda yazılar görselin tam üstüne gelir. */
@@ -103,20 +20,4 @@
 
 [data-waiting] .first-paint {
   visibility: hidden;
-}
-
-@keyframes rise {
-  from { opacity: 0; transform: translateY(8px); }
-}
-@keyframes pop {
-  40% { transform: scale(1.18); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    animation-duration: 1ms !important;
-    transition-duration: 1ms !important;
-  }
 }

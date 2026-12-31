@@ -23,7 +23,7 @@ jobs:
           java-version: 25
       - run: npm ci
       - run: npm test
-      - run: npx --yes firebase-tools@16 emulators:exec --only firestore,auth --project demo-kulliyat "node --test --test-concurrency=1 tests/*.test.js"
+      - run: npx --yes firebase-tools@16 emulators:exec --only firestore,auth --project demo-kulliyat "node --test --test-concurrency=1 firebase/tests/*.test.js"
   apps:
     name: ${{ matrix.app }}
     runs-on: ubuntu-latest

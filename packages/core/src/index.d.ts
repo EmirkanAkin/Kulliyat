@@ -85,7 +85,6 @@ export function bossId(game: string, name: string): string;
 export function bossesOf(game: string): string[];
 export function searchBosses(query: string, options?: { game?: string; prefer?: string[]; limit?: number }): { name: string; game: string }[];
 export function resolveBoss(query: string, game?: string, options?: { prefer?: string[] }): { name: string; game: string } | null;
-export function suggestGame(query: string, options?: { prefer?: string[] }): string | null;
 export function isCatalogBoss(game: string, name: string): boolean;
 export function kindOf(boss: Pick<Boss, "id" | "game">): BossKind;
 
@@ -94,7 +93,6 @@ export const ACCENTS: string[];
 export const SAMPLE: { width: number; height: number };
 export function gamePalette(game: { id: string; title?: string; accent?: string | null; ground?: string | null }): Palette;
 export function paletteFromPixels(pixels: ArrayLike<number>): Palette;
-export function paletteFromAccent(accent: string): Palette;
 export function accentFor(title: string): string;
 export function contrast(a: string, b: string): number;
 export function gameArt(game: { id: string; cover?: string | null; hero?: string | null }): { hero: string | null; cover: string | null; focus: number };

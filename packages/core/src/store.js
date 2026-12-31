@@ -22,6 +22,8 @@ const readCache = ({ bosses, past, games }) => ({
 
 const KEYS = { own: "hunter_id", world: "paired_hunter_id", role: "paired_role", cache: "world_cache", outbox: "outbox", invites: "invites", saved: "recovery_saved", past: "past_worlds", later: "recovery_later" };
 const RETRY_MS = 5000;
+/** Uzun kesintide denemeler en çok bu kadar seyrekleşir. */
+const RETRY_LIMIT_MS = 30_000;
 const HISTORY_LIMIT = 2000;
 const CACHE_MS = 400;
 const SLOW_MS = 8000;
@@ -67,6 +69,8 @@ export class TrackerStore {
   #noticeListeners = new Set();
   #unsubscribe = [];
   #retry = null;
+  /** Art arda kaç bağlantı denemesi boşa çıktı. */
+  #failures = 0;
   #run = 0;
   #lastEvent = 0;
   #offline;
@@ -154,7 +158,9 @@ export class TrackerStore {
   /** Bağlantı yok: telefonda liste varsa onunla devam edilir, yoksa hata gösterilir. */
   #lost(message) {
     this.#set(this.#hasCache ? { offline: true } : { status: "error", error: message });
-    this.#retry = setTimeout(this.start, RETRY_MS);
+    // Süre her denemede ikiye katlanır; küçük rastgele pay, bütün cihazların aynı anda sormasını önler.
+    const wait = Math.min(RETRY_LIMIT_MS, RETRY_MS * 2 ** this.#failures++);
+    this.#retry = setTimeout(this.start, wait * (0.8 + Math.random() * 0.2));
   }
 
   stop = () => {
@@ -367,6 +373,7 @@ export class TrackerStore {
   /** Sunucudaki liste geldi: bekleyen işlemler üzerine uygulanır ve gönderilir. */
   #goLive(world) {
     this.#live = true;
+    this.#failures = 0;
     this.#base = world;
     clearTimeout(this.#slow);
     const { worldId, ownId } = this.#state;
@@ -656,10 +663,13 @@ export class TrackerStore {
     deleteDoc(doc(this.#db, "hunters", worldId, "members", uid)).catch(console.error);
   };
 
-  /** Dünyana bağlı bir cihazın erişimini kaldırır. */
+  /** Dünyana bağlı bir cihazın erişimini kaldırır. Açık davet kodları da silinir; yoksa aynı kodla geri girebilir. */
   removeMember = (memberUid) => {
     const { deleteDoc, doc } = this.#fs;
-    return this.#write(() => deleteDoc(doc(this.#db, "hunters", this.#state.ownId, "members", memberUid)));
+    return this.#write(async () => {
+      await this.#sweepInvites(0);
+      await deleteDoc(doc(this.#db, "hunters", this.#state.ownId, "members", memberUid));
+    });
   };
 
   async #goHome() {

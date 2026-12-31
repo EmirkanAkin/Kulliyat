@@ -7,7 +7,7 @@ import { KINDS } from "../src/data/kinds.js";
 import { MINOR_BOSSES } from "../src/data/minor-bosses.js";
 import {
   ACCENTS, GAMES, NO_CHOICE, bossId, buildLibrary, bossesOf, cleanCode, convertLegacy, contrast, createCode, currentView, deathsTitle, fold, followTracked, formatDuration, gameArt, gameId, gameInfo, gamePalette, hardestBosses, heroPosition, historyDays, initials,
-  formatDate, getLanguage, isCompleteCode, kindOf, needsRecovery, normalizeRole, onLanguage, pickLanguage, setLanguage, t, translator, paletteFromPixels, progressBars, progressText, resolveBoss, searchBosses, searchGames, searchSteam, slug, splitBosses, splitName, suggestGame, summary, totals,
+  formatDate, getLanguage, isCompleteCode, kindOf, needsRecovery, normalizeRole, onLanguage, pickLanguage, setLanguage, t, translator, paletteFromPixels, progressBars, progressText, resolveBoss, searchBosses, searchGames, searchSteam, slug, splitBosses, splitName, summary, totals,
 } from "../src/index.js";
 
 test("oyun adları tek kimliğe iner", () => {
@@ -54,9 +54,7 @@ test("kimlik üretimi", () => {
 
 test("arama: belirsiz ad tahmin edilmez, seçilen oyun korunur", () => {
   assert.equal(resolveBoss("dragon"), null);
-  assert.equal(suggestGame("dragon"), null);
   assert.equal(resolveBoss("malenia").name, "Malenia, Blade of Miquella");
-  assert.equal(suggestGame("malenia"), "elden-ring");
   assert.equal(resolveBoss("owl", "sekiro").name, "Owl");
   assert.equal(resolveBoss("dragon", "sekiro").name, "Divine Dragon");
   assert.equal(resolveBoss("malenia", "sekiro"), null);
@@ -91,8 +89,6 @@ test("tanıma: belirsizse ya da yalnız sesi benziyorsa bağlamaz", () => {
   for (const typed of ["isshin", "radahn", "king", "knight", "boss", "yeni boss", "hattori hanzo", "gaius", "Morgana", "the", "", null]) {
     assert.equal(resolveBoss(typed), null, String(typed));
   }
-  assert.equal(suggestGame("radahn"), "elden-ring");
-  assert.equal(suggestGame("hattori hanzo"), null);
   // Seçili oyun varken başka oyunun bossu gelmez.
   assert.equal(resolveBoss("elden ring malenia", "sekiro"), null);
 });
@@ -101,7 +97,6 @@ test("tanıma: oyuncunun oyunları öne geçer", () => {
   assert.equal(resolveBoss("hattori hanzo", undefined, { prefer: ["elden-ring", "nioh-2"] }).game, "nioh-2");
   assert.equal(resolveBoss("nameless king").game, "dark-souls-iii");
   assert.equal(resolveBoss("nameless king", undefined, { prefer: ["elden-ring-nightreign"] }).game, "elden-ring-nightreign");
-  assert.equal(suggestGame("gaius", { prefer: ["elden-ring"] }), "elden-ring");
   assert.equal(searchBosses("mezuki", { prefer: ["wo-long"] })[0].game, "wo-long");
 });
 

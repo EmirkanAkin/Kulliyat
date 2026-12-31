@@ -71,7 +71,7 @@ export function useToast() {
   return [toast, show];
 }
 
-const TRACKS = { music: "/muzik.mp3", fire: "/campfire.mp3" };
+const TRACKS = { music: "/sounds/music.mp3", fire: "/sounds/campfire.mp3" };
 
 /** Müzik, ateş ve kılıç sesi. Ses kapalı başlar; dosyalar ancak ilk açıldığında indirilir. */
 export function useSound() {
@@ -109,7 +109,7 @@ export function useSound() {
     },
     playSlash: () => {
       if (level === 0) return;
-      slash.current ??= new Audio("/slashsound.mp3");
+      slash.current ??= new Audio("/sounds/slash.mp3");
       slash.current.volume = level;
       slash.current.currentTime = 0;
       slash.current.play().catch(() => {});

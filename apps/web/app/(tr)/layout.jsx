@@ -1,4 +1,4 @@
-import RootDocument, { metadataFor, viewport } from "../../components/RootDocument";
+import RootDocument, { metadataFor, viewport } from "@/components/root-document";
 
 export { viewport };
 export const metadata = metadataFor("tr");

@@ -2,18 +2,23 @@
 
 import { useEffect, useState } from "react";
 import { GAMES, gameId, gameInfo } from "@kulliyat/core";
-import { Backdrop, Coop, StatsContent, paletteStyle, useSelection, useT } from "@kulliyat/ui";
-import { SELECTION_KEY, useMounted, useSound, useToast, useTracker } from "../lib/hooks";
-import { followLanguage } from "../lib/language";
-import { isReturning, tracker, whenReady } from "../lib/tracker";
-import AddGame from "./AddGame";
-import GameView from "./GameView";
-import Header, { BottomBar } from "./Header";
-import SettingsView from "./SettingsView";
-import Toast from "./Toast";
-import Welcome from "./Welcome";
+import { AddGame, Backdrop, Coop, StatsContent, paletteStyle, useSelection, useT } from "@kulliyat/ui";
+import { SELECTION_KEY, useMounted, useSound, useToast, useTracker } from "@/lib/hooks";
+import { followLanguage } from "@/lib/language";
+import { isReturning, tracker, whenReady } from "@/lib/tracker";
+import GameView from "@/components/game-view";
+import Header, { BottomBar } from "@/components/header";
+import SettingsView from "@/components/settings-view";
+import Toast from "@/components/toast";
+import Welcome from "@/components/welcome";
 
 const ROLE_TEXT = { owner: "", editor: "Birlikte sayıyorsunuz", observer: "Canlı izliyorsun" };
+
+/** Tarayıcı Steam'e doğrudan soramaz; arama sitenin kendi sunucusundan geçer. */
+const searchSteam = async (query, signal) => {
+  const response = await fetch(`/api/games?q=${encodeURIComponent(query)}`, { signal });
+  return response.ok ? response.json() : [];
+};
 
 /** Kişinin listesi: bosslar, istatistikler, birlikte oynama ve ayarlar. */
 export default function Tracker() {
@@ -132,7 +137,7 @@ export default function Tracker() {
       )}
       <BottomBar view={page} onView={show} />
 
-      {adding && <AddGame library={library} onAdd={addGame} onClose={() => setAdding(false)} />}
+      {adding && <AddGame library={library} search={searchSteam} onAdd={addGame} onClose={() => setAdding(false)} />}
       <Toast toast={toast} />
     </div>
   );

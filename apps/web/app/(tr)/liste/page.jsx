@@ -1,5 +1,5 @@
-import Tracker from "../../../components/Tracker";
-import { listMetadata } from "../../../components/RootDocument";
+import Tracker from "@/components/tracker";
+import { listMetadata } from "@/components/root-document";
 
 export const metadata = listMetadata;
 

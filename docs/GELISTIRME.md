@@ -24,17 +24,17 @@ Mobil için `apps/mobile` içinde `EXPO_PUBLIC_EMULATOR` değerine bilgisayarın
 | Klasör | İçeriği |
 | --- | --- |
 | [`packages/core`](../packages/core) | Ortak çekirdek: veri düzeni, eşleşme, istatistik. Oyun ve boss listeleri [`src/data`](../packages/core/src/data) içinde. Bağımlılığı yoktur |
-| [`packages/ui`](../packages/ui) | Web ve masaüstünün ortak ekran parçaları: boss ekranı ve listesi, oyun şeridi, istatistik, eşleşme, not, yedek. Buradaki bir değişiklik ikisine de gider; telefon bunu kullanmaz |
+| [`packages/ui`](../packages/ui) | Web ve masaüstünün ortak ekran parçaları: boss ekranı ve listesi, oyun şeridi, oyun ekleme, istatistik, eşleşme, not, yedek. Buradaki bir değişiklik ikisine de gider; telefon bunu kullanmaz. Ortak renk ve düğmeler [`base.css`](../packages/ui/src/base.css) içindedir |
 | [`apps/web`](../apps/web) | Next.js 16, React 19, Tailwind CSS 4 |
 | [`apps/desktop`](../apps/desktop) | Electron 43 ([`electron`](../apps/desktop/electron)) ve Next.js |
 | [`apps/mobile`](../apps/mobile) | Expo 58, React Native 0.88 |
-| [`firebase`](../firebase) | Kimin neyi okuyup yazabileceği |
+| [`firebase`](../firebase) | Güvenlik kuralları (kimin neyi okuyup yazabileceği) ve testleri |
 
 Hangi bossun ekranda duracağını üç uygulamada da [`selection.js`](../packages/core/src/selection.js) belirler.
 
 Her boss ayrı bir kayıttır ve ölümler toplama işlemiyle yazılır; iki cihaz aynı anda ölüm eklediğinde ikisi de sayılır.
 
-Yayın ekranı `apps/web/app/yayin` sayfasıdır. Adresteki anahtar `#` işaretinden sonra durur, bu yüzden site sunucusuna gitmez.
+Yayın ekranı `apps/web/app/(tr)/yayin` sayfasıdır. Adresteki anahtar `#` işaretinden sonra durur, bu yüzden site sunucusuna gitmez.
 Anahtar yalnız okuma izni verir; kuralı `firestore.rules` içindeki `isWatcher()` işlevidir.
 
 ## Diller
@@ -56,5 +56,5 @@ görünmez. Açmadan önce gerçek oyunda en az 50 ölümlük bir kayıtta elle 
 - **Masaüstü:** `apps/desktop/package.json` sürümünü artır, `CHANGELOG.md` başına yeni bölümü yaz, `v2.3.0` gibi bir etiket
   gönder. GitHub Actions paketi derler; açık uygulamalar yeni sürümü kendisi bulur.
 - **Mobilde yerel bir parça değiştiyse** (`npm run lint` bunu söyler): `app.json` içindeki `runtimeVersion` ve `versionCode` değerlerini birer artır,
-  `node scripts/apk-imza.mjs --yaz` ve `npm run build:apk` çalıştır, APK adresini ve aynı `runtime` değerini
-  `release.json` dosyasına yaz, sonra etiketi gönder.
+  `node scripts/apk-signature.mjs --write` ve `npm run build:apk` çalıştır, APK adresini, SHA-256 özetini
+  (`sha256sum Kulliyat.apk`) ve aynı `runtime` değerini `release.json` dosyasına yaz, sonra etiketi gönder.

@@ -10,7 +10,7 @@
   },
   "scripts": {
     "test": "node --test packages/core/tests/*.test.js",
-    "test:emulator": "firebase emulators:exec --only firestore,auth --project demo-kulliyat \"node --test --test-concurrency=1 tests/*.test.js\"",
+    "test:emulator": "firebase emulators:exec --only firestore,auth --project demo-kulliyat \"node --test --test-concurrency=1 firebase/tests/*.test.js\"",
     "emulators": "firebase emulators:start --only firestore,auth --project demo-kulliyat"
   },
   "devDependencies": {

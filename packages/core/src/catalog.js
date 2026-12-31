@@ -176,20 +176,13 @@ export function resolveBoss(query, game, { prefer = [] } = {}) {
   return match && plain(match);
 }
 
-/** Seçili oyun yokken yazılana göre oyun önerir; eşleşmeler farklı oyunlardaysa önermez. */
-export function suggestGame(query, { prefer = [] } = {}) {
-  const match = resolveBoss(query, undefined, { prefer });
-  if (match) return match.game;
-  const ranked = find(query, { prefer });
-  const games = new Set(ranked.map(({ boss }) => boss.game));
-  const mine = prefer.filter((id) => games.has(id));
-  return only([...games]) ?? only(mine);
-}
-
 /** Adı birebir yazılmış bilinen boss; eski kayıtlar taşınırken kullanılır. */
 export const exactBoss = (game, name) => CATALOG.find((boss) => boss.game === game && fold(boss.name) === fold(name)) ?? null;
 
-export const isCatalogBoss = (game, name) => bossesOf(game).some((known) => slug(known) === slug(name));
+/** Oyunların hazır boss adları; liste değişmediği için bir kez çevrilir. */
+const knownNames = new Map(Object.keys(BOSSES).map((game) => [game, new Set(bossesOf(game).map((name) => slug(name)))]));
+
+export const isCatalogBoss = (game, name) => knownNames.get(game)?.has(slug(name)) ?? false;
 
 const kinds = new Map(Object.entries(BOSSES).flatMap(([game, names]) => {
   const { main, side = [], dlc = [] } = KINDS[game] ?? {};

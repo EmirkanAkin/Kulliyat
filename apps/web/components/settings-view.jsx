@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { LANGUAGES, RECOVERY_LENGTH, cleanCode, formatRecovery } from "@kulliyat/core";
 import { BackupBox, ConfirmDialog, Segment, useLanguage, useT } from "@kulliyat/ui";
-import { SELECTION_KEY } from "../lib/hooks";
-import { chooseLanguage } from "../lib/language";
-import { tracker, whenReady } from "../lib/tracker";
-import { CopyIcon } from "./icons";
+import { SELECTION_KEY } from "@/lib/hooks";
+import { chooseLanguage } from "@/lib/language";
+import { tracker, whenReady } from "@/lib/tracker";
+import { CopyIcon } from "@/components/icons";
 
 /** Sunucuya giden işlemlerin bekleme ve hata durumu. */
 function useTask() {

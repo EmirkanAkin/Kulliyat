@@ -27,8 +27,10 @@ apps/mobile/ios/
 *.p12
 *.key
 *.mobileprovision
-AGENTS.md
 
 # İmza anahtarı
 credentials.json
 credentials/
+
+# `next dev` kendisi yazar
+AGENTS.md

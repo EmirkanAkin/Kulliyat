@@ -22,6 +22,7 @@
 **Düzeltmeler**
 - Sildiğin boss geri gelmez, "Kestim" ve savaş süresi kaybolmaz.
 - Eski turun süresi yeni tura yazılmaz.
+- Listenden kaldırdığın cihaz eski davet koduyla geri giremez.
 
 ## 3.0.0
 

@@ -18,6 +18,8 @@ function createTracker() {
     const { ownId } = store.getState();
     if (event.key === "hunter_id" && ownId && event.newValue !== ownId) location.reload();
   });
+  // İnternet geri gelince sıradaki deneme beklenmez.
+  window.addEventListener("online", () => store.getState().status === "error" && store.start());
   return store;
 }
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useT } from "@kulliyat/ui";
-import { useHomePage } from "../lib/language";
-import { ListIcon, SettingsIcon, SoundIcon, StatsIcon, UsersIcon } from "./icons";
+import { useHomePage } from "@/lib/language";
+import { ListIcon, SettingsIcon, SoundIcon, StatsIcon, UsersIcon } from "@/components/icons";
 
 const VIEWS = [
   { id: "bosses", label: "Bosslar", Icon: ListIcon },

@@ -54,6 +54,10 @@ function createTracker() {
     if (!event.newValue) store.stop()
     else if (event.newValue !== store.getState().ownId) location.reload()
   })
+  // İnternet geri gelince sıradaki deneme beklenmez.
+  window.addEventListener("online", () => {
+    if (store.getState().status === "error") store.start()
+  })
   store.start()
   return store
 }

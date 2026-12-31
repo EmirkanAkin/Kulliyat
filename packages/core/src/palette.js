@@ -98,12 +98,6 @@ export function paletteFromPixels(pixels) {
   return build(groundHue, groundStrength, best.hue / best.weight, colorful ? strength : 0.35);
 }
 
-/** Tek bir vurgu renginden renk takımı kurar. */
-export function paletteFromAccent(accent) {
-  const [h, , s] = toHsl(...rgb(accent));
-  return build(h, 0.22, h, Math.min(0.85, Math.max(0.35, s)));
-}
-
 /** Rengi bilinmeyen oyuna adından hep aynı çıkan bir ton verir. */
 export function accentFor(title) {
   let sum = 0;

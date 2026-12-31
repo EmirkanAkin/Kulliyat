@@ -1,4 +1,4 @@
-import StreamView from "../../../components/StreamView";
+import StreamView from "@/components/stream-view";
 
 export const metadata = { title: "Külliyat yayın ekranı", robots: { index: false } };
 

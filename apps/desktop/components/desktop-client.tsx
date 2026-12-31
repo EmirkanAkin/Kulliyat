@@ -2,17 +2,17 @@
 
 import { useEffect, useState } from "react"
 import { GAMES, gameId, gameInfo, isKnownGame, needsRecovery, t as translate, type GameLook, type LibraryGame } from "@kulliyat/core"
-import { Notice, StatsContent, paletteStyle, refOf, useSelection, useT, type BossActions } from "@kulliyat/ui"
-import { AddGame } from "@/components/add-game"
+import { AddGame, Notice, StatsContent, paletteStyle, refOf, useSelection, useT, type BossActions } from "@kulliyat/ui"
 import { CoopView } from "@/components/coop-view"
 import { GameView } from "@/components/game-view"
-import { SettingsView } from "@/components/settings-view"
+import { SettingsView } from "@/components/settings/settings-view"
 import { Toast } from "@/components/toast"
 import { TopBar, type NavId } from "@/components/top-bar"
 import { Welcome } from "@/components/welcome"
 import { bridge, useDesktop } from "@/lib/electron"
 import { attempt, useToast, useTracker } from "@/lib/hooks"
 import { followLanguage } from "@/lib/language"
+import { searchSteam } from "@/lib/steam"
 import { tracker } from "@/lib/tracker"
 
 const ROLE_TEXT = { owner: "", editor: "Birlikte sayıyorsunuz", observer: "Canlı izliyorsun" }
@@ -131,7 +131,7 @@ export function DesktopClient() {
         />
       ) : null}
 
-      {adding && <AddGame library={library} onAdd={addGame} onClose={() => setAdding(false)} />}
+      {adding && <AddGame library={library} search={searchSteam} onAdd={addGame} onClose={() => setAdding(false)} />}
       <Toast toast={toast} />
     </div>
   )

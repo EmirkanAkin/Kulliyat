@@ -1,3 +1,4 @@
+export { AddGame, type SearchSteam } from "./add-game"
 export { Backdrop, Cover } from "./art"
 export { BackupBox } from "./backup-box"
 export { BossList } from "./boss-list"
