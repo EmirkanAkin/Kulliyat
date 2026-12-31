@@ -41,12 +41,19 @@ const Row = ({ title, note, action, error, children }) => (
 const Heading = ({ children }) => <h2 className="title mb-4 text-[30px]">{children}</h2>;
 const codeField = "h-13 w-full min-w-0 rounded-xl bg-ground px-3 text-center font-mono md:text-lg";
 
-function SavedCode() {
+function SavedCode({ ask }) {
   const t = useT();
   const [code, setCode] = useState("");
   const [note, setNote] = useState("");
   const { busy, error, run } = useTask();
   const copy = () => navigator.clipboard.writeText(formatRecovery(code)).then(() => setNote(t("Kopyalandı")), () => setNote(t("Kopyalanamadı, elle yaz")));
+  const renew = () => ask({
+    title: t("Kod yenilensin mi?"), message: t("Eski kod bir daha çalışmaz. Yeni kodu bir yere yaz."), action: t("Yenile"),
+    onConfirm: () => run(async () => {
+      setNote("");
+      setCode(await tracker.recoveryCode({ renew: true }));
+    }),
+  });
   return (
     <Row
       title={t("Kurtarma kodu")} note={t("Cihaz değişse de listen bu kodla geri gelir")} error={error}
@@ -56,7 +63,10 @@ function SavedCode() {
         <>
           <output className={`${codeField} flex items-center justify-center select-all`}>{formatRecovery(code)}</output>
           <p className="mt-3 text-[15px] text-muted">{t("Tarayıcı verin silinirse ya da cihaz değiştirirsen listen bu kodla geri gelir. Bir yere yaz ve kimseyle paylaşma.")}</p>
-          <button type="button" onClick={copy} className="button-raised mt-3 min-h-11"><CopyIcon size={18} /> <span role="status">{note || t("Kodu kopyala")}</span></button>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <button type="button" onClick={copy} className="button-raised min-h-11"><CopyIcon size={18} /> <span role="status">{note || t("Kodu kopyala")}</span></button>
+            <button type="button" disabled={busy} onClick={renew} className="button-raised min-h-11">{t("Kodu yenile")}</button>
+          </div>
         </>
       )}
     </Row>
@@ -147,7 +157,7 @@ export default function SettingsView({ state, sound, notify, onRecovered }) {
             <p className="text-muted">{t("Kurtarma kodu ve kayıtları silme, yoldaşının listesinden ayrılınca burada çıkar.")}</p>
           ) : (
             <>
-              <SavedCode />
+              <SavedCode ask={setConfirmation} />
               <Recover count={count} ask={setConfirmation} onRecovered={onRecovered} />
               <Backup canEdit={state.canEdit} count={count} notify={notify} />
             </>

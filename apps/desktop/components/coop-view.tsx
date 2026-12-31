@@ -59,6 +59,19 @@ function Recovery({ ready, count, showToast }: { ready: boolean; count: number; 
             <button type="button" className="button-raised h-13" onClick={() => navigator.clipboard.writeText(formatRecovery(saved)).then(() => showToast({ type: "info", message: t("Kurtarma kodu kopyalandı.") }), () => setError(t("Kod kopyalanamadı. Elle yazabilirsin.")))}>
               <Copy className="size-4" aria-hidden /> {t("Kopyala")}
             </button>
+            <button
+              type="button"
+              disabled={busy}
+              className="button-raised h-13"
+              onClick={() => setConfirmation({
+                title: t("Kod yenilensin mi?"),
+                message: t("Eski kod bir daha çalışmaz. Yeni kodu bir yere yaz."),
+                action: t("Yenile"),
+                onConfirm: () => run(async () => setSaved(await tracker.recoveryCode({ renew: true }))),
+              })}
+            >
+              {t("Yenile")}
+            </button>
           </div>
         ) : (
           <button type="button" disabled={busy || !ready} onClick={() => run(async () => setSaved(await tracker.recoveryCode()))} className="button-accent h-13">

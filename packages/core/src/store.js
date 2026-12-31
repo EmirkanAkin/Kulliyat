@@ -429,10 +429,10 @@ export class TrackerStore {
 
   // — Kurtarma —
 
-  /** Kendi dünyanın kurtarma kodu. Cihaz değişince ya da uygulama silinince kayıtlar bu kodla geri gelir. */
-  recoveryCode = async () => {
+  /** Kendi dünyanın kurtarma kodu. Cihaz değişince ya da uygulama silinince kayıtlar bu kodla geri gelir. `renew` eski kodu geçersiz kılar. */
+  recoveryCode = async ({ renew = false } = {}) => {
     const { ownId } = this.#state;
-    const code = await this.#secretCode("recovery", RECOVERY_LENGTH);
+    const code = await this.#secretCode("recovery", RECOVERY_LENGTH, renew);
     this.#recoverySeen(ownId);
     return code;
   };

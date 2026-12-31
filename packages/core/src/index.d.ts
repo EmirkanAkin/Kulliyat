@@ -217,7 +217,7 @@ export class TrackerStore {
   share: (role: "editor" | "observer") => Promise<{ code: string; role: "editor" | "observer"; expiresAt: number }>;
   connect: (code: string) => Promise<{ role: Role }>;
   disconnect: () => Promise<void>;
-  recoveryCode: () => Promise<string>;
+  recoveryCode: (options?: { renew?: boolean }) => Promise<string>;
   recover: (code: string) => Promise<void>;
   /** Yayın ekranının anahtarı; `renew` eski adresi kapatıp yenisini verir. */
   streamKey: (options?: { renew?: boolean }) => Promise<string>;

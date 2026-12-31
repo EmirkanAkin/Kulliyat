@@ -169,6 +169,19 @@ test("bağlantı uygulama kapanınca sürer; sahip kaldırınca biter", async ()
   await assert.rejects(hidden(() => fs.getDocs(fs.collection(mobile.db, "hunters", web.store.getState().ownId, "bosses"))), { code: "permission-denied" });
 });
 
+test("yenilenen kurtarma kodunun eskisi çalışmaz", async () => {
+  const web = await client("web");
+  const old = await web.store.recoveryCode();
+  const code = await web.store.recoveryCode({ renew: true });
+  assert.notEqual(code, old);
+  assert.equal(await web.store.recoveryCode(), code);
+  const mobile = await client("mobile");
+  await assert.rejects(mobile.store.recover(old), { code: "not_found" });
+  const { ownId } = web.store.getState();
+  await mobile.store.recover(code);
+  await until(mobile.store, (state) => state.ownId === ownId && state.status === "ready");
+});
+
 test("kaldırılan cihaz eski davet koduyla geri giremez", async () => {
   const web = await client("web");
   const mobile = await client("mobile");

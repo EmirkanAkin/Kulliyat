@@ -95,6 +95,7 @@ function Recovery({ ready, count, onRecovered }: { ready: boolean; count: number
     setSaved('');
     onRecovered();
   });
+  const renew = () => confirm(t('Kod yenilensin mi?'), t('Eski kod bir daha çalışmaz. Yeni kodu bir yere yaz.'), t('Yenile'), () => run(async () => setSaved(await tracker.recoveryCode({ renew: true }))));
   const ask = () => count
     ? confirm(t('Kayıtlar taşınsın mı?'), t('Koddaki liste bu telefona taşınır. Buradaki {n} boss kaydının yerine geçer ve o kayıtlara bir daha dönülemez.', { n: count }), t('Taşı'), recover)
     : recover();
@@ -108,7 +109,8 @@ function Recovery({ ready, count, onRecovered }: { ready: boolean; count: number
       {saved ? (
         <>
           <Title size={20} selectable style={[styles.saved, { backgroundColor: colors.ground }]}>{formatRecovery(saved)}</Title>
-          <CopyButton text={formatRecovery(saved)} />
+          <CopyButton key={saved} text={formatRecovery(saved)} />
+          <Button label={t('Kodu yenile')} disabled={busy} onPress={renew} />
         </>
       ) : (
         <Button label={t('Kodumu göster')} variant="light" disabled={busy || !ready} onPress={() => run(async () => setSaved(await tracker.recoveryCode()))} />
