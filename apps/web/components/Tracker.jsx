@@ -76,7 +76,10 @@ export default function Tracker() {
   };
   const actions = {
     slash: sound.playSlash,
-    slay: tracker?.slay,
+    // Satır, çizgi animasyonu bitmeden silindiği için kapandıysa kayıt geri gelmesin.
+    slay: (boss) => {
+      if (!boss.recorded || tracker.getState().bosses.some((item) => item.id === boss.id)) tracker.slay(boss);
+    },
     die: tracker?.addDeath,
     undoDeath: tracker?.undoDeath,
     restore: tracker?.restore,

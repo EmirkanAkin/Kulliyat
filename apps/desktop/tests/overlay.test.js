@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { DEFAULTS, parseShortcut, readShortcuts } = require('../electron/shortcuts');
-const { activeSeconds, IDLE_LIMIT } = require('../lib/session.ts');
+const { activeSeconds, sameRun, IDLE_LIMIT } = require('../lib/session.ts');
 const { lastDone, remember } = require('../lib/undo.ts');
 
 test('kısayollar: ilk açılış, eski ayar ve çakışma', () => {
@@ -48,4 +48,15 @@ test('geri alma: boss değişse de en son yapılan işlem geri alınır', () => 
   assert.equal(lastDone(stack, []), null);
   // Yoldaşın ölümü yığında yoktur.
   assert.equal(lastDone([], bosses), null);
+});
+
+test('savaş süresi: takip bitince yalnız aynı turdaki bossa yazılır', () => {
+  const boss = { seconds: 100, deaths: 2 };
+  assert.equal(sameRun(boss, { seconds: 100, deaths: 2 }), true);
+  assert.equal(sameRun(boss, { seconds: 160, deaths: 3 }), true);
+  assert.equal(sameRun(boss, { seconds: 100, deaths: 1 }), true); // son ölüm geri alındı
+  assert.equal(sameRun(boss, undefined), false); // silindi
+  assert.equal(sameRun(boss, { seconds: 0, deaths: 0 }), false); // yeni tur
+  assert.equal(sameRun({ seconds: 0, deaths: 2 }, { seconds: 0, deaths: 0 }), false);
+  assert.equal(sameRun({ seconds: 0, deaths: 0 }, { seconds: 0, deaths: 0 }), true);
 });
