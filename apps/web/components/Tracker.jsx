@@ -1,23 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { GAMES, gameId, gameInfo, ownGames } from "@kulliyat/core";
-import { Backdrop, StatsContent, paletteStyle, useT } from "@kulliyat/ui";
-import { useMounted, usePreference, useSound, useToast, useTracker } from "../lib/hooks";
+import { GAMES, gameId, gameInfo } from "@kulliyat/core";
+import { Backdrop, Coop, StatsContent, paletteStyle, useSelection, useT } from "@kulliyat/ui";
+import { SELECTION_KEY, useMounted, useSound, useToast, useTracker } from "../lib/hooks";
 import { followLanguage } from "../lib/language";
 import { isReturning, tracker, whenReady } from "../lib/tracker";
 import AddGame from "./AddGame";
-import FireEmbers from "./FireEmbers";
 import GameView from "./GameView";
-import Header from "./Header";
-import LanguageSwitch from "./LanguageSwitch";
-import PairingDialog from "./PairingDialog";
+import Header, { BottomBar } from "./Header";
+import SettingsView from "./SettingsView";
 import Toast from "./Toast";
 import Welcome from "./Welcome";
 
-const ROLE_TEXT = { editor: "Yoldaşının listesindesin, birlikte ekleyip sayıyorsunuz.", observer: "Yoldaşının listesini canlı izliyorsun." };
+const ROLE_TEXT = { owner: "", editor: "Birlikte sayıyorsunuz", observer: "Canlı izliyorsun" };
 
-/** Kişinin listesi: bosslar, istatistikler ve kodla bağlanma. */
+/** Kişinin listesi: bosslar, istatistikler, birlikte oynama ve ayarlar. */
 export default function Tracker() {
   const t = useT();
   // Yeni seçilen oyun, kaydı sunucuya yazılana kadar da ekranda durur.
@@ -26,30 +24,29 @@ export default function Tracker() {
   const mounted = useMounted();
   const sound = useSound();
   const [toast, showToast] = useToast();
-  const [kindledValue, setKindled] = usePreference("is_kindled", "false");
-  const [savedGame, setSavedGame] = usePreference("selected_game", "");
-  const [view, setView] = useState("bosses");
-  const [dialog, setDialog] = useState(null); // "pair" | "recover" | "add" | null
+  const { select, ...view } = useSelection(state, SELECTION_KEY);
+  const [page, setPage] = useState("bosses"); // "bosses" | "stats" | "coop" | "settings"
+  const [adding, setAdding] = useState(false);
 
   useEffect(followLanguage, []);
 
   const { library, connected, status } = state;
-  const prefer = ownGames(state);
-  const byId = (id) => library.find((game) => game.id === id);
-  const game = byId(savedGame) ?? prefer.map(byId).find(Boolean) ?? library[0] ?? null;
+  const { game, boss } = view;
   const opening = mounted && isReturning() && status !== "ready";
   const empty = !game && !connected && !opening;
-  const colors = game ?? GAMES[0];
-  const kindled = kindledValue === "true";
 
-  const select = (id) => {
-    setSavedGame(id);
-    setView("bosses");
+  const show = (next) => {
+    setPage(next);
+    scrollTo({ top: 0 });
+  };
+  const open = (id, bossId = null) => {
+    select(id, bossId);
+    show("bosses");
   };
   const addGame = (title, look = null) => {
     const id = gameId(title);
     setPending({ id, title, addedAt: 0, ...look });
-    select(id);
+    open(id);
     whenReady().then(() => {
       if (tracker.getState().games.some((item) => item.id === id)) return;
       try {
@@ -61,105 +58,81 @@ export default function Tracker() {
     });
     return true;
   };
-  const addBoss = ({ name, game: target }) => {
+  const addBoss = (name, target = game.id) => {
     try {
-      tracker.addBoss(name, byId(target)?.custom ? byId(target).title : target, { exact: true });
+      const added = tracker.addBoss(name, target === game.id && game.custom ? game.title : target, { exact: true });
+      select(added.game, added.id);
+      if (added.game !== game.id) showToast("info", t("{boss}, {game} oyununa eklendi.", { boss: name, game: gameInfo(added.game).title }));
     } catch (error) {
       showToast("error", error.message);
-      return false;
     }
-    if (target !== game.id) {
-      select(target);
-      showToast("info", t("{boss}, {game} oyununa eklendi.", { boss: name, game: gameInfo(target).title }));
-    }
-    return true;
   };
+  /** Boss kesilince listenin sırası değişir; ekrandaki boss yerinde kalsın. */
+  const keep = () => game && boss && select(game.id, boss.id);
   const actions = {
-    slash: sound.playSlash,
-    // Satır, çizgi animasyonu bitmeden silindiği için kapandıysa kayıt geri gelmesin.
-    slay: (boss) => {
-      if (!boss.recorded || tracker.getState().bosses.some((item) => item.id === boss.id)) tracker.slay(boss);
+    die: (target) => tracker.addDeath(target),
+    undo: (target) => tracker.undoDeath(target),
+    slay: (target) => {
+      keep();
+      sound.playSlash();
+      tracker.slay(target);
     },
-    die: tracker?.addDeath,
-    undoDeath: tracker?.undoDeath,
-    restore: tracker?.restore,
-    retry: tracker?.start,
-    remindLater: tracker?.remindLater,
-    note: tracker?.setNote,
-    remove: (boss) => tracker.removeBoss(boss.id),
+    restore: (target) => {
+      keep();
+      tracker.restore(target);
+    },
+    note: (target, text) => tracker.setNote(target, text),
+    remove: (id) => tracker.removeBoss(id),
     startRun: async (target) => {
       if (await tracker.startRun(target.id)) showToast("info", t("{n}. tur başladı.", { n: target.runs.length + 2 }));
     },
+    retry: () => tracker.start(),
+    remindLater: () => tracker.remindLater(),
   };
 
   return (
-    <div style={paletteStyle(colors)} className={`relative min-h-dvh overflow-x-clip bg-ground text-ink transition-colors duration-300 ${mounted ? "" : "first-paint"}`}>
+    <div style={paletteStyle(game ?? GAMES[0])} className={`relative min-h-dvh overflow-x-clip bg-ground text-ink transition-colors duration-300 ${mounted ? "" : "first-paint"}`}>
       <title>{t("Külliyat: boss ve ölüm sayacı")}</title>
-      {!empty && view === "bosses" && <Backdrop game={colors} bright={kindled} className="absolute inset-x-0 top-0 h-[460px]" />}
-      {kindled && <FireEmbers deaths={state.bosses.reduce((total, boss) => total + boss.deaths, 0)} />}
-      <Header
-        view={empty ? null : view}
-        onView={setView}
-        connected={connected}
-        role={status === "ready" ? state.role : null}
-        onPair={() => setDialog("pair")}
-        onLeave={async () => {
-          await tracker.disconnect();
-          showToast("info", t("Kendi listene döndün."));
-        }}
-        sound={sound}
-        kindled={kindled}
-        onKindle={() => setKindled(!kindled)}
-      />
-      {connected && status === "ready" && <p role="status" className="relative mx-auto max-w-[1200px] px-5 text-muted md:hidden">{t(ROLE_TEXT[state.role])}</p>}
+      {game && page === "bosses" && <Backdrop game={game} className="absolute inset-x-0 top-0 h-[470px] md:top-[73px] md:h-[480px]" />}
+      <Header view={page} onView={show} note={connected && status === "ready" ? t(ROLE_TEXT[state.role]) : ""} sound={sound} />
 
-      {empty ? (
-        <Welcome onPick={(title) => addGame(title)} onAdd={() => setDialog("add")} />
+      {page !== "bosses" ? (
+        <main className="relative mx-auto max-w-[1288px] px-[18px] pt-6 pb-24 md:px-6 md:pt-10 md:pb-14">
+          {page === "stats" ? <StatsContent library={library} onSelect={open} notify={showToast} />
+            : page === "coop" ? <Coop tracker={tracker} state={state} ready={mounted} prepare={whenReady} site={mounted ? location.origin : undefined} notify={showToast} onConnected={() => { setPending(null); show("bosses"); }} />
+              : (
+                <SettingsView
+                  state={state} sound={sound} notify={showToast}
+                  onRecovered={() => {
+                    showToast("info", t("Listen bu cihaza taşındı."));
+                    show("bosses");
+                  }}
+                />
+              )}
+        </main>
+      ) : empty ? (
+        <Welcome onPick={(title) => addGame(title)} onAdd={() => setAdding(true)} />
       ) : !game ? (
-        <main className="relative mx-auto max-w-[1200px] px-5 pt-16 md:px-6">
+        <main className="relative mx-auto max-w-[1288px] px-[18px] pt-16 md:px-6">
           {status === "error" ? (
-            <div role="alert" className="flex flex-wrap items-center gap-4"><p>{state.error}</p><button type="button" onClick={tracker.start} className="button-raised">{t("Şimdi dene")}</button></div>
+            <div role="alert" className="flex flex-wrap items-center gap-4"><p>{state.error}</p><button type="button" onClick={() => tracker.start()} className="button-raised">{t("Şimdi dene")}</button></div>
           ) : (
             <p role="status" className="text-[19px] text-muted">{status === "loading" ? t("Listen açılıyor…") : t("Bu listede henüz oyun yok.")}</p>
           )}
-          {state.canEdit && <button type="button" onClick={() => setDialog("add")} className="button-accent mt-6">{t("Oyun ekle")}</button>}
-        </main>
-      ) : view === "stats" ? (
-        <main className="relative mx-auto max-w-[1200px] px-5 pt-8 pb-14 md:px-6">
-          <StatsContent library={library} onSelect={select} notify={showToast} />
-          <LanguageSwitch className="mt-12" />
+          {state.canEdit && <button type="button" onClick={() => setAdding(true)} className="button-accent mt-6">{t("Oyun ekle")}</button>}
         </main>
       ) : (
         <GameView
-          state={state} game={game} prefer={prefer} actions={actions} onSelect={select} onAddGame={() => setDialog("add")} onRecovery={() => setDialog("recover")} onAddBoss={addBoss}
+          state={state} view={view} actions={actions} onSelect={select} onAddGame={() => setAdding(true)} onAddBoss={addBoss} onRecovery={() => show("settings")}
           onRemoveGame={(target) => {
             setPending(null);
             tracker.removeGame(target.id);
           }}
         />
       )}
+      <BottomBar view={page} onView={show} />
 
-      {dialog === "add" && <AddGame library={library} onAdd={addGame} onClose={() => setDialog(null)} />}
-      {(dialog === "pair" || dialog === "recover") && (
-        <PairingDialog
-          start={dialog === "recover" ? "recover" : "menu"}
-          canDelete={state.ownId !== null}
-          members={state.members}
-          count={state.bosses.length + state.past.length}
-          canEdit={state.canEdit}
-          notify={showToast}
-          onClose={() => setDialog(null)}
-          onRecovered={() => {
-            setDialog(null);
-            showToast("info", t("Listen bu cihaza taşındı."));
-          }}
-          onConnected={(role) => {
-            setDialog(null);
-            setPending(null);
-            showToast("info", t(ROLE_TEXT[role]));
-          }}
-        />
-      )}
+      {adding && <AddGame library={library} onAdd={addGame} onClose={() => setAdding(false)} />}
       <Toast toast={toast} />
     </div>
   );

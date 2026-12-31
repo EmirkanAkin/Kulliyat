@@ -1,17 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { NOTE_LIMIT, formatDuration, kindNote, readHistory, splitName, type HistoryEvent, type LibraryBoss } from '@kulliyat/core';
+import { NOTE_LIMIT, formatDuration, historyDays, kindNote, splitName, type HistoryDay, type LibraryBoss } from '@kulliyat/core';
 import { confirmRemove } from '@/components/confirm';
-import { Icon, type IconName } from '@/components/icon';
+import { Icon } from '@/components/icon';
 import { Body, Button, Field, ScreenHeader, Title, useGoBack } from '@/components/ui';
 import { useList, useTheme } from '@/lib/hooks';
 import { useT } from '@/lib/language';
 import { GUTTER } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
-
-const ICONS: Record<HistoryEvent['kind'], IconName> = { died: 'skull', slain: 'sword', restored: 'undo' };
 
 /** Bir bossun notu ve geçmişi. */
 export default function BossScreen() {
@@ -33,7 +31,7 @@ export default function BossScreen() {
     );
   }
 
-  const { events, older } = readHistory(boss);
+  const days = historyDays(boss);
   const earlier = game?.runs.at(-1);
   const before = earlier?.bosses.find((item) => item.id === id)?.deaths;
   const details = [
@@ -57,20 +55,45 @@ export default function BossScreen() {
         <Note key={boss.id} boss={boss} canEdit={canEdit} />
 
         <View>
-          {events.length === 0 && <Body tone="muted">{t('Henüz bir şey olmadı.')}</Body>}
-          {events.map(({ kind, text, when }, index) => (
-            <View key={`${when}-${index}`} style={[styles.event, { borderColor: colors.line }]}>
-              <Icon name={ICONS[kind]} size={16} color={kind === 'slain' ? colors.accent : colors.muted} />
-              <Body size={14} weight="medium" style={styles.fill}>{t(text)}</Body>
-              <Body size={13} tone="muted">{when}</Body>
-            </View>
-          ))}
-          {older > 0 && <Body size={14} tone="muted" style={styles.more}>{t('Daha eski {n} kayıt var.', { n: older })}</Body>}
+          {days.length === 0 && <Body tone="muted">{t('Henüz bir şey olmadı.')}</Body>}
+          {days.map((day, index) => <Day key={day.at} day={day} first={index === 0} />)}
         </View>
 
         {canEdit && boss.recorded && <Button label={t('Bu kaydı sil')} icon="trash-2" onPress={() => confirmRemove(boss, back)} />}
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+/** Geçmişin bir günü; en yenisi açık gelir. */
+function Day({ day, first }: { day: HistoryDay; first: boolean }) {
+  const t = useT();
+  const colors = useTheme();
+  const [open, setOpen] = useState(first);
+  const cell = { backgroundColor: colors.panel };
+  return (
+    <View style={[styles.day, { borderColor: colors.line }]}>
+      <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} style={styles.dayHead}>
+        <View style={styles.fill}>
+          <Body size={16} weight="bold" style={styles.tight}>{day.title || t('Tarihi bilinmeyen')}</Body>
+          {!!day.range && <Body size={14} tone="muted" style={styles.tight}>{day.range}</Body>}
+        </View>
+        {day.deaths > 0 && <View style={styles.count}><Title size={24} style={{ color: colors.accent }}>{day.deaths}</Title><Body size={16} weight="bold">{t('ölüm', { n: day.deaths })}</Body></View>}
+        <View style={open && styles.turned}><Icon name="chevron-down" size={18} color={colors.muted} /></View>
+      </Pressable>
+      {open && (
+        <View style={styles.times}>
+          {day.events.map(({ kind, text, time }, place) => (kind === 'died' ? (
+            <View key={place} accessible accessibilityLabel={`${t(text)}: ${time}`} style={[styles.time, day.at === 0 && styles.wide, cell]}><Body size={14}>{time}</Body></View>
+          ) : (
+            <View key={place} style={[styles.turn, cell]}>
+              <Body size={14} weight="bold" tone={kind === 'slain' ? 'accent' : 'text'}>{t(text)}</Body>
+              <Body size={14} weight="bold" tone={kind === 'slain' ? 'accent' : 'text'}>{time}</Body>
+            </View>
+          )))}
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -105,6 +128,14 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: GUTTER, gap: 18 },
   sum: { flexDirection: 'row', alignItems: 'flex-end', gap: 14 },
   note: { minHeight: 72, paddingVertical: 10, textAlignVertical: 'top' },
-  event: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1 },
-  more: { paddingTop: 12 },
+  tight: { lineHeight: 21 },
+  day: { borderTopWidth: 1 },
+  dayHead: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  count: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  turned: { transform: [{ rotate: '180deg' }] },
+  times: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 16 },
+  // Satırda dört saat: aralarda üç boşluk kalır.
+  time: { flexBasis: '22%', flexGrow: 1, maxWidth: '24%', alignItems: 'center', borderRadius: 8, paddingVertical: 6 },
+  wide: { flexBasis: '46%', maxWidth: '49%' },
+  turn: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 },
 });

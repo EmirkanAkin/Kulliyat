@@ -54,7 +54,7 @@ export function BossPanel({ boss, seconds, paused, held, canUndo, canEdit, short
       {canEdit && (
         <div className="flex flex-wrap gap-2 border-t p-3">
           {ACTIONS.map(([action, label]) => (
-            <button key={action} type="button" disabled={action === "undo" && !canUndo} onClick={() => onAct(action)} className="flex h-9 flex-auto items-center justify-center gap-1.5 rounded-lg border border-edge bg-raised px-1.5 text-sm font-medium not-disabled:hover:border-ink disabled:opacity-45">
+            <button key={action} type="button" disabled={action === "undo" && !canUndo} onClick={() => onAct(action)} className="flex h-9 flex-auto items-center justify-center gap-1.5 rounded-lg border border-edge bg-raised px-1.5 text-sm font-medium transition-[filter] not-disabled:hover:brightness-90 disabled:opacity-45">
               <kbd className="font-sans font-bold text-accent">{shortcuts[action]}</kbd> {t(label)}
             </button>
           ))}

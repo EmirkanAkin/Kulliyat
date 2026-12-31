@@ -6,8 +6,8 @@ import { ENGLISH } from "../src/data/english.js";
 import { KINDS } from "../src/data/kinds.js";
 import { MINOR_BOSSES } from "../src/data/minor-bosses.js";
 import {
-  ACCENTS, GAMES, bossId, buildLibrary, bossesOf, cleanCode, convertLegacy, contrast, createCode, fold, formatDuration, gameArt, gameId, gameInfo, gamePalette, heroPosition, initials,
-  formatDate, getLanguage, isCompleteCode, kindOf, needsRecovery, normalizeRole, onLanguage, pickLanguage, setLanguage, t, translator, paletteFromPixels, resolveBoss, searchBosses, searchGames, searchSteam, slug, splitBosses, splitName, suggestGame, summary,
+  ACCENTS, GAMES, NO_CHOICE, bossId, buildLibrary, bossesOf, cleanCode, convertLegacy, contrast, createCode, currentView, deathsTitle, fold, followTracked, formatDuration, gameArt, gameId, gameInfo, gamePalette, hardestBosses, heroPosition, historyDays, initials,
+  formatDate, getLanguage, isCompleteCode, kindOf, needsRecovery, normalizeRole, onLanguage, pickLanguage, setLanguage, t, translator, paletteFromPixels, progressBars, progressText, resolveBoss, searchBosses, searchGames, searchSteam, slug, splitBosses, splitName, suggestGame, summary, totals,
 } from "../src/index.js";
 
 test("oyun adları tek kimliğe iner", () => {
@@ -292,4 +292,68 @@ test("boss sayılmayan kayıtlar tanınır ama ilerlemeye girmez; önceden kayde
   const old = { id: bossId("dark-souls", "Executioner Smough"), name: "Executioner Smough", game: "dark-souls", deaths: 3, slain: true, history: [] };
   const [game] = buildLibrary([], [old]);
   assert.ok(game.bosses.some((boss) => boss.id === old.id && boss.deaths === 3));
+});
+
+test("seçim: yeni takibi izler, takip bitince ekrandaki boss yerinde kalır", () => {
+  const record = (name, deaths, slain = false, createdAt = 1) => ({ id: bossId("sekiro", name), name, game: "sekiro", gameTitle: null, deaths, slain, slainAt: null, seconds: 0, added: false, note: "", history: [], createdAt });
+  const ape = record("Guardian Ape", 34, false, 1);
+  const owl = record("Owl", 3, false, 9);
+  const state = (tracked, bosses) => ({ status: "ready", tracked, bosses, games: [], activeGame: null, library: buildLibrary([], bosses) });
+
+  // Oyundaki panel bossu takibe aldı: ekran ona geçer.
+  const before = state(ape.id, [ape, owl]);
+  const following = followTracked(NO_CHOICE, before);
+  assert.deepEqual(following, { game: "sekiro", boss: ape.id, tracked: ape.id });
+  assert.equal(followTracked(following, before), following);
+  assert.equal(currentView(before, following).next.id, owl.id);
+
+  // Boss kesilince takip biter; ekranda kesilen boss ve sıradaki kalır.
+  const after = state(null, [{ ...ape, slain: true }, owl]);
+  const kept = followTracked(following, after);
+  const view = currentView(after, kept);
+  assert.deepEqual([view.boss.id, view.boss.slain, view.next.id], [ape.id, true, owl.id]);
+  // Aynı boss yeniden takibe alınırsa, arada başkası seçilmiş olsa da ekran ona döner.
+  assert.equal(followTracked({ ...kept, boss: owl.id }, before).boss, ape.id);
+
+  // Seçim yoksa son eklenen canlı boss; oyun bitince sıradaki yoktur.
+  assert.equal(currentView(after, NO_CHOICE).boss.id, owl.id);
+  const done = buildLibrary([], bossesOf("sekiro").map((name) => record(name, 1, true)));
+  assert.equal(currentView({ ...state(null, []), library: done }, NO_CHOICE).next, null);
+  assert.deepEqual(currentView(state(null, []), NO_CHOICE), { game: null, boss: null, met: [], waiting: [], next: null });
+  // Liste daha açılmadıysa saklanan seçim bozulmaz.
+  const stored = { game: "sekiro", boss: owl.id, tracked: ape.id };
+  assert.equal(followTracked(stored, { status: "loading", tracked: null, bosses: [] }), stored);
+  assert.equal(followTracked(stored, before), stored);
+  // Takip edilen bossun kaydı daha gelmediyse seçim değişmez.
+  assert.equal(followTracked(kept, state("sekiro__yok", [owl])), kept);
+});
+
+test("ilerleme çubukları türlere ayrılır, tek türlü oyunda adı Boss olur", () => {
+  const [sekiro] = buildLibrary([{ id: "sekiro", title: "Sekiro" }], []);
+  assert.deepEqual(progressBars(sekiro).map(({ kind, label }) => [kind, label]), [["main", "Ana boss"], ["side", "Yan boss"]]);
+  assert.equal(progressText(sekiro), `Ana boss 0 / ${sekiro.groups[0].total}`);
+  const [own] = buildLibrary([], [{ id: "kendi__dev", name: "Dev", game: "kendi", gameTitle: "Kendi", deaths: 1, slain: true, history: [] }]);
+  assert.deepEqual(progressBars(own), [{ kind: "main", slain: 1, total: 1, label: "Boss" }]);
+  assert.equal(progressText({ groups: [] }), "");
+});
+
+test("istatistik: her tur ayrı satır, toplamlar hepsini sayar", () => {
+  const boss = (game, name, deaths, slain, endedAt) => ({ id: bossId(game, name), name, game, gameTitle: null, deaths, slain, slainAt: null, seconds: 60, added: false, note: "", history: [], createdAt: 1, ...(endedAt && { endedAt }) });
+  const library = buildLibrary([{ id: "bloodborne", title: "Bloodborne" }], [boss("sekiro", "Owl", 5, false), boss("elden-ring", "Morgott, the Omen King", 0, true)], [boss("sekiro", "Owl", 9, true, 10)]);
+  const all = totals(library);
+  assert.deepEqual([all.deaths, all.kills, all.flawless, all.seconds, all.played.map(({ id }) => id)], [14, 2, 1, 180, ["sekiro", "elden-ring"]]);
+  assert.deepEqual(hardestBosses(library, 8).map(({ boss: { deaths }, run }) => [deaths, run]), [[9, 1], [5, 2]]);
+  assert.equal(hardestBosses(library, 1).length, 1);
+  assert.equal(deathsTitle(all, t), "İki oyunda 14 kere öldün");
+  assert.equal(deathsTitle({ ...all, played: all.played.slice(0, 1) }, t), "Bir oyunda 14 kere öldün");
+});
+
+test("geçmiş günlere bölünür, anı bilinmeyen kayıtlar sonda kalır", () => {
+  const at = (day, hour, minute) => new Date(2026, 11, day, hour, minute).getTime();
+  const days = historyDays({ history: [
+    { kind: "died", label: "21:45" }, { kind: "died", at: at(30, 23, 50) }, { kind: "died", at: at(31, 0, 34) }, { kind: "slain", at: at(31, 2, 46) },
+  ] });
+  assert.deepEqual(days.map(({ title, range, deaths }) => [title, range, deaths]), [["31 Aralık 2026", "00.34 - 02.46", 1], ["30 Aralık 2026", "23.50", 1], ["", "21:45", 1]]);
+  assert.deepEqual(days[0].events.map(({ kind, time }) => [kind, time]), [["slain", "02.46"], ["died", "00.34"]]);
+  assert.deepEqual(historyDays({ history: [] }), []);
 });

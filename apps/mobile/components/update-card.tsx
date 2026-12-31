@@ -1,9 +1,9 @@
-import { useEffect } from 'react';
-import { AppState, StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import * as Updates from 'expo-updates';
 import { useT } from '@/lib/language';
 import { updateChecker, useUpdate } from '@/lib/updates';
-import { Body, Button, Panel } from './ui';
+import { Strip } from './strip';
 
 const EVERY_MS = 30 * 60_000;
 
@@ -27,16 +27,12 @@ export function useAutoUpdate() {
 export function UpdateCard() {
   const t = useT();
   const { status, next, apply } = useUpdate();
-  if (status !== 'ready' && status !== 'apk') return null;
+  const [later, setLater] = useState(false);
+  if (later || (status !== 'ready' && status !== 'apk')) return null;
   return (
-    <Panel style={styles.card}>
-      <Body size={14} style={styles.text}>{status === 'apk' ? t('Yeni sürüm çıktı. Üstüne kur, kayıtların durur.') : next ? t('{version} sürümü hazır.', { version: next }) : t('Yeni sürüm hazır.')}</Body>
-      <Button label={status === 'apk' ? t('İndir') : t('Güncelle')} variant="accent" onPress={apply} />
-    </Panel>
+    <Strip
+      text={status === 'apk' ? t('Yeni sürüm çıktı. Üstüne kur, kayıtların durur.') : next ? t('{version} sürümü hazır.', { version: next }) : t('Yeni sürüm hazır.')}
+      action={status === 'apk' ? t('İndir') : t('Güncelle')} onAction={apply} onLater={() => setLater(true)}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, paddingLeft: 14 },
-  text: { flex: 1 },
-});

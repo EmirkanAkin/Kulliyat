@@ -1,56 +1,51 @@
 import Link from "next/link";
 import { useT } from "@kulliyat/ui";
 import { useHomePage } from "../lib/language";
-import { FlameIcon, SoundIcon } from "./icons";
+import { ListIcon, SettingsIcon, SoundIcon, StatsIcon, UsersIcon } from "./icons";
 
-const VIEWS = [["bosses", "Bosslar"], ["stats", "İstatistikler"]];
+const VIEWS = [
+  { id: "bosses", label: "Bosslar", Icon: ListIcon },
+  { id: "stats", label: "İstatistikler", Icon: StatsIcon, short: "İstatistik" },
+  { id: "coop", label: "Birlikte oyna", Icon: UsersIcon, short: "Birlikte" },
+  { id: "settings", label: "Ayarlar", Icon: SettingsIcon },
+];
 
-function Sound({ sound }) {
+/** `note`: yoldaşın listesindeyken kısa not. */
+export default function Header({ view, onView, note, sound }) {
   const t = useT();
+  const home = useHomePage();
   const off = sound.level === 0;
   return (
-    <div className="group flex items-center rounded-xl border border-edge bg-raised hover:border-ink">
-      <input
-        type="range" min="0" max="1" step="0.05" value={sound.level} aria-label={t("Ses düzeyi")}
-        onChange={(event) => sound.setLevel(Number(event.target.value))}
-        className="hidden h-11 w-0 cursor-pointer accent-(--accent) opacity-0 transition-all group-focus-within:ml-3 group-focus-within:w-20 group-focus-within:opacity-100 group-hover:ml-3 group-hover:w-20 group-hover:opacity-100 md:block"
-      />
-      <button type="button" onClick={sound.toggle} aria-pressed={!off} aria-label={t("Kamp ateşi sesi")} title={off ? t("Sesi aç") : t("Sesi kapat")} className={`grid size-[42px] shrink-0 place-items-center ${off ? "" : "text-accent"}`}>
-        <SoundIcon off={off} />
-      </button>
-    </div>
+    <header className="relative z-10 md:border-b md:border-edge md:bg-panel md:shadow-[0_6px_20px_rgb(0_0_0/0.45)]">
+      <div className="mx-auto flex max-w-[1288px] items-center gap-3 px-[18px] pt-2.5 pb-1 md:h-[73px] md:px-6 md:py-0">
+        <Link href={home} title={t("Tanıtım sayfası")} className="title text-[28px] font-bold max-md:mr-auto md:mr-3 md:text-[32px]">{t("Külliyat")}</Link>
+        <nav aria-label={t("Ana menü")} className="mr-auto hidden h-11 items-center rounded-xl border border-edge bg-raised px-1 md:flex">
+          {VIEWS.map(({ id, label }) => (
+            <button key={id} type="button" aria-current={view === id ? "page" : undefined} onClick={() => onView(id)} className={`h-9 rounded-lg px-3.5 font-medium transition-colors ${view === id ? "bg-ink text-ground" : "text-ink hover:bg-ground/40"}`}>
+              {t(label)}
+            </button>
+          ))}
+        </nav>
+        {note && <span role="status" className="text-[15px] text-muted">{note}</span>}
+        <button type="button" onClick={sound.toggle} aria-pressed={!off} aria-label={t("Ses")} title={off ? t("Sesi aç") : t("Sesi kapat")} className={`icon-raised size-11 ${off ? "" : "text-accent"}`}>
+          <SoundIcon off={off} />
+        </button>
+      </div>
+    </header>
   );
 }
 
-/** `view` boşsa listede henüz oyun yoktur; menü görünmez. */
-export default function Header({ view, onView, connected, role, onPair, onLeave, sound, kindled, onKindle }) {
+/** Telefonda menü ekranın altındadır. */
+export function BottomBar({ view, onView }) {
   const t = useT();
-  const home = useHomePage();
   return (
-    <header className={`relative z-10 ${view ? "border-b border-edge bg-panel shadow-[0_6px_20px_rgb(0_0_0/0.45)]" : ""}`}>
-      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-2.5 gap-y-2.5 px-5 py-3.5 md:px-6">
-        <Link href={home} title={t("Tanıtım sayfası")} className="title mr-auto text-[30px] font-bold md:mr-3.5">{t("Külliyat")}</Link>
-        {view && (
-          <nav aria-label={t("Ana menü")} className="order-last flex h-11 w-full items-center rounded-xl border border-edge bg-raised px-1 md:order-none md:mr-auto md:w-auto">
-            {VIEWS.map(([id, label]) => (
-              <button key={id} type="button" aria-current={view === id ? "page" : undefined} onClick={() => onView(id)} className={`h-9 flex-1 rounded-lg px-3.5 font-medium transition-colors md:flex-none ${view === id ? "bg-ink text-ground" : "text-ink hover:bg-ground/40"}`}>
-                {t(label)}
-              </button>
-            ))}
-          </nav>
-        )}
-        {!view && <span className="hidden flex-1 md:block" />}
-        <Sound sound={sound} />
-        <button type="button" onClick={onKindle} aria-pressed={kindled} aria-label={t("Ateşi harlat, ekranı aydınlat")} title={kindled ? t("Ateşi söndür") : t("Ateşi harlat")} className={`icon-raised size-11 ${kindled ? "text-accent" : ""}`}>
-          <FlameIcon />
+    <nav aria-label={t("Ana menü")} className="fixed inset-x-0 bottom-0 z-20 flex border-t border-edge bg-panel pb-[env(safe-area-inset-bottom)] md:hidden">
+      {VIEWS.map(({ id, label, short = label, Icon }) => (
+        <button key={id} type="button" aria-current={view === id ? "page" : undefined} onClick={() => onView(id)} className={`flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] ${view === id ? "font-semibold text-ink" : "font-medium text-muted"}`}>
+          <span className={`grid h-[26px] w-[46px] place-items-center rounded-full ${view === id ? "bg-accent text-on-accent" : ""}`}><Icon size={18} /></span>
+          {t(short)}
         </button>
-        {connected && role && <span role="status" className="hidden px-1.5 text-[15px] text-muted md:block">{role === "observer" ? t("Canlı izliyorsun") : t("Birlikte sayıyorsunuz")}</span>}
-        {connected ? (
-          <button type="button" onClick={onLeave} className="button-raised min-h-11 px-4">{t("Bağlantıyı kes")}</button>
-        ) : (
-          <button type="button" onClick={onPair} className="button-ink min-h-11 px-4.5">{t("Kodla bağlan")}</button>
-        )}
-      </div>
-    </header>
+      ))}
+    </nav>
   );
 }

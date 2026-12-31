@@ -1,3 +1,28 @@
+## Sıradaki sürüm
+
+**Boss ekranı**
+- Web, masaüstü ve telefon artık aynı düzende. Kestiğin boss ekranda kalır; yanlış bastıysan "Kesilmedi yap", devam edeceksen "Sıradaki" düğmesi hemen altındadır.
+- Ana boss, yan boss ve ek paket ilerlemesi ayrı çubuklarda görünür.
+- Baktığın boss hatırlanır; uygulamayı yeniden açınca aynı yerden sürer.
+- Ölüm geçmişi güne göre toplanır.
+- Düğmeler üstüne gelince artık beyaz parlamaz.
+
+**Web**
+- Ayarlar kendi sayfasında: kurtarma kodu, yedek dosyası, dil, ses ve kayıtları silme.
+- Telefonun tarayıcısında sekmeler altta durur.
+- Ekrandaki alev düğmesi kalktı.
+
+**Masaüstü**
+- Uyarılar listenin üstünü örtmez, altında tek satırda durur; aynı anda yalnız biri görünür.
+
+**Telefon**
+- İstatistikler için yeni sekme.
+- Turlar açılan bir listeden seçilir; boss eklerken arama her zaman üsttedir.
+
+**Düzeltmeler**
+- Sildiğin boss geri gelmez, "Kestim" ve savaş süresi kaybolmaz.
+- Eski turun süresi yeni tura yazılmaz.
+
 ## 3.0.0
 
 **Yeni tur**

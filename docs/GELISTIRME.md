@@ -24,11 +24,13 @@ Mobil için `apps/mobile` içinde `EXPO_PUBLIC_EMULATOR` değerine bilgisayarın
 | Klasör | İçeriği |
 | --- | --- |
 | [`packages/core`](../packages/core) | Ortak çekirdek: veri düzeni, eşleşme, istatistik. Oyun ve boss listeleri [`src/data`](../packages/core/src/data) içinde. Bağımlılığı yoktur |
-| [`packages/ui`](../packages/ui) | Web ve masaüstünün ortak ekran parçaları: istatistik, yayın kartı, not, yedek. Buradaki bir değişiklik ikisine de gider |
+| [`packages/ui`](../packages/ui) | Web ve masaüstünün ortak ekran parçaları: boss ekranı ve listesi, oyun şeridi, istatistik, eşleşme, not, yedek. Buradaki bir değişiklik ikisine de gider; telefon bunu kullanmaz |
 | [`apps/web`](../apps/web) | Next.js 16, React 19, Tailwind CSS 4 |
 | [`apps/desktop`](../apps/desktop) | Electron 43 ([`electron`](../apps/desktop/electron)) ve Next.js |
 | [`apps/mobile`](../apps/mobile) | Expo 58, React Native 0.88 |
 | [`firebase`](../firebase) | Kimin neyi okuyup yazabileceği |
+
+Hangi bossun ekranda duracağını üç uygulamada da [`selection.js`](../packages/core/src/selection.js) belirler.
 
 Her boss ayrı bir kayıttır ve ölümler toplama işlemiyle yazılır; iki cihaz aynı anda ölüm eklediğinde ikisi de sayılır.
 

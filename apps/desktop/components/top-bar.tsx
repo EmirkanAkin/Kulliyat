@@ -1,6 +1,5 @@
 "use client"
 
-import { useState } from "react"
 import { Download, Minus, MonitorOff, MonitorUp, X } from "lucide-react"
 import { useT } from "@kulliyat/ui"
 import { UpdateCard } from "@/components/update-card"
@@ -18,15 +17,14 @@ export type NavId = (typeof NAV)[number]["id"]
 type Props = {
   /** Yoldaşın listesindeyken kısa not. */
   note: string
-  active: NavId; onChange: (id: NavId) => void; update: UpdateState
+  active: NavId; onChange: (id: NavId) => void
+  update: UpdateState; updateOpen: boolean; onUpdateOpen: (open: boolean) => void
   overlayOpen: boolean; overlayDisabled: boolean; onOverlay: () => void
 }
 
 /** Pencerenin başlık çubuğu da burasıdır: boş yerinden tutulup taşınır. */
-export function TopBar({ note, active, onChange, update, overlayOpen, overlayDisabled, onOverlay }: Props) {
+export function TopBar({ note, active, onChange, update, updateOpen, onUpdateOpen, overlayOpen, overlayDisabled, onOverlay }: Props) {
   const t = useT()
-  // Yeni sürüm bulununca bildirim kendiliğinden açılır.
-  const [notes, setNotes] = useState(true)
   return (
     <header className="drag-region relative z-20 flex h-[72px] shrink-0 items-center gap-2 border-b border-edge bg-panel pr-3 pl-8 shadow-[0_6px_20px_rgb(0_0_0/0.45)]">
       <span className="title mr-4 text-[30px] font-bold">{t("Külliyat")}</span>
@@ -46,10 +44,10 @@ export function TopBar({ note, active, onChange, update, overlayOpen, overlayDis
       {note && <span role="status" className="px-2 text-muted">{note}</span>}
       {update.status !== "none" && (
         <div className="no-drag-region relative">
-          <button type="button" aria-expanded={notes} onClick={() => setNotes(!notes)} className="button-accent min-h-11 px-4">
+          <button type="button" aria-expanded={updateOpen} onClick={() => onUpdateOpen(!updateOpen)} className="button-raised min-h-11 px-4">
             <Download className="size-4" aria-hidden /> {t("Yeni sürüm")}
           </button>
-          {notes && <UpdateCard update={update} onLater={() => setNotes(false)} />}
+          {updateOpen && <UpdateCard update={update} onLater={() => onUpdateOpen(false)} />}
         </div>
       )}
       <button type="button" onClick={onOverlay} disabled={overlayDisabled} aria-pressed={overlayOpen} className={overlayOpen ? "button-accent min-h-11 px-4.5" : "button-raised min-h-11 px-4.5"}>
@@ -58,7 +56,7 @@ export function TopBar({ note, active, onChange, update, overlayOpen, overlayDis
       </button>
       <div className="ml-2 flex gap-1.5">
         <button type="button" aria-label={t("Küçült")} onClick={() => bridge()?.minimize()} className="icon-raised size-11"><Minus className="size-4" /></button>
-        <button type="button" aria-label={t("Kapat")} onClick={() => bridge()?.close()} className="icon-raised size-11 hover:bg-red-700 hover:text-white"><X className="size-4" /></button>
+        <button type="button" aria-label={t("Kapat")} onClick={() => bridge()?.close()} className="icon-raised size-11 hover:bg-red-700"><X className="size-4" /></button>
       </div>
     </header>
   )

@@ -3,8 +3,7 @@
 import { useState } from "react"
 import { Plus, Search, Undo2 } from "lucide-react"
 import { bossId, fold, isCatalogBoss, isKnownGame, searchBosses, splitBosses, splitName, type Boss, type LibraryGame } from "@kulliyat/core"
-import { nameLang, useT } from "@kulliyat/ui"
-import { refOf } from "@/components/use-game"
+import { nameLang, refOf, useT } from "@kulliyat/ui"
 import { tracker } from "@/lib/tracker"
 import { PanelFrame } from "./panel-frame"
 

@@ -1,4 +1,4 @@
-import { formatDate, getLanguage } from "./language.js";
+import { formatDate, formatTime } from "./language.js";
 
 /** Bu kadar ara verilirse yeni oturum sayılır. */
 const GAP_MS = 3 * 3_600_000;
@@ -30,10 +30,8 @@ export function lastSession(bosses) {
   };
 }
 
-const CLOCK = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit" });
-
 /** "27 Aralık, 19.40 - 22.15" */
 export function sessionTime({ start, end }) {
-  const [from, to] = [start, end].map((at) => CLOCK.format(at).replace(":", getLanguage() === "tr" ? "." : ":"));
+  const [from, to] = [start, end].map(formatTime);
   return `${formatDate(start)}, ${from === to ? from : `${from} - ${to}`}`;
 }

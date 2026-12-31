@@ -1,13 +1,10 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
-import { readHistory, splitName, type Boss } from "../../core/src/index.js"
+import { useEffect, useRef, useState } from "react"
+import { historyDays, splitName, type Boss } from "../../core/src/index.js"
+import { Icon } from "./icon"
 import { nameLang } from "./look"
 import { useT } from "./language"
-
-const Icon = ({ children }: { children: ReactNode }) => (
-  <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
-)
 
 /** Bossta ne zaman öldüğünü ve ne zaman kestiğini gösteren pencereyi açar. Geçmişi olmayan bossta görünmez. */
 export function HistoryButton({ boss, className }: { boss: Boss; className: string }) {
@@ -16,7 +13,7 @@ export function HistoryButton({ boss, className }: { boss: Boss; className: stri
   if (!boss.history.length) return null
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label={t("{title}: geçmiş", { title: splitName(boss.name).title })} title={t("Geçmiş")} className={className}><Icon><path d="M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3.5 8.4M3.5 4v4.4h4.4M12 7.5V12l3 2" /></Icon></button>
+      <button type="button" onClick={() => setOpen(true)} aria-label={t("{title}: geçmiş", { title: splitName(boss.name).title })} title={t("Geçmiş")} className={className}><Icon name="history" /></button>
       {open && <HistoryDialog boss={boss} onClose={() => setOpen(false)} />}
     </>
   )
@@ -26,7 +23,7 @@ function HistoryDialog({ boss, onClose }: { boss: Boss; onClose: () => void }) {
   const t = useT()
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => dialog.current?.showModal(), [])
-  const { events, older } = readHistory(boss)
+  const days = historyDays(boss)
   return (
     <dialog
       ref={dialog} onClose={onClose} aria-labelledby="history-title"
@@ -39,17 +36,29 @@ function HistoryDialog({ boss, onClose }: { boss: Boss; onClose: () => void }) {
             <h2 id="history-title" lang={nameLang(boss, boss)} className="title text-3xl text-balance">{splitName(boss.name).title}</h2>
             <p className="mt-1.5 text-muted">{t("{n} ölüm", { n: boss.deaths })}</p>
           </div>
-          <button type="button" onClick={() => dialog.current?.close()} aria-label={t("Kapat")} title={t("Kapat")} className="icon-raised size-11 shrink-0"><Icon><path d="M18 6 6 18M6 6l12 12" /></Icon></button>
+          <button type="button" onClick={() => dialog.current?.close()} aria-label={t("Kapat")} title={t("Kapat")} className="icon-raised size-11 shrink-0"><Icon name="x" /></button>
         </div>
-        <ul className="overflow-y-auto px-6 pb-5">
-          {events.map(({ kind, text, when }, index) => (
-            <li key={index} className="flex min-h-11 items-center justify-between gap-4 border-t">
-              <span className={kind === "slain" ? "font-semibold text-accent" : "font-medium"}>{t(text)}</span>
-              <span className="text-[15px] text-muted tabular-nums">{when}</span>
-            </li>
+        <div className="overflow-y-auto px-6 pb-5">
+          {days.map((day, index) => (
+            <details key={day.at} open={index === 0} className="group border-t">
+              <summary className="flex min-h-15 cursor-pointer list-none items-center justify-between gap-4 py-2 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0 leading-snug">
+                  <span className="block font-semibold">{day.title || t("Tarihi bilinmeyen")}</span>
+                  <span className="block text-sm text-muted">{day.range}</span>
+                </span>
+                <span className="flex items-center gap-3">
+                  {day.deaths > 0 && <span className="font-semibold"><span className="title text-2xl text-accent">{day.deaths}</span> {t("ölüm", { n: day.deaths })}</span>}
+                  <Icon name="chevron-down" size={18} className="text-muted transition-transform group-open:rotate-180" />
+                </span>
+              </summary>
+              <ul className={`grid gap-2 pb-4 text-center text-sm ${day.at ? "grid-cols-4" : "grid-cols-2"}`}>
+                {day.events.map(({ kind, text, time }, place) => (kind === "died"
+                  ? <li key={place} className="rounded-lg bg-ground py-1.5"><span className="sr-only">{t(text)}: </span>{time}</li>
+                  : <li key={place} className={`col-span-full flex justify-between rounded-lg bg-ground px-3 py-1.5 font-semibold ${kind === "slain" ? "text-accent" : ""}`}><span>{t(text)}</span> <span>{time}</span></li>))}
+              </ul>
+            </details>
           ))}
-          {older > 0 && <li className="border-t pt-3 text-[15px] text-muted">{t("Daha eski {n} kayıt var.", { n: older })}</li>}
-        </ul>
+        </div>
       </div>
     </dialog>
   )

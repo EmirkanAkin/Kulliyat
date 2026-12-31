@@ -5,10 +5,11 @@ import { useList } from '@/lib/hooks';
 import { useT } from '@/lib/language';
 import { GUTTER } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
-import { Body, Button, Panel } from './ui';
+import { Strip } from './strip';
+import { Body, Panel } from './ui';
 import { UpdateCard } from './update-card';
 
-/** Oyuncunun bilmesi gerekenler: güncelleme, bağlantı, kimin listesinde olduğu ve alınmamış kurtarma kodu. */
+/** Bağlantı ve kimin listesinde olduğu. Altında aynı anda tek haber durur: önce kurtarma kodu, sonra yeni sürüm. */
 export function Notes() {
   const t = useT();
   const router = useRouter();
@@ -20,27 +21,19 @@ export function Notes() {
   ].filter((line) => typeof line === 'string');
   return (
     <View style={styles.notes}>
-      <UpdateCard />
       {lines.map((line) => (
         <Panel key={line} style={styles.line}>
           <Body accessibilityRole="alert" size={13}>{line}</Body>
         </Panel>
       ))}
-      {!offline && needsRecovery(list) && (
-        <Panel style={[styles.line, styles.row]}>
-          <Body size={13} style={styles.fill}>{t('Listen kaybolmasın, kurtarma kodunu al.')}</Body>
-          <Button label={t('Sonra')} variant="text" onPress={tracker.remindLater} style={styles.later} />
-          <Button label={t('Kodu al')} onPress={() => router.navigate('/settings')} />
-        </Panel>
-      )}
+      {!offline && needsRecovery(list)
+        ? <Strip text={t('Listen kaybolmasın, kurtarma kodunu al.')} action={t('Kodu al')} onAction={() => router.navigate('/settings')} onLater={tracker.remindLater} />
+        : <UpdateCard />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   notes: { gap: 8, marginHorizontal: GUTTER, marginTop: 8 },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  fill: { flex: 1 },
-  later: { paddingHorizontal: 8 },
   line: { borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8, gap: 4 },
 });

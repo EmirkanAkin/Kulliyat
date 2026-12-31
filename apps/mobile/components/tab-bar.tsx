@@ -7,7 +7,7 @@ import { Icon, type IconName } from './icon';
 import { Body } from './ui';
 
 type Props = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
-const ICONS: Record<string, IconName> = { index: 'sword', bosses: 'list', together: 'users', settings: 'settings' };
+const ICONS: Record<string, IconName> = { index: 'sword', bosses: 'list', stats: 'bar-chart', together: 'users', settings: 'settings' };
 
 /** Ekranın altına oturan, içerikten çizgiyle ayrılan çubuk. */
 export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {

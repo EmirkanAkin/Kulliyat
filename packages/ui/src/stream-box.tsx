@@ -40,12 +40,12 @@ export function StreamBox({ tracker, disabled = false, site, prepare }: { tracke
       {shown && <output className="rounded-xl bg-ground p-3 text-[15px] break-all select-all">{shown}</output>}
       <p role="status" className="text-[15px] empty:hidden">{note}</p>
       <p role="alert" className="text-[15px] text-accent empty:hidden">{error}</p>
-      <p className="text-[15px] text-muted">
-        {t("Adresi bilen listeni izleyebilir ama değiştiremez.")}{" "}
-        <button type="button" disabled={busy || disabled} onBlur={() => setAsking(false)} onClick={() => (asking ? copy(true) : setAsking(true))} className="min-h-11 text-ink underline underline-offset-4 disabled:opacity-50">
+      <div className="text-[15px] text-muted">
+        <p>{t("Adresi bilen listeni izleyebilir ama değiştiremez.")}</p>
+        <button type="button" disabled={busy || disabled} onBlur={() => setAsking(false)} onClick={() => (asking ? copy(true) : setAsking(true))} className="button-raised mt-2 min-h-11 px-4">
           {t(asking ? "Eskisi çalışmayacak, emin misin?" : "Adresi değiştir")}
         </button>
-      </p>
+      </div>
     </div>
   )
 }

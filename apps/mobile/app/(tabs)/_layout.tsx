@@ -10,6 +10,7 @@ export default function TabsLayout() {
     <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: ground } }}>
       <Tabs.Screen name="index" options={{ title: t('Şu an') }} />
       <Tabs.Screen name="bosses" options={{ title: t('Bosslar') }} />
+      <Tabs.Screen name="stats" options={{ title: t('İstatistik') }} />
       <Tabs.Screen name="together" options={{ title: t('Birlikte') }} />
       <Tabs.Screen name="settings" options={{ title: t('Ayarlar') }} />
     </Tabs>

@@ -103,7 +103,7 @@ function InviteButton({ icon, title, detail, disabled, onPress }: { icon: IconNa
       aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.invite, { borderColor: colors.edge, opacity: disabled ? 0.5 : pressed ? 0.7 : 1 }]}
+      style={({ pressed }) => [styles.invite, { backgroundColor: colors.raised, borderColor: colors.edge, opacity: disabled ? 0.5 : pressed ? 0.7 : 1 }]}
     >
       <Icon name={icon} size={18} color={colors.accent} />
       <View style={styles.fill}>
@@ -155,7 +155,7 @@ function Stream({ ready }: { ready: boolean }) {
         <Body size={13} tone="muted">{t("Ölüm sayın yayında kendiliğinden değişir. Adresi bilgisayarına gönder, OBS'te “Tarayıcı” kaynağına yapıştır. Adresi bilen listeni izleyebilir ama değiştiremez.")}</Body>
       </View>
       <Button label={t('Adresi gönder')} disabled={busy || !ready} onPress={() => send(false)} />
-      <Button label={t('Adresi değiştir')} variant="text" disabled={busy || !ready} onPress={() => confirm(t('Adres değişsin mi?'), t("Eski yayın adresi çalışmaz olur, OBS'e yenisini yapıştırman gerekir."), t('Değiştir'), () => send(true))} />
+      <Button label={t('Adresi değiştir')} disabled={busy || !ready} onPress={() => confirm(t('Adres değişsin mi?'), t("Eski yayın adresi çalışmaz olur, OBS'e yenisini yapıştırman gerekir."), t('Değiştir'), () => send(true))} />
       <ErrorText>{error}</ErrorText>
     </Panel>
   );

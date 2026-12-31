@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import { useT } from "@kulliyat/ui"
+import { useT } from "./language"
 
 export type Confirmation = { title: string; message: string; action: string; onConfirm: () => void }
 
@@ -19,9 +19,9 @@ export function ConfirmDialog({ confirmation, onClose }: { confirmation: Confirm
       ref={dialog}
       onClose={onClose}
       aria-labelledby="confirm-title"
-      className="m-auto w-full max-w-md rounded-[22px] bg-panel p-6 text-ink shadow-2xl backdrop:bg-black/75"
+      className="m-auto w-[min(28rem,calc(100%-2.5rem))] rounded-[22px] bg-panel p-6 text-ink shadow-2xl backdrop:bg-black/75"
     >
-      <h2 id="confirm-title" className="title mb-3 text-3xl">{confirmation?.title}</h2>
+      <h2 id="confirm-title" className="title mb-3 text-3xl text-balance">{confirmation?.title}</h2>
       <p className="mb-6 text-muted">{confirmation?.message}</p>
       <div className="flex justify-end gap-3">
         <button type="button" onClick={onClose} className="button-raised">{t("Vazgeç")}</button>

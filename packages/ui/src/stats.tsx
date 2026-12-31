@@ -1,42 +1,26 @@
 "use client"
 
-import { formatDuration, lastSession, progressText, sessionTime, splitName, type LibraryBoss, type LibraryGame, type Session } from "../../core/src/index.js"
+import { deathsTitle, hardestBosses, lastSession, sessionTime, splitName, totals, type LibraryGame, type Session } from "../../core/src/index.js"
 import { Cover } from "./art"
+import { minutes } from "./fight"
 import { useT } from "./language"
 import { artOf, nameLang, paletteStyle } from "./look"
+import { StoryBar } from "./progress"
 import { drawSession } from "./session-image"
 import { download, fileDate, useTask, type Notify } from "./task"
 
-const NUMBERS = ["", "", "İki", "Üç", "Dört", "Beş", "Altı", "Yedi", "Sekiz", "Dokuz", "On"]
 const TOP = 8
 const SESSION_ROWS = 4
-
-/** Süre yalnız dakika olarak gösterilir. */
-const minutes = (seconds: number) => formatDuration(Math.floor(seconds / 60) * 60)
-const total = (list: LibraryBoss[], key: "deaths" | "seconds") => list.reduce((sum, boss) => sum + boss[key], 0)
-
-/** Aynı bossun bütün turlardaki ölümleri ve süresi tek satırda toplanır. */
-function acrossRuns(records: LibraryBoss[]) {
-  const sums = new Map<string, LibraryBoss>()
-  for (const boss of records) {
-    const before = sums.get(boss.id)
-    sums.set(boss.id, before ? { ...boss, deaths: boss.deaths + before.deaths, seconds: boss.seconds + before.seconds } : boss)
-  }
-  return [...sums.values()]
-}
 
 type Props = { library: LibraryGame[]; onSelect: (gameId: string, bossId?: string) => void; notify: Notify }
 
 /** İstatistikler: son oturum, oyunlar ve en çok uğraştıranlar. Biten turlar da sayılır. */
 export function StatsContent({ library, onSelect, notify }: Props) {
   const t = useT()
-  const played = library.filter((game) => game.allDeaths || game.allSlain).sort((a, b) => b.allDeaths - a.allDeaths)
-  const records = library.flatMap((game) => [...game.bosses, ...game.runs.flatMap((run) => run.bosses)]).filter((boss) => boss.recorded)
-  const [deaths, seconds] = [total(records, "deaths"), total(records, "seconds")]
-  const kills = records.filter((boss) => boss.slain)
-  const flawless = kills.filter((boss) => !boss.deaths).length
+  const all = totals(library)
+  const { played, records, seconds, kills, flawless } = all
   const games = new Map(library.map((game) => [game.id, game]))
-  const hardest = acrossRuns(records).filter((boss) => boss.deaths > 0).sort((a, b) => b.deaths - a.deaths).slice(0, TOP)
+  const hardest = hardestBosses(library, TOP)
   const session = lastSession(records)
   const heading = "title text-[clamp(44px,5.5vw,64px)] text-balance"
 
@@ -50,9 +34,9 @@ export function StatsContent({ library, onSelect, notify }: Props) {
   }
   return (
     <>
-      <h1 className={heading}>{played.length === 1 ? t("Bir oyunda {n} kere öldün", { n: deaths }) : t("{count} oyunda {n} kere öldün", { n: deaths, count: t(NUMBERS[played.length] ?? String(played.length)) })}</h1>
+      <h1 className={heading}>{deathsTitle(all, t)}</h1>
       <p className="mt-3 mb-7 text-lg text-muted">
-        {t("{n} boss kestin", { n: kills.length })}{flawless > 0 && `, ${t("{n} tanesini hiç ölmeden", { n: flawless })}`}{seconds >= 60 && `. ${t("{time} savaştın", { time: minutes(seconds) })}`}.
+        {t("{n} boss kestin", { n: kills })}{flawless > 0 && `, ${t("{n} tanesini hiç ölmeden", { n: flawless })}`}{seconds >= 60 && `. ${t("{time} savaştın", { time: minutes(seconds) })}`}.
       </p>
       {session && <SessionCard session={session} game={games.get(session.bosses[0].game)!} notify={notify} />}
 
@@ -62,9 +46,9 @@ export function StatsContent({ library, onSelect, notify }: Props) {
             <button type="button" onClick={() => onSelect(game.id)} className="flex size-full flex-col overflow-hidden rounded-[20px] bg-panel text-left text-ink transition-transform hover:-translate-y-1">
               <Cover game={{ ...game, cover: artOf(game).hero ?? artOf(game).cover }} className="block h-28 w-full shrink-0 md:h-[150px]" />
               <span className="block p-4 md:px-4.5">
-                <span className="block truncate font-semibold">{game.title}</span>
+                <span className="flex items-baseline gap-2"><span className="truncate font-semibold">{game.title}</span>{game.runs.length > 0 && <span className="shrink-0 text-sm text-muted">{t("{n}. tur", { n: game.runs.length + 1 })}</span>}</span>
                 <span className="title my-3 block text-[58px] leading-[0.85] text-accent">{game.allDeaths}</span>
-                <span className="text-[15px] text-muted">{game.runs.length > 0 && `${t("{n}. tur", { n: game.runs.length + 1 })}, `}{progressText(game)}</span>
+                <StoryBar tally={game} />
               </span>
             </button>
           </li>
@@ -75,17 +59,17 @@ export function StatsContent({ library, onSelect, notify }: Props) {
         <section className="mt-10">
           <h2 className="title mb-3 text-[30px]">{t("Seni en çok uğraştıranlar")}</h2>
           <ol className="flex flex-col gap-1">
-            {hardest.map((boss) => {
-              const game = games.get(boss.game)!
+            {hardest.map(({ boss, game, run }) => {
+              const lap = run ? t("{n}. tur", { n: run }) : ""
               return (
-                <li key={boss.id} style={paletteStyle(game)}>
-                  <button type="button" onClick={() => onSelect(boss.game, boss.id)} title={`${boss.name}, ${game.title}: ${t("{n} ölüm", { n: boss.deaths })}`} className="-mx-2 grid w-full grid-cols-[32px_1fr] items-center gap-x-4 gap-y-1 rounded-xl px-2 py-1 text-left text-ink hover:bg-panel md:grid-cols-[32px_190px_1fr]">
+                <li key={`${boss.id}-${run}`} style={paletteStyle(game)}>
+                  <button type="button" onClick={() => onSelect(boss.game, boss.id)} title={`${boss.name}, ${game.title}${lap && `, ${lap}`}: ${t("{n} ölüm", { n: boss.deaths })}`} className="-mx-2 grid w-full grid-cols-[32px_1fr] items-center gap-x-4 gap-y-1 rounded-xl px-2 py-1 text-left text-ink hover:bg-panel md:grid-cols-[32px_190px_1fr]">
                     <Cover game={game} className="row-span-2 block h-[46px] w-8 rounded-md md:row-span-1" />
-                    <span lang={nameLang(game, boss)} className="truncate font-medium">{splitName(boss.name).title}</span>
+                    <span className="min-w-0 leading-tight"><span lang={nameLang(game, boss)} className="block truncate font-medium">{splitName(boss.name).title}</span>{lap && <span className="block text-sm text-muted">{lap}</span>}</span>
                     <span className="col-start-2 flex items-center gap-3 md:col-start-3">
-                      <span aria-hidden className="h-3.5 rounded-r bg-accent" style={{ width: `${(boss.deaths / hardest[0].deaths) * 76}%` }} />
+                      <span aria-hidden className="h-3.5 rounded-r bg-accent" style={{ width: `${(boss.deaths / hardest[0].boss.deaths) * 76}%` }} />
                       <span className="title text-2xl"><span aria-hidden>{boss.deaths}</span><span className="sr-only">{t("{n} ölüm", { n: boss.deaths })}</span></span>
-                      {boss.seconds >= 60 && <span className="hidden text-[15px] text-muted md:inline">{minutes(boss.seconds)}</span>}
+                      {minutes(boss.seconds) && <span className="hidden text-[15px] text-muted md:inline">{minutes(boss.seconds)}</span>}
                     </span>
                   </button>
                 </li>

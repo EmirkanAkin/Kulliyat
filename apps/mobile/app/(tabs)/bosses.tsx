@@ -1,18 +1,22 @@
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { KIND_TITLES, byKind, progressText, splitBosses, type LibraryBoss, type LibraryGame } from '@kulliyat/core';
+import { KIND_TITLES, byKind, splitBosses, type BossRef, type LibraryBoss, type LibraryGame } from '@kulliyat/core';
 import { Backdrop } from '@/components/art';
 import { BossRow } from '@/components/boss-row';
 import { confirmGame, confirmRun } from '@/components/confirm';
 import { GameStrip } from '@/components/game-strip';
 import { Gate } from '@/components/gate';
+import { ProgressBars } from '@/components/progress';
+import { RunPicker } from '@/components/run-picker';
 import { Body, Button, Title } from '@/components/ui';
+import { slay } from '@/lib/actions';
 import { useList, useTheme } from '@/lib/hooks';
 import { useT } from '@/lib/language';
 import { titleSize } from '@/lib/look';
 import { GUTTER, HIT, LIST_END } from '@/lib/theme';
+import { tracker } from '@/lib/tracker';
 
 const FILTERS = [['all', 'Hepsi'], ['alive', 'Kalan'], ['slain', 'Kesilen']] as const;
 type Filter = (typeof FILTERS)[number][0];
@@ -42,6 +46,14 @@ function Bosses({ game }: { game: LibraryGame }) {
     router.navigate('/');
   }, [router, select]);
 
+  // Boss kesilince listenin sırası değişir; "Şu an" ekranındaki boss yerinde kalsın.
+  const onScreen = selected?.id;
+  const toggle = useCallback((boss: BossRef, slain: boolean) => {
+    if (onScreen) select(game.id, onScreen);
+    if (slain) tracker.restore(boss);
+    else slay(boss);
+  }, [game.id, onScreen, select]);
+
   const rows = (run ? splitBosses(run.bosses, null).met : met).filter((boss) => filter === 'all' || boss.slain === (filter === 'slain'));
   const waitingRows = byKind(shown ? rest : []).flatMap(({ kind, bosses }, _, groups) => [...(groups.length > 1 ? [KIND_TITLES[kind]] : []), ...bosses]);
 
@@ -55,35 +67,26 @@ function Bosses({ game }: { game: LibraryGame }) {
         contentContainerStyle={styles.list}
         renderItem={({ item }) => (typeof item === 'string'
           ? <Body accessibilityRole="header" size={13} weight="bold" tone="muted" style={styles.kind}>{t(item)}</Body>
-          : <BossRow boss={item} game={game} selected={!run && item.id === selected?.id} canEdit={editable} onOpen={run ? undefined : open} />)}
+          : <BossRow boss={item} game={game} selected={!run && item.id === selected?.id} canEdit={editable} onToggle={toggle} onOpen={run ? undefined : open} />)}
         ListHeaderComponent={
           <>
             <View style={styles.head}>
-              <Title accessibilityRole="header" size={titleSize(game.title, 230, 28)} style={styles.fill}>{game.title}</Title>
+              <View style={styles.fill}>
+                <Title accessibilityRole="header" size={titleSize(game.title, 210, 32)}>{game.title}</Title>
+                <Body size={14} tone="muted">{t('{n} ölüm', { n: (run ?? game).deaths })}</Body>
+              </View>
               {editable && <Button label={t('Boss ekle')} icon="plus" onPress={() => router.push('/add-boss')} />}
             </View>
-            <Body size={13} tone="muted" style={styles.sum}>{t('{n} ölüm', { n: (run ?? game).deaths })}, {progressText(run ?? game)}</Body>
-            {game.runs.length > 0 && (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t('Tur')} style={styles.runs} contentContainerStyle={styles.chips}>
-                {[game.runs.length + 1, ...game.runs.map(({ number }) => number).reverse()].map((number) => {
-                  const active = number === (run?.number ?? game.runs.length + 1);
-                  return (
-                    <Pressable
-                      key={number} accessibilityRole="button" aria-selected={active} hitSlop={{ top: HIT, bottom: HIT }} onPress={() => setChosen({ game: game.id, number })}
-                      style={[styles.chip, { borderColor: active ? colors.accent : colors.edge, backgroundColor: colors.raised }]}
-                    >
-                      <Body size={13} weight="medium">{t('{n}. tur', { n: number })}</Body>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            )}
-            <View style={[styles.filters, { backgroundColor: colors.raised, borderColor: colors.edge }]}>
-              {FILTERS.map(([id, label]) => (
-                <Pressable key={`${id}-${id === filter}`} accessibilityRole="button" aria-selected={id === filter} hitSlop={{ top: HIT + 2, bottom: HIT + 2 }} onPress={() => setFilter(id)} style={[styles.filter, { backgroundColor: id === filter ? colors.text : colors.raised }]}>
-                  <Body size={13} weight="medium" style={{ color: id === filter ? colors.ground : colors.text }}>{t(label)}</Body>
-                </Pressable>
-              ))}
+            <View style={styles.bars}><ProgressBars tally={run ?? game} /></View>
+            <View style={styles.tools}>
+              <View style={[styles.filters, { backgroundColor: colors.raised, borderColor: colors.edge }]}>
+                {FILTERS.map(([id, label]) => (
+                  <Pressable key={`${id}-${id === filter}`} accessibilityRole="button" aria-selected={id === filter} hitSlop={{ top: HIT, bottom: HIT }} onPress={() => setFilter(id)} style={[styles.filter, { backgroundColor: id === filter ? colors.text : colors.raised }]}>
+                    <Body size={15} weight="bold" style={{ color: id === filter ? colors.ground : colors.text }}>{t(label)}</Body>
+                  </Pressable>
+                ))}
+              </View>
+              {game.runs.length > 0 && <RunPicker value={run?.number ?? game.runs.length + 1} count={game.runs.length + 1} onChange={(number) => setChosen({ game: game.id, number })} />}
             </View>
           </>
         }
@@ -92,9 +95,9 @@ function Bosses({ game }: { game: LibraryGame }) {
           <View style={styles.foot}>
             {rest.length > 0 && !shown && <Button label={t('Sırada bekleyen {n} boss', { n: rest.length })} onPress={() => setOpened(game.id)} />}
             {editable && game.bosses.some((boss) => boss.deaths || boss.slain) && (
-              <Button label={t(game.progress === 100 ? 'Ana bosslar bitti, yeni tura başla' : 'Yeni tur başlat')} variant={game.progress === 100 ? 'line' : 'text'} onPress={() => confirmRun(game)} />
+              <Button label={t(game.progress === 100 ? 'Ana bosslar bitti, yeni tura başla' : 'Yeni tur başlat')} onPress={() => confirmRun(game)} />
             )}
-            {editable && <Button label={t('Oyunu listeden kaldır')} variant="text" onPress={() => confirmGame(game)} />}
+            {editable && <Button label={t('Oyunu listeden kaldır')} onPress={() => confirmGame(game)} />}
           </View>
         }
       />
@@ -104,15 +107,13 @@ function Bosses({ game }: { game: LibraryGame }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  list: { gap: 6, paddingHorizontal: GUTTER, paddingTop: 28, paddingBottom: LIST_END },
+  list: { gap: 7, paddingHorizontal: GUTTER, paddingTop: 28, paddingBottom: LIST_END },
   head: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
-  sum: { marginBottom: 10 },
-  runs: { marginHorizontal: -GUTTER, marginBottom: 10 },
-  chips: { gap: 6, paddingHorizontal: GUTTER },
-  chip: { minHeight: 32, justifyContent: 'center', borderWidth: 1, borderRadius: 10, paddingHorizontal: 14 },
+  bars: { marginTop: 14, marginBottom: 16 },
+  tools: { flexDirection: 'row', gap: 8, marginBottom: 3 },
   kind: { marginTop: 10 },
-  filters: { flexDirection: 'row', borderRadius: 10, borderWidth: 1, padding: 2, marginBottom: 4 },
-  filter: { flex: 1, minHeight: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
+  filters: { flex: 1, flexDirection: 'row', borderRadius: 12, borderWidth: 1, padding: 4 },
+  filter: { flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
   empty: { paddingVertical: 20 },
-  foot: { gap: 4, marginTop: 4 },
+  foot: { gap: 8, marginTop: 4 },
 });

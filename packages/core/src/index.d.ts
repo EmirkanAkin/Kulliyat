@@ -67,9 +67,12 @@ export function onLanguage(listener: () => void): () => void;
 export const t: Translate;
 export function pickLanguage(saved: string | null | undefined, options?: { returning?: boolean; device?: string | null }): Language;
 export function formatDate(at: number, style?: "day" | "date" | "moment"): string;
+export function formatTime(at: number): string;
 
-/** Bossun geçmişi, en yeni başta. `text` çevrilecek metindir; `older`: gösterilmeyen eski kayıt sayısı. */
-export function readHistory(boss: Pick<Boss, "history">): { events: { kind: HistoryEvent["kind"]; text: string; when: string }[]; older: number };
+/** Geçmişin bir günü. `at`: günün başlangıcı, anı bilinmeyen kayıtlarda 0. `range`: ilk ve son saati. */
+export type HistoryDay = { at: number; title: string; range: string; deaths: number; events: { kind: HistoryEvent["kind"]; text: string; time: string }[] };
+/** Bossun bütün geçmişi günlere bölünmüş, en yeni başta. */
+export function historyDays(boss: Pick<Boss, "history">): HistoryDay[];
 
 export const GAMES: GameInfo[];
 export const OTHER_GAME: string;
@@ -122,7 +125,25 @@ export function buildLibrary(games: AddedGame[], bosses: Boss[], past?: PastBoss
 export function byKind<T extends Pick<Boss, "id" | "game">>(bosses: T[]): { kind: BossKind; bosses: T[] }[];
 export const KIND_TITLES: Record<BossKind, string>;
 export function kindNote(boss: Pick<Boss, "id" | "game">): string;
-export function progressText(tally: Pick<LibraryGame, "groups" | "slain" | "bosses">): string;
+/** İlerleme çubukları; `label` ekranda `t` ile yazılır. İlki hikâyenin çubuğudur. */
+export type ProgressBar = { kind: BossKind; slain: number; total: number; label: string };
+export function progressBars(tally: Pick<Tally, "groups">): ProgressBar[];
+/** Çubuğa yer olmayan satırda hikâyenin ilerlemesi: "Ana boss 3 / 11". */
+export function progressText(tally: Pick<Tally, "groups">): string;
+export type Totals = { records: LibraryBoss[]; played: LibraryGame[]; deaths: number; seconds: number; kills: number; flawless: number };
+/** İstatistik sayfasının toplamları, biten turlarla. */
+export function totals(library: LibraryGame[]): Totals;
+/** En çok öldüren bosslar; `run` yalnız baştan oynanan oyunda tur numarasıdır. */
+export function hardestBosses(library: LibraryGame[], limit: number): { boss: LibraryBoss; game: LibraryGame; run: number | null }[];
+export function deathsTitle(totals: Pick<Totals, "played" | "deaths">, t: Translate): string;
+
+/** Kullanıcının açtığı oyun ve boss. `tracked`: seçim yapıldığında takip edilen boss. */
+export type Choice = { game: string | null; boss: string | null; tracked: string | null };
+export const NO_CHOICE: Choice;
+/** Başka yerde yeni bir boss takibe alınırsa seçim ona geçer; takip biterse yerinde kalır. */
+export function followTracked(choice: Choice, state: Pick<TrackerState, "status" | "tracked" | "bosses">): Choice;
+export type View = { game: LibraryGame | null; boss: LibraryBoss | null; met: LibraryBoss[]; waiting: LibraryBoss[]; next: LibraryBoss | null };
+export function currentView(state: Pick<TrackerState, "tracked" | "activeGame" | "bosses" | "games"> & { library: LibraryGame[] }, choice: Choice): View;
 export function formatDuration(seconds: number): string;
 
 /** Son oturum: aralarında üç saatten uzun boşluk olmayan son ölümler ve kesmeler. */

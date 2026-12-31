@@ -2,6 +2,8 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 // Lucide simgeleri (ISC lisansı, lucide.dev). Yalnız kullanılanlar burada durur; paket bütün simgeleri uygulamaya eklerdi.
 const ICONS = {
+  'bar-chart': <><Path d="M5 21v-6" /><Path d="M12 21V3" /><Path d="M19 21V9" /></>,
+  'chevron-down': <><Path d="m6 9 6 6 6-6" /></>,
   'chevron-right': <><Path d="m9 18 6-6-6-6" /></>,
   copy: <><Rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><Path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></>,
   check: <><Path d="M20 6 9 17l-5-5" /></>,

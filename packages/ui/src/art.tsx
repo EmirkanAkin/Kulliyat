@@ -21,12 +21,12 @@ export function Cover({ game, className = "" }: { game: Look; className?: string
 }
 
 /** Sayfanın üstündeki geniş oyun görseli: yoksa kapağın bulanık hâli, o da yoksa büyük baş harfler. */
-export function Backdrop({ game, crop = "wide", bright = false, className = "" }: { game: Look; crop?: "wide" | "square"; bright?: boolean; className?: string }) {
+export function Backdrop({ game, crop = "wide", className = "" }: { game: Look; crop?: "wide" | "square"; className?: string }) {
   const art = artOf(game)
   const [hero, onHeroError] = useWorking(art.hero)
   const [cover, onCoverError] = useWorking(art.cover)
   return (
-    <div aria-hidden className={`backdrop pointer-events-none overflow-hidden transition-[filter] duration-500 ${bright ? "brightness-125" : ""} ${className}`}>
+    <div aria-hidden className={`backdrop pointer-events-none overflow-hidden ${className}`}>
       {hero ? (
         <img
           key={hero} src={hero} alt="" onError={onHeroError} fetchPriority="high"

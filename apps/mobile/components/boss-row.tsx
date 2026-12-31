@@ -2,17 +2,16 @@ import { memo, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Swipeable, { SwipeDirection, type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
-import { formatDate, formatDuration, kindNote, splitName, type LibraryBoss, type LibraryGame } from '@kulliyat/core';
-import { die, slay } from '@/lib/actions';
+import { formatDate, formatDuration, kindNote, splitName, type BossRef, type LibraryBoss, type LibraryGame } from '@kulliyat/core';
+import { die } from '@/lib/actions';
 import { refOf, useTheme } from '@/lib/hooks';
 import { useT } from '@/lib/language';
 import { TOUCH } from '@/lib/theme';
-import { tracker } from '@/lib/tracker';
 import { confirmRemove } from './confirm';
 import { Icon } from './icon';
 import { Body, Title } from './ui';
 
-type Props = { boss: LibraryBoss; game: LibraryGame; selected: boolean; canEdit: boolean; onOpen?: (boss: LibraryBoss) => void };
+type Props = { boss: LibraryBoss; game: LibraryGame; selected: boolean; canEdit: boolean; onToggle: (boss: BossRef, slain: boolean) => void; onOpen?: (boss: LibraryBoss) => void };
 
 /** Kafatası, satır sağa açıkken görünür; yoksa silme düğmesinin arkasından rengi taşar. */
 function DeathAction({ shift }: { shift: SharedValue<number> }) {
@@ -26,7 +25,7 @@ function DeathAction({ shift }: { shift: SharedValue<number> }) {
 }
 
 /** Sağa kaydırınca ölüm sayar, sola kaydırınca kaydı siler. */
-export const BossRow = memo(function BossRow({ boss, game, selected, canEdit, onOpen }: Props) {
+export const BossRow = memo(function BossRow({ boss, game, selected, canEdit, onToggle, onOpen }: Props) {
   const t = useT();
   const colors = useTheme();
   const swipe = useRef<SwipeableMethods>(null);
@@ -38,7 +37,8 @@ export const BossRow = memo(function BossRow({ boss, game, selected, canEdit, on
   const { title, epithet } = splitName(boss.name);
   const time = boss.seconds >= 60 ? formatDuration(Math.floor(boss.seconds / 60) * 60) : '';
   const known = boss.slain || boss.deaths || boss.added;
-  const note = [epithet || (time ? t('{time} savaştın', { time }) : boss.slainAt && formatDate(boss.slainAt)), known && kindNote(boss)].filter(Boolean).join(', ');
+  const detail = !epithet && (time ? t('{time} savaştın', { time }) : boss.slainAt && formatDate(boss.slainAt));
+  const note = [epithet, known && kindNote(boss), detail].filter(Boolean).join(', ');
 
   return (
     <Swipeable
@@ -71,25 +71,25 @@ export const BossRow = memo(function BossRow({ boss, game, selected, canEdit, on
         </Pressable>
       ) : undefined}
     >
-      <View style={[styles.row, { borderColor: selected ? colors.accent : colors.line, backgroundColor: colors.panel }]}>
+      <View style={[styles.row, { borderColor: selected ? colors.accent : `${colors.edge}99`, backgroundColor: colors.panel }]}>
         <Pressable
           accessibilityRole="checkbox"
           accessibilityLabel={t('{title} kesildi', { title })}
           aria-checked={boss.slain}
           disabled={!canEdit}
-          onPress={() => (boss.slain ? tracker.restore(target) : slay(target))}
+          onPress={() => onToggle(target, boss.slain)}
           style={styles.check}
         >
           <View style={[styles.circle, { borderColor: boss.slain ? colors.accent : colors.muted, backgroundColor: boss.slain ? colors.accent : 'transparent' }]}>
-            {boss.slain && <Icon name="check" size={13} weight={3} color={colors.onAccent} />}
+            {boss.slain && <Icon name="check" size={15} weight={3} color={colors.onAccent} />}
           </View>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${t('{n} ölüm', { n: boss.deaths })}`} disabled={!onOpen} onPress={() => { if (!dragged.current) onOpen?.(boss); }} style={styles.open}>
           <View style={styles.name}>
-            <Body size={15} weight="bold" numberOfLines={1} style={styles.tight}>{title}</Body>
-            {!!note && <Body size={12} tone="muted" numberOfLines={1} style={styles.tight}>{note}</Body>}
+            <Body size={16} weight="bold" numberOfLines={1} style={styles.tight}>{title}</Body>
+            {!!note && <Body size={14} tone="muted" numberOfLines={1} style={styles.tight}>{note}</Body>}
           </View>
-          <Title size={22} style={{ opacity: boss.deaths ? 1 : 0.35 }}>{boss.deaths}</Title>
+          <Title size={34} style={{ opacity: boss.deaths ? 1 : 0.35 }}>{boss.deaths}</Title>
         </Pressable>
       </View>
     </Swipeable>
@@ -97,12 +97,12 @@ export const BossRow = memo(function BossRow({ boss, game, selected, canEdit, on
 });
 
 const styles = StyleSheet.create({
-  row: { minHeight: 50, flexDirection: 'row', alignItems: 'stretch', borderWidth: 1, borderRadius: 12 },
-  check: { width: 46, alignItems: 'center', justifyContent: 'center' },
-  circle: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  open: { flex: 1, minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: 12, paddingRight: 14, paddingVertical: 5 },
+  row: { minHeight: 60, flexDirection: 'row', alignItems: 'stretch', borderWidth: 1, borderRadius: 14 },
+  check: { width: 53, alignItems: 'center', justifyContent: 'center' },
+  circle: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  open: { flex: 1, minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: 12, paddingRight: 20, paddingVertical: 5 },
   name: { flex: 1, minWidth: 0 },
-  tight: { lineHeight: 18 },
-  death: { flex: 1, justifyContent: 'center', paddingLeft: 22, borderRadius: 12 },
+  tight: { lineHeight: 20 },
+  death: { flex: 1, justifyContent: 'center', paddingLeft: 22, borderRadius: 14 },
   remove: { width: 60, alignItems: 'center', justifyContent: 'center' },
 });

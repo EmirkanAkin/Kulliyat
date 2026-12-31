@@ -12,6 +12,15 @@ const SERVER_STATE = {
 };
 const noop = () => () => {};
 
+/** Kalınan oyun ve boss bu tarayıcıda durur. Eskiden yalnız oyun saklanırdı. */
+export const SELECTION_KEY = "son_secim";
+if (typeof window !== "undefined") {
+  const game = localStorage.getItem("selected_game");
+  if (game && !localStorage.getItem(SELECTION_KEY)) localStorage.setItem(SELECTION_KEY, JSON.stringify({ game }));
+  localStorage.removeItem("selected_game");
+  localStorage.removeItem("is_kindled");
+}
+
 /** `pending`: yeni seçilen oyun. Kaydı sunucuya yazılana kadar da listede görünür. */
 export function useTracker(pending) {
   const state = useSyncExternalStore(tracker?.subscribe ?? noop, tracker?.getState ?? (() => SERVER_STATE), () => SERVER_STATE);
@@ -23,17 +32,6 @@ export function useTracker(pending) {
 }
 
 const preferenceListeners = new Set();
-
-/** Öğenin iki dokunuşla onaylanan düğmesi: ilk dokunuş sorar, bir süre sonra vazgeçer. */
-export function useConfirm(ms = 3500) {
-  const [asking, setAsking] = useState(false);
-  useEffect(() => {
-    if (!asking) return undefined;
-    const timer = setTimeout(() => setAsking(false), ms);
-    return () => clearTimeout(timer);
-  }, [asking, ms]);
-  return [asking, setAsking];
-}
 
 /** localStorage'da saklanan tercih. Sunucuda ve ilk çizimde varsayılan değer döner. */
 export function usePreference(key, fallback) {

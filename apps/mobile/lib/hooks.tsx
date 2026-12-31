@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { GAMES, buildLibrary, gamePalette, splitBosses, type BossRef, type LibraryBoss, type LibraryGame, type Palette, type TrackerState } from '@kulliyat/core';
+import { GAMES, NO_CHOICE, buildLibrary, currentView, followTracked, gamePalette, type BossRef, type Choice, type LibraryBoss, type LibraryGame, type Palette, type TrackerState } from '@kulliyat/core';
 import type { Look } from './look';
 import { tracker } from './tracker';
 
@@ -14,7 +14,6 @@ export const GameTheme = ({ game, children }: { game: Look; children: React.Reac
 
 export const refOf = (boss: BossRef, game: LibraryGame): BossRef => ({ id: boss.id, name: boss.name, game: boss.game, gameTitle: game.custom ? game.title : null });
 
-type Choice = { game: string | null; boss: string | null; tracked: string | null };
 type List = TrackerState & {
   library: LibraryGame[];
   /** Ekrandaki oyun, bossları ve seçili boss. */
@@ -22,51 +21,50 @@ type List = TrackerState & {
   met: LibraryBoss[];
   waiting: LibraryBoss[];
   boss: LibraryBoss | null;
+  /** Seçili bosstan sonra savaşılacak boss. */
+  next: LibraryBoss | null;
   select: (game: string, boss?: string | null) => void;
   canEdit: boolean;
   connected: boolean;
 };
 
 const CHOICE_KEY = 'son_secim';
-const NOTHING: Choice = { game: null, boss: null, tracked: null };
 const ListContext = createContext<List | null>(null);
 export const useList = () => useContext(ListContext)!;
 
 /** Listeyi ve seçimi bütün ekranlara verir; uygulama seçili oyunun renklerine girer. */
 export function ListProvider({ children }: { children: React.ReactNode }) {
   const state = useSyncExternalStore(tracker.subscribe, tracker.getState, tracker.getState);
-  const { games, bosses, past, tracked, activeGame, status, role, worldId, ownId } = state;
-  const [choice, setChoice] = useState<Choice>(NOTHING);
+  const { games, bosses, past, status, role, worldId, ownId } = state;
+  const [saved, setChoice] = useState<Choice>(NO_CHOICE);
+  const [loaded, setLoaded] = useState(false);
 
   // Uygulama yeniden açılınca kaldığı bossla başlar.
   useEffect(() => {
     AsyncStorage.getItem(CHOICE_KEY)
-      .then((saved) => saved && setChoice((now) => (now === NOTHING ? { ...NOTHING, ...JSON.parse(saved) } : now)))
-      .catch(() => {});
+      .then((text) => text && setChoice((now) => (now === NO_CHOICE ? { ...NO_CHOICE, ...JSON.parse(text) } : now)))
+      .catch(() => {})
+      .finally(() => setLoaded(true));
   }, []);
-  const select = useCallback((game: string, boss: string | null = null) => {
-    const next = { game, boss, tracked: tracker.getState().tracked };
-    setChoice(next);
-    AsyncStorage.setItem(CHOICE_KEY, JSON.stringify(next)).catch(() => {});
-  }, []);
+  const choice = loaded ? followTracked(saved, state) : saved;
+  if (choice !== saved) setChoice(choice);
+  useEffect(() => {
+    if (loaded && choice !== NO_CHOICE) AsyncStorage.setItem(CHOICE_KEY, JSON.stringify(choice)).catch(() => {});
+  }, [loaded, choice]);
+  const select = useCallback((game: string, boss: string | null = null) => setChoice({ game, boss, tracked: tracker.getState().tracked }), []);
 
   const library = useMemo(() => buildLibrary(games, bosses, past), [games, bosses, past]);
-  // Oyun üstü panelde ya da başka cihazda takip edilen boss değişirse ekran onu izler.
-  const current = choice.tracked === tracked ? choice : NOTHING;
-  const trackedGame = bosses.find((item) => item.id === tracked)?.game;
-  const game = [current.game, trackedGame, choice.game, activeGame].map((id) => library.find((item) => item.id === id)).find(Boolean) ?? library[0] ?? null;
-  const { met, waiting, first } = useMemo(() => splitBosses(game?.bosses ?? [], tracked), [game, tracked]);
-  const boss = game?.bosses.find((item) => item.id === current.boss) ?? game?.bosses.find((item) => item.id === tracked) ?? first;
+  const view = useMemo(() => currentView({ ...state, library }, choice), [state, library, choice]);
 
   return (
     <ListContext.Provider
       value={{
-        ...state, library, game, met, waiting, boss, select,
+        ...state, library, ...view, select,
         canEdit: status === 'ready' && role !== 'observer',
         connected: worldId !== null && worldId !== ownId,
       }}
     >
-      <GameTheme game={game ?? GAMES[0]}>{children}</GameTheme>
+      <GameTheme game={view.game ?? GAMES[0]}>{children}</GameTheme>
     </ListContext.Provider>
   );
 }

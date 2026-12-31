@@ -1,7 +1,7 @@
 // Kuralların içine bakamadığı bozuk veriler (yoldaşın elle yazdığı kayıt, eski sürümün artığı) uygulamayı çökertmemeli.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bossesOf, buildLibrary, formatDate, gameArt, gamePalette, initials, lastSession, readHistory } from "../src/index.js";
+import { bossesOf, buildLibrary, formatDate, gameArt, gamePalette, historyDays, initials, lastSession } from "../src/index.js";
 import { cleanBoss } from "../src/clean.js";
 import { applyOp, readGame } from "../src/ops.js";
 
@@ -17,7 +17,7 @@ test("bozuk boss kaydı: geçersiz olaylar ve tarihler atılır, geçerli olay b
   assert.deepEqual([boss.gameTitle, boss.deaths, boss.seconds, boss.slainAt, boss.note, boss.createdAt], [null, 2, 0, null, "", 0]);
   assert.deepEqual(boss.history, [died, old]);
   assert.equal(boss.history[0], died);
-  assert.equal(readHistory(boss).events.length, 2);
+  assert.equal(historyDays(boss).flatMap((day) => day.events).length, 2);
   assert.equal(lastSession([boss]).deaths, 1);
   assert.equal(applyOp([boss], { type: "undo", boss, at })[0].deaths, 1);
   for (const history of [null, "x", { 0: died }]) assert.deepEqual(cleanBoss("a", { history }).history, []);

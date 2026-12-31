@@ -53,3 +53,7 @@ export function formatDate(at, style = "day") {
   if (!formatters.has(key)) formatters.set(key, new Intl.DateTimeFormat(LOCALES[current], FORMATS[style]));
   return formatters.get(key).format(at);
 }
+
+const CLOCK = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit" });
+/** Saat: Türkçede "19.40", İngilizcede "19:40". */
+export const formatTime = (at) => CLOCK.format(at).replace(":", current === "tr" ? "." : ":");

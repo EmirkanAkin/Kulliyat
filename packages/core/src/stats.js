@@ -61,14 +61,18 @@ function tally(bosses) {
 /** Tür başlıkları; ekranda `t` ile yazılır. */
 export const KIND_TITLES = { main: "Ana bosslar", side: "Yan bosslar", dlc: "Ek paket" };
 
+const KIND_LABELS = { main: "Ana boss", side: "Yan boss", dlc: "Ek paket" };
+
+/** İlerleme çubukları: her türün adı (ekranda `t` ile yazılır), kesileni ve toplamı. İlki her zaman hikâyenin çubuğudur. */
+export const progressBars = ({ groups }) => groups.map(({ kind, slain, total }) => ({ kind, slain, total, label: groups.length < 2 ? "Boss" : KIND_LABELS[kind] }));
+
 /** Ana olmayan bossun adının yanındaki kısa not. */
 export const kindNote = (boss) => ({ side: t("yan boss"), dlc: t("ek paket") })[kindOf(boss)] ?? "";
 
-/** "3 / 22 kesildi" ya da türleri ayrılmış oyunda "ana 3 / 8, yan 1 / 9, ek paket 0 / 5". */
-export function progressText({ groups, slain, bosses }) {
-  if (groups.length < 2) return t("{count} kesildi", { count: `${slain} / ${bosses.length}` });
-  const names = { main: "ana {count}", side: "yan {count}", dlc: "ek paket {count}" };
-  return groups.map((group) => t(names[group.kind], { count: `${group.slain} / ${group.total}` })).join(", ");
+/** Çubuğa yer olmayan satırda hikâyenin ilerlemesi: "Ana boss 3 / 11". */
+export function progressText(tally) {
+  const [first] = progressBars(tally);
+  return first ? `${t(first.label)} ${first.slain} / ${first.total}` : "";
 }
 
 const EMPTY_BOSS = { deaths: 0, slain: false, slainAt: null, seconds: 0, added: false, note: "", history: [], recorded: false };
@@ -117,6 +121,31 @@ export function buildLibrary(games, bosses, past = []) {
     };
   });
 }
+
+/** İstatistik sayfasının toplamları; biten turlar da sayılır. `played` en çok ölünen oyundan başlar. */
+export function totals(library) {
+  const records = library.flatMap((game) => [game, ...game.runs].flatMap((run) => run.bosses)).filter((boss) => boss.recorded);
+  const kills = records.filter((boss) => boss.slain);
+  return {
+    records, played: library.filter((game) => game.allDeaths || game.allSlain).sort((a, b) => b.allDeaths - a.allDeaths),
+    deaths: sum(records, (boss) => boss.deaths), seconds: sum(records, (boss) => boss.seconds),
+    kills: kills.length, flawless: kills.filter((boss) => !boss.deaths).length,
+  };
+}
+
+/** En çok öldüren bosslar. Baştan oynanan oyunda her tur ayrı satırdır ve `run` turun numarasını verir. */
+export const hardestBosses = (library, limit) => library
+  .flatMap((game) => [{ number: game.runs.length + 1, bosses: game.bosses }, ...game.runs]
+    .flatMap(({ number, bosses }) => bosses.filter((boss) => boss.deaths > 0).map((boss) => ({ boss, game, run: game.runs.length ? number : null }))))
+  .sort((a, b) => b.boss.deaths - a.boss.deaths)
+  .slice(0, limit);
+
+const COUNT_WORDS = ["", "", "İki", "Üç", "Dört", "Beş", "Altı", "Yedi", "Sekiz", "Dokuz", "On"];
+
+/** "Beş oyunda 296 kere öldün". `t` ekranın çeviricisidir. */
+export const deathsTitle = ({ played, deaths }, t) => (played.length === 1
+  ? t("Bir oyunda {n} kere öldün", { n: deaths })
+  : t("{count} oyunda {n} kere öldün", { n: deaths, count: t(COUNT_WORDS[played.length] ?? String(played.length)) }));
 
 /** 3725 → "1 sa 2 dk", 65 → "1 dk 5 sn" */
 export function formatDuration(seconds) {

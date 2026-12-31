@@ -139,7 +139,6 @@ function Erase({ ready, onErased }: { ready: boolean; onErased: () => void }) {
     <>
       <Button
         label={busy ? t('Siliniyor…') : t('Bütün kayıtlarımı sil')}
-        variant="text"
         disabled={busy || !ready}
         onPress={() => confirm(t('Her şey silinsin mi?'), t('Oyunların, bossların, ölümlerin ve kurtarma kodun sunucudan ve bu telefondan silinir. Listene bağlı cihazlar da ayrılır. Geri alınamaz.'), t('Hepsini sil'), erase)}
       />

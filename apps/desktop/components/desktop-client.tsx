@@ -1,15 +1,14 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { GAMES, gameId, isKnownGame, needsRecovery, t as translate, type GameLook, type LibraryGame } from "@kulliyat/core"
-import { StatsContent, paletteStyle, useT } from "@kulliyat/ui"
+import { GAMES, gameId, gameInfo, isKnownGame, needsRecovery, t as translate, type GameLook, type LibraryGame } from "@kulliyat/core"
+import { Notice, StatsContent, paletteStyle, refOf, useSelection, useT, type BossActions } from "@kulliyat/ui"
 import { AddGame } from "@/components/add-game"
 import { CoopView } from "@/components/coop-view"
 import { GameView } from "@/components/game-view"
 import { SettingsView } from "@/components/settings-view"
 import { Toast } from "@/components/toast"
 import { TopBar, type NavId } from "@/components/top-bar"
-import { refOf, useSelection } from "@/components/use-game"
 import { Welcome } from "@/components/welcome"
 import { bridge, useDesktop } from "@/lib/electron"
 import { attempt, useToast, useTracker } from "@/lib/hooks"
@@ -26,9 +25,11 @@ export function DesktopClient() {
   const [nav, setNav] = useState<NavId>("bosses")
   const [adding, setAdding] = useState(false)
   const [opening, setOpening] = useState(false)
-  const { game, boss, met, waiting, select } = useSelection(state)
+  const [updateOpen, setUpdateOpen] = useState(false)
+  const [updateLater, setUpdateLater] = useState(false)
+  const { game, boss, next, met, waiting, select } = useSelection(state)
   const { library, canEdit, status, role } = state
-  const { updated, overlay } = desktop
+  const { updated, overlay, update } = desktop
 
   useEffect(followLanguage, [])
   useEffect(() => {
@@ -39,11 +40,11 @@ export function DesktopClient() {
   /** Oyundaki panel açıkken burada seçilen ya da eklenen oyun ve boss panele de geçer. */
   const pick = (id: string, wanted: string | null = null) => {
     select(id, wanted)
-    const next = library.find((item) => item.id === id)
-    const target = next?.bosses.find((item) => item.id === wanted)
-    if (!overlay.enabled || !canEdit || !next) return
+    const chosen = library.find((item) => item.id === id)
+    const target = chosen?.bosses.find((item) => item.id === wanted)
+    if (!overlay.enabled || !canEdit || !chosen) return
     if (state.activeGame !== id) tracker.setActiveGame(id)
-    if (target && !target.slain) tracker.track(refOf(target, next))
+    if (target && !target.slain) tracker.track(refOf(target, chosen))
   }
   const addGame = (title: string, look: GameLook | null = null) =>
     attempt(() => {
@@ -53,18 +54,30 @@ export function DesktopClient() {
       setNav("bosses")
       if (overlay.enabled) tracker.setActiveGame(id)
     }, showToast)
-  const addBoss = (name: string) => {
-    if (!game) return
+  const addBoss = (name: string, wanted = game?.id) => {
+    if (!game || !wanted) return
     attempt(() => {
-      const added = tracker.addBoss(name, isKnownGame(game.id) ? game.id : game.title, { exact: true })
-      select(game.id, added.id)
+      const added = tracker.addBoss(name, isKnownGame(wanted) ? wanted : game.title, { exact: true })
+      select(added.game, added.id)
+      if (added.game !== game.id) showToast({ type: "info", message: t("{boss}, {game} oyununa eklendi.", { boss: name, game: gameInfo(added.game).title }) })
       if (!overlay.enabled) return
-      if (state.activeGame !== game.id) tracker.setActiveGame(game.id)
+      if (state.activeGame !== added.game) tracker.setActiveGame(added.game)
       tracker.track(added)
     }, showToast)
   }
   const startRun = async (target: LibraryGame) => {
     if (await tracker.startRun(target.id)) showToast({ type: "info", message: t("{n}. tur başladı.", { n: target.runs.length + 2 }) })
+  }
+  /** Boss kesilince listenin sırası değişir; ekrandaki boss yerinde kalsın. */
+  const keep = () => game && boss && select(game.id, boss.id)
+  const actions: BossActions = {
+    die: (target) => tracker.addDeath(target),
+    undo: (target) => tracker.undoDeath(target),
+    slay: (target) => { keep(); tracker.slay(target) },
+    restore: (target) => { keep(); tracker.restore(target) },
+    note: (target, text) => tracker.setNote(target, text),
+    remove: (id) => tracker.removeBoss(id),
+    startRun,
   }
   const toggleOverlay = async () => {
     const desktopBridge = bridge()
@@ -83,18 +96,12 @@ export function DesktopClient() {
     <div style={paletteStyle(game ?? GAMES[0])} className="relative flex h-screen flex-col overflow-hidden bg-ground text-ink transition-colors duration-300">
       <TopBar
         note={status === "ready" ? t(ROLE_TEXT[role]) : ""}
-        active={nav} onChange={setNav} update={desktop.update}
+        active={nav} onChange={setNav} update={update} updateOpen={updateOpen} onUpdateOpen={setUpdateOpen}
         overlayOpen={overlay.enabled} overlayDisabled={opening || status !== "ready" || (!game && !overlay.enabled)} onOverlay={toggleOverlay}
       />
       {status === "error" ? (
         <div role="alert" className="relative z-10 mx-8 mt-3 flex items-center justify-between gap-4 rounded-xl border border-edge bg-panel py-2 pr-2 pl-5">
           {state.error} <button type="button" onClick={tracker.start} className="button-raised min-h-11">{t("Şimdi dene")}</button>
-        </div>
-      ) : nav === "bosses" && needsRecovery(state) ? (
-        <div role="status" className="relative z-10 mx-8 mt-3 flex items-center gap-3 rounded-xl border border-edge bg-panel py-2 pr-2 pl-5">
-          <p className="flex-1">{t("Listen yalnız bu bilgisayarda. Uygulamanın verisi silinirse kaybolmasın diye kurtarma kodunu al.")}</p>
-          <button type="button" onClick={tracker.remindLater} className="min-h-11 px-3 font-semibold text-muted hover:text-ink">{t("Sonra")}</button>
-          <button type="button" onClick={() => setNav("coop")} className="button-raised min-h-11 px-4">{t("Kodu al")}</button>
         </div>
       ) : null}
 
@@ -107,12 +114,22 @@ export function DesktopClient() {
       ) : nav === "settings" ? (
         <SettingsView library={library} count={state.bosses.length + state.past.length} canEdit={canEdit} watching={role === "observer"} desktop={desktop} showToast={showToast} onAddGame={() => setAdding(true)} />
       ) : game ? (
-        <GameView library={library} game={game} boss={boss} met={met} waiting={waiting} canEdit={canEdit} onSelect={pick} onAddGame={() => setAdding(true)} onAddBoss={addBoss} onStartRun={startRun} />
+        <GameView state={state} game={game} boss={boss} next={next} met={met} waiting={waiting} actions={actions} onSelect={pick} onAddGame={() => setAdding(true)} onAddBoss={addBoss} />
       ) : status === "ready" ? (
         <Welcome canEdit={canEdit} onPick={addGame} onAdd={() => setAdding(true)} />
       ) : (
         <p role="status" className="px-8 pt-16 text-lg text-muted">{status === "loading" ? t("Listen açılıyor…") : ""}</p>
       )}
+
+      {/* Aynı anda tek haber: önce kurtarma kodu, sonra yeni sürüm. */}
+      {nav === "bosses" && needsRecovery(state) ? (
+        <Notice text={t("Listen yalnız bu bilgisayarda. Kaybolmasın diye kurtarma kodunu al.")} action={t("Kodu al")} onAction={() => setNav("coop")} onLater={tracker.remindLater} className="relative z-10 mx-8 mt-3 mb-4 shrink-0" />
+      ) : nav === "bosses" && update.status === "available" && !updateOpen && !updateLater ? (
+        <Notice
+          text={t("{version} sürümü hazır.", { version: update.version ?? "" })} action={t("Güncelle")} onLater={() => setUpdateLater(true)}
+          onAction={() => { setUpdateOpen(true); bridge()?.installUpdate() }} className="relative z-10 mx-8 mt-3 mb-4 shrink-0"
+        />
+      ) : null}
 
       {adding && <AddGame library={library} onAdd={addGame} onClose={() => setAdding(false)} />}
       <Toast toast={toast} />

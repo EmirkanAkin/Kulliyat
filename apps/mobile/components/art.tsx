@@ -12,7 +12,7 @@ function useFailed(key: string | null): [boolean, () => void] {
   return [key !== null && failed === key, () => setFailed(key)];
 }
 
-export function Cover({ game, width, height, radius = 9 }: { game: Look; width: number; height: number; radius?: number }) {
+export function Cover({ game, width, height, radius = 9 }: { game: Look; width: number | '100%'; height: number; radius?: number }) {
   const colors = useTheme();
   const { cover } = artOf(game);
   const [failed, onError] = useFailed(typeof cover === 'object' && cover && 'uri' in cover ? (cover.uri ?? null) : null);
@@ -20,9 +20,17 @@ export function Cover({ game, width, height, radius = 9 }: { game: Look; width: 
   if (cover && !failed) return <Image source={cover} onError={onError} resizeMode="cover" style={box} />;
   return (
     <View style={[box, styles.letters, { backgroundColor: colors.panel }]}>
-      <Title size={width * 0.46} style={{ color: colors.accent }}>{initials(game.title)}</Title>
+      <Title size={(typeof width === 'number' ? width : height) * 0.46} style={{ color: colors.accent }}>{initials(game.title)}</Title>
     </View>
   );
+}
+
+/** Oyun kartının üstündeki şerit; geniş görsel yoksa kapağı gösterir. */
+export function Banner({ game, height }: { game: Look; height: number }) {
+  const { hero } = artOf(game);
+  const [failed, onError] = useFailed(hero);
+  if (!hero || failed) return <Cover game={game} width="100%" height={height} radius={0} />;
+  return <Image source={{ uri: hero }} onError={onError} resizeMode="cover" style={{ width: '100%', height }} />;
 }
 
 /** Mağazaların geniş görselleri hep aynı orandadır; oyuncunun kendi görselinin oranı bilinmez, ortadan kırpılır. */
