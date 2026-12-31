@@ -32,6 +32,9 @@ const PULSE_MS = 3000;
 const STUCK_MS = 10_000;
 /** Bir listedeki en çok boss kaydı; hazır listelerin tamamı bunun yarısından azdır. */
 export const BOSS_LIMIT = 3000;
+/** Paylaşma ekranı açıkken kodun süresi bu sıklıkla denetlenir ve bitmesine bu kadar kala yenisi alınır. */
+const INVITE_CHECK_MS = 5000;
+const INVITE_EARLY_MS = 60_000;
 const REMIND_MS = 7 * 86_400_000;
 /** Bir seferde yazılan geçmiş kaydı; istek boyutu sınırına dayanmasın. */
 const BATCH_EVENTS = 20_000;
@@ -39,7 +42,7 @@ const BATCH_EVENTS = 20_000;
 const SECRETS = { recovery: { folder: "recovery", name: "recovery" }, stream: { folder: "streams", name: "stream" } };
 
 const EMPTY_WORLD = { bosses: [], past: [], games: [], activeGame: null, tracked: null, members: [] };
-const FIRST_STATE = { status: "loading", error: null, uid: null, ownId: null, worldId: null, role: "owner", offline: false, remindRecovery: false, ...EMPTY_WORLD };
+const FIRST_STATE = { status: "loading", error: null, uid: null, ownId: null, worldId: null, role: "owner", offline: false, remindRecovery: false, invite: null, ...EMPTY_WORLD };
 
 export class TrackerError extends Error {
   constructor(code, message) {
@@ -63,7 +66,7 @@ const isDenied = (error) => error?.code === "permission-denied";
  * ({ reachable, reset }) gönderilmemiş işlem varken bağlantıyı depo izler ve gelince Firestore'u yeniden bağlar.
  */
 export class TrackerStore {
-  #fs; #db; #signIn; #signOut; #storage; #device; #random; #now;
+  #fs; #db; #signIn; #signOut; #storage; #device; #random; #now; #eraser;
   #state = FIRST_STATE;
   #listeners = new Set();
   #noticeListeners = new Set();
@@ -92,8 +95,10 @@ export class TrackerStore {
   /** Yeniden bağlanırken listeler bir an "bağlantısız" görünür; ekrana yansımasın. */
   #resetting = false;
   #resetAt = -Infinity;
+  /** Açık paylaşma ekranı: rolü, verdiği kodlar ve son kodun bittiği an. */
+  #sharing = null;
 
-  constructor({ fs, db, signIn, signOut, storage, device, random, offline = false, network = null, now = Date.now }) {
+  constructor({ fs, db, signIn, signOut, storage, device, random, offline = false, network = null, eraser = null, now = Date.now }) {
     this.#offline = offline;
     this.#network = network;
     this.#fs = fs;
@@ -104,6 +109,7 @@ export class TrackerStore {
     this.#device = device;
     this.#random = random;
     this.#now = now;
+    this.#eraser = eraser;
   }
 
   // — Okuma —
@@ -168,6 +174,7 @@ export class TrackerStore {
     clearTimeout(this.#retry);
     clearTimeout(this.#pulse);
     this.#pulse = null;
+    this.closeInvite();
     this.#stopListening();
   };
 
@@ -511,6 +518,7 @@ export class TrackerStore {
     } catch (error) {
       throw error instanceof TrackerError ? error : connectionError(error);
     }
+    this.closeInvite();
     // Geride kalan liste artık açılmaz ama sunucuda durur; "her şeyi sil" onu da bulsun.
     if (ownId) await this.#storage.set(KEYS.past, JSON.stringify([...(await this.#readList(KEYS.past)), ownId]));
     await this.#storage.set(KEYS.own, hunterId);
@@ -587,10 +595,13 @@ export class TrackerStore {
   }
 
   /** Bu cihazın ürettiği, süresi geçmiş davet kodlarını sunucudan siler. */
-  async #sweepInvites(age = CODE_MINUTES * 60_000) {
+  #sweepInvites(age = CODE_MINUTES * 60_000) {
+    return this.#dropInvites((invite) => this.#now() - invite.at >= age);
+  }
+
+  async #dropInvites(match) {
     const { deleteDoc, doc } = this.#fs;
-    const all = await this.#readList(KEYS.invites);
-    const old = all.filter((invite) => this.#now() - invite.at >= age);
+    const old = (await this.#readList(KEYS.invites)).filter(match);
     if (!old.length) return;
     await Promise.all(old.map(({ code }) => withTimeout(deleteDoc(doc(this.#db, "pairing_sessions", code))).catch((error) => {
       if (!isDenied(error)) throw error; // başkası o kodu yeniden üretmiş
@@ -623,6 +634,60 @@ export class TrackerStore {
       }
     }
     throw new TrackerError("share_failed", t("Kod oluşturulamadı. Yeniden dene."));
+  };
+
+  /**
+   * Paylaşma ekranını açar; kod `state.invite` içindedir. Ekran açık kaldıkça geçerli bir kod vardır: süresi dolmadan yenisi alınır.
+   * O sırada eskisini yazan da girebilsin diye eski kod kendi süresini doldurur. `closeInvite` hepsini siler, bağlananlar kalır.
+   */
+  openInvite = async (role) => {
+    this.closeInvite();
+    const sharing = { role, codes: [], endsAt: 0, busy: false };
+    this.#sharing = sharing;
+    try {
+      await this.#issueInvite(sharing);
+    } catch (error) {
+      if (this.#sharing === sharing) this.closeInvite();
+      throw error;
+    }
+    if (this.#sharing === sharing) sharing.timer = setInterval(() => this.#keepInvite(sharing), INVITE_CHECK_MS);
+  };
+
+  async #issueInvite(sharing) {
+    const erase = await Promise.resolve(this.#eraser?.()).catch(() => null);
+    const { code, role, expiresAt } = await this.share(sharing.role);
+    // Kod hazırlanırken ekran kapandı.
+    if (this.#sharing !== sharing) return this.#dropInvites((invite) => invite.code === code);
+    sharing.codes.push({ code, erase });
+    sharing.endsAt = expiresAt;
+    this.#set({ invite: { code, role } });
+  }
+
+  async #keepInvite(sharing) {
+    if (sharing.busy || this.#now() < sharing.endsAt - INVITE_EARLY_MS) return;
+    sharing.busy = true;
+    try {
+      await this.#issueInvite(sharing);
+    } catch (error) {
+      // Süre dolana kadar yeniden denenir; dolduysa ekranda çalışmayan kod kalmasın.
+      if (this.#sharing === sharing && this.#now() >= sharing.endsAt) {
+        this.closeInvite();
+        this.#notify("error", error.message);
+      }
+    }
+    sharing.busy = false;
+  }
+
+  /** Paylaşma ekranı kapandı: kodları siler. Sayfanın kendisi kapanıyorsa `leaving` verilir. */
+  closeInvite = ({ leaving = false } = {}) => {
+    const sharing = this.#sharing;
+    if (!sharing) return;
+    this.#sharing = null;
+    clearInterval(sharing.timer);
+    if (leaving) sharing.codes.forEach(({ code, erase }) => erase?.(`pairing_sessions/${code}`));
+    const codes = new Set(sharing.codes.map(({ code }) => code));
+    this.#dropInvites((invite) => codes.has(invite.code)).catch(console.error);
+    this.#set({ invite: null });
   };
 
   /** Koddaki dünyaya katılır ve o dünyayı açar. */
@@ -663,12 +728,14 @@ export class TrackerStore {
     deleteDoc(doc(this.#db, "hunters", worldId, "members", uid)).catch(console.error);
   };
 
-  /** Dünyana bağlı bir cihazın erişimini kaldırır. Açık davet kodları da silinir; yoksa aynı kodla geri girebilir. */
+  /** Dünyana bağlı bir cihazın erişimini kaldırır. Davet kodları da silinir; yoksa aynı kodla geri girebilir. Paylaşma ekranı açıksa yeni kod gelir. */
   removeMember = (memberUid) => {
     const { deleteDoc, doc } = this.#fs;
     return this.#write(async () => {
       await this.#sweepInvites(0);
       await deleteDoc(doc(this.#db, "hunters", this.#state.ownId, "members", memberUid));
+      const sharing = this.#sharing;
+      if (sharing) await this.#issueInvite(sharing).catch(() => this.#sharing === sharing && this.closeInvite());
     });
   };
 

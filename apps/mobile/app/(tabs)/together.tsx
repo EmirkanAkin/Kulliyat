@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, Share as Sheet, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CODE_LENGTH, CODE_MINUTES, cleanCode, formatDate, streamUrl, type Member } from '@kulliyat/core';
+import { CODE_LENGTH, cleanCode, formatDate, streamUrl, type Invite, type Member } from '@kulliyat/core';
 import { confirm } from '@/components/confirm';
 import { Icon, type IconName } from '@/components/icon';
 import { CopyButton, ErrorText, useTask } from '@/components/task';
@@ -12,7 +12,6 @@ import { useT } from '@/lib/language';
 import { FONTS, GUTTER, LIST_END } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
 
-type Invite = { code: string; role: 'editor' | 'observer' };
 const ROLES = { editor: 'Yoldaş', observer: 'Gözlemci' };
 const CODES = { editor: 'Yoldaş kodu', observer: 'Gözlemci kodu' };
 const DEVICES: Record<string, string> = { web: 'Web', desktop: 'Masaüstü', mobile: 'Telefon' };
@@ -21,7 +20,7 @@ export default function TogetherScreen() {
   const t = useT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { connected, role, members, status } = useList();
+  const { connected, role, members, status, invite } = useList();
   const ready = status === 'ready';
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.fill}>
@@ -37,7 +36,7 @@ export default function TogetherScreen() {
         ) : (
           <>
             <Body size={14} tone="muted" style={styles.lead}>{t('Bilgisayarını ya da arkadaşını listene bağla; sayılar iki tarafta da aynı anda değişir.')}</Body>
-            <Share ready={ready} members={members} />
+            <Share ready={ready} members={members} invite={invite} />
             <Connect ready={ready} onConnected={() => router.navigate('/')} />
             <Stream ready={ready} />
           </>
@@ -47,12 +46,13 @@ export default function TogetherScreen() {
   );
 }
 
-function Share({ ready, members }: { ready: boolean; members: Member[] }) {
+function Share({ ready, members, invite }: { ready: boolean; members: Member[]; invite: Invite | null }) {
   const t = useT();
   const colors = useTheme();
-  const [invite, setInvite] = useState<Invite | null>(null);
   const { busy, error, run } = useTask();
-  const share = (role: Invite['role']) => run(async () => setInvite(await tracker.share(role)));
+  const share = (role: Invite['role']) => run(() => tracker.openInvite(role));
+  // Başka sekmeye geçilince kod silinir. Kodu göndermek için başka uygulamaya geçmek kapatmaz.
+  useFocusEffect(useCallback(() => () => tracker.closeInvite(), []));
 
   return (
     <Panel>
@@ -61,13 +61,13 @@ function Share({ ready, members }: { ready: boolean; members: Member[] }) {
         <>
           <View>
             <Body size={14} weight="medium">{t(CODES[invite.role])}</Body>
-            <Body size={13} tone="muted">{t('Öteki cihazda “Kodla bağlan”a bu kodu yaz. Kod {n} dakika geçerli; kurulan bağlantı sen kaldırana kadar sürer.', { n: CODE_MINUTES })}</Body>
+            <Body size={13} tone="muted">{t('Öteki cihazda “Kodla bağlan”a bu kodu yaz. Kod bu ekran açıkken çalışır; kapatınca silinir, bağlananlar kalır.')}</Body>
           </View>
           <View accessible accessibilityLabel={t('Kod: {code}', { code: invite.code.split('').join(' ') })} style={[styles.code, { backgroundColor: colors.ground }]}>
             {invite.code.split('').map((char, index) => <Title key={index} size={30}>{char}</Title>)}
           </View>
-          <CopyButton text={invite.code} variant="accent" />
-          <Button label={t('Yeni kod')} onPress={() => setInvite(null)} />
+          <CopyButton key={invite.code} text={invite.code} variant="accent" />
+          <Button label={t('Kapat')} onPress={() => tracker.closeInvite()} />
         </>
       ) : (
         <>

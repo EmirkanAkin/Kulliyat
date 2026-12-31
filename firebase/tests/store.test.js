@@ -4,7 +4,7 @@ import { after, beforeEach, test } from "node:test";
 import { deleteApp, initializeApp } from "firebase/app";
 import { connectAuthEmulator, deleteUser, getAuth, signInAnonymously, updateCurrentUser } from "firebase/auth";
 import * as fs from "firebase/firestore";
-import { BOSS_LIMIT, TrackerStore, bossId, readBackup, splitBosses, watchStream } from "../../packages/core/src/index.js";
+import { BOSS_LIMIT, TrackerStore, bossId, createEraser, readBackup, splitBosses, watchStream } from "../../packages/core/src/index.js";
 
 const PROJECT = "demo-kulliyat";
 const HOST = "http://127.0.0.1:8080";
@@ -33,8 +33,9 @@ async function client(device, initial, options = {}) {
   stores.push(store);
   await store.start();
   await until(store, (state) => state.status === "ready");
-  return { store, storage, notices, db };
+  return { store, storage, notices, db, auth };
 }
+const tokenOf = ({ auth }) => auth.currentUser.getIdToken();
 
 function until(store, check, ms = 6000) {
   return new Promise((resolve, reject) => {
@@ -167,6 +168,87 @@ test("bağlantı uygulama kapanınca sürer; sahip kaldırınca biter", async ()
   assert.equal(mobile.store.getState().role, "owner");
   assert.equal(await mobile.storage.get("paired_hunter_id"), null);
   await assert.rejects(hidden(() => fs.getDocs(fs.collection(mobile.db, "hunters", web.store.getState().ownId, "bosses"))), { code: "permission-denied" });
+});
+
+test("paylaşma ekranı: açıkken herkes bağlanır, kapanınca kod silinir ve bağlananlar kalır", async () => {
+  const web = await client("web");
+  const [phone, friend, late] = await Promise.all([client("mobile"), client("desktop"), client("mobile")]);
+  await web.store.openInvite("editor");
+  const { code, role } = web.store.getState().invite;
+  assert.equal(role, "editor");
+  await phone.store.connect(code);
+  await friend.store.connect(code);
+  await until(web.store, (state) => state.members.length === 2);
+  web.store.closeInvite();
+  assert.equal(web.store.getState().invite, null);
+  await until(web.store, () => true);
+  await wait(300);
+  await assert.rejects(late.store.connect(code), { code: "not_found" });
+  web.store.addBoss("Owl", "Sekiro");
+  await until(phone.store, (state) => state.bosses[0]?.name === "Owl");
+  assert.equal(web.store.getState().members.length, 2);
+  assert.equal(await web.storage.get("invites"), "[]");
+});
+
+test("paylaşma ekranı: süre dolmadan yeni kod gelir, eskisi bir süre daha çalışır, kapanınca ikisi de silinir", async (context) => {
+  let clock = Date.now();
+  let tick;
+  const real = globalThis.setInterval;
+  context.mock.method(globalThis, "setInterval", (run, ms, ...rest) => (ms === 5000 && String(run).includes("sharing") ? void (tick = run) : real(run, ms, ...rest)));
+  const web = await client("web", undefined, { now: () => clock });
+  const [phone, friend] = await Promise.all([client("mobile"), client("mobile")]);
+  await web.store.openInvite("observer");
+  const first = web.store.getState().invite.code;
+  await tick();
+  assert.equal(web.store.getState().invite.code, first, "süre varken değişmez");
+  clock += 14.5 * 60_000;
+  await tick();
+  const second = web.store.getState().invite.code;
+  assert.notEqual(second, first);
+  assert.deepEqual(await phone.store.connect(first), { role: "observer" });
+  web.store.closeInvite();
+  await wait(300);
+  for (const code of [first, second]) await assert.rejects(friend.store.connect(code), { code: "not_found" });
+});
+
+test("paylaşma ekranı: kod hazırlanırken kapanırsa kod ortada kalmaz", async () => {
+  const web = await client("web");
+  const opening = web.store.openInvite("editor");
+  web.store.closeInvite();
+  await opening;
+  assert.equal(web.store.getState().invite, null);
+  assert.equal(await web.storage.get("invites"), "[]");
+});
+
+test("paylaşma ekranı açıkken cihaz kaldırılınca eski kod ölür, ekrana yenisi gelir", async () => {
+  const web = await client("web");
+  const phone = await client("mobile");
+  await web.store.openInvite("editor");
+  const { code } = web.store.getState().invite;
+  await phone.store.connect(code);
+  await until(web.store, (state) => state.members.length === 1);
+  await hidden(async () => {
+    await web.store.removeMember(phone.store.getState().uid);
+    await until(phone.store, (state) => state.worldId === state.ownId && state.status === "ready");
+  });
+  const next = web.store.getState().invite.code;
+  assert.notEqual(next, code);
+  await assert.rejects(phone.store.connect(code), { code: "not_found" });
+  await phone.store.connect(next);
+  web.store.closeInvite();
+});
+
+test("sayfa kapanırken davet kodu Firestore bağlantısı olmadan da silinir", async () => {
+  let token;
+  const web = await client("web", undefined, { eraser: createEraser({ projectId: PROJECT, emulator: "127.0.0.1", token: async () => token }) });
+  const phone = await client("mobile");
+  token = await tokenOf(web);
+  await web.store.openInvite("editor");
+  const { code } = web.store.getState().invite;
+  await fs.disableNetwork(web.db);
+  web.store.closeInvite({ leaving: true });
+  await wait(400);
+  await assert.rejects(phone.store.connect(code), { code: "not_found" });
 });
 
 test("yenilenen kurtarma kodunun eskisi çalışmaz", async () => {

@@ -30,6 +30,8 @@ export type TrackerState = {
   offline: boolean;
   /** Kendi listenin kurtarma kodu hiç alınmamış ve hatırlatma susturulmamış. */
   remindRecovery: boolean;
+  /** Açık paylaşma ekranının geçerli kodu. */
+  invite: Invite | null;
   bosses: Boss[];
   /** Biten turların kayıtları. */
   past: PastBoss[];
@@ -101,12 +103,13 @@ export function initials(title: string): string;
 
 /** Deneme sunucusunun adresi; ayar boşsa `null`, anlaşılmazsa hata. */
 export function emulatorHost(value: string | undefined): string | null;
+export function createEraser(options: { projectId: string; emulator?: string | null; token: () => Promise<string> }): () => Promise<(path: string) => void>;
 
 export type SteamGame = { steam: number; title: string; hero: string | null; cover: string | null };
 export function searchSteam(query: string, options?: { request?: typeof fetch; limit?: number }): Promise<SteamGame[]>;
 
+export type Invite = { code: string; role: "editor" | "observer" };
 export const CODE_LENGTH: number;
-export const CODE_MINUTES: number;
 export const RECOVERY_LENGTH: number;
 export function createCode(random?: (length: number) => Uint8Array, length?: number): string;
 export function cleanCode(input: string, length?: number): string;
@@ -201,6 +204,8 @@ export type TrackerOptions = {
   offline?: boolean;
   /** Bağlantının geldiğini haber vermeyen ortamda (React Native): sunucuya ulaşılıyor mu, ulaşılınca nasıl yeniden bağlanılır? */
   network?: { reachable: () => Promise<boolean>; reset: () => Promise<void> };
+  /** Sayfa kapanırken belge silen işlevi hazırlar (bkz. `createEraser`). */
+  eraser?: () => Promise<(path: string) => void>;
   now?: () => number;
 };
 
@@ -214,7 +219,10 @@ export class TrackerStore {
   start: () => Promise<void>;
   stop: () => void;
   syncWorld: () => Promise<void>;
-  share: (role: "editor" | "observer") => Promise<{ code: string; role: "editor" | "observer"; expiresAt: number }>;
+  /** Paylaşma ekranını açar; kod `state.invite` içindedir ve ekran açık kaldıkça geçerli tutulur. */
+  openInvite: (role: Invite["role"]) => Promise<void>;
+  /** Ekran kapanınca kodu siler, bağlananlar kalır. Sayfanın kendisi kapanıyorsa `leaving` verilir. */
+  closeInvite: (options?: { leaving?: boolean }) => void;
   connect: (code: string) => Promise<{ role: Role }>;
   disconnect: () => Promise<void>;
   recoveryCode: (options?: { renew?: boolean }) => Promise<string>;

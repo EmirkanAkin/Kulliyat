@@ -7,6 +7,10 @@
 - Ölüm geçmişi güne göre toplanır.
 - Düğmeler üstüne gelince artık beyaz parlamaz.
 
+**Birlikte oyna**
+- Davet kodu ekranda durdukça çalışır; ekranı kapatınca silinir, bağlananlar kalır.
+- Kurtarma kodunu yenileyebilirsin; eskisi bir daha çalışmaz.
+
 **Web**
 - Ayarlar kendi sayfasında: kurtarma kodu, yedek dosyası, dil, ses ve kayıtları silme.
 - Telefonun tarayıcısında sekmeler altta durur.

@@ -1,14 +1,12 @@
 "use client"
 
-import { useState, type FormEvent, type ReactNode } from "react"
-import { CODE_LENGTH, CODE_MINUTES, cleanCode, formatDate, type Member, type TrackerState, type TrackerStore } from "../../core/src/index.js"
+import { useEffect, useState, type FormEvent, type ReactNode } from "react"
+import { CODE_LENGTH, cleanCode, formatDate, type Invite, type Member, type TrackerState, type TrackerStore } from "../../core/src/index.js"
 import { Icon, type IconName } from "./icon"
 import { useT } from "./language"
 import { StreamBox } from "./stream-box"
 import { useTask, type Notify } from "./task"
 
-type Role = "editor" | "observer"
-type Invite = { code: string; role: Role }
 const ROLES = { editor: "Yoldaş", observer: "Gözlemci" }
 const CODES = { editor: "Yoldaş kodu", observer: "Gözlemci kodu" }
 const DEVICES: Record<string, string> = { web: "Web", desktop: "Masaüstü", mobile: "Telefon" }
@@ -16,7 +14,7 @@ const DEVICES: Record<string, string> = { web: "Web", desktop: "Masaüstü", mob
 /** `prepare`: işlemden önce oturumu açar; web'de oturum ancak ilk işlemde açılır. */
 type Common = { tracker: TrackerStore; ready: boolean; notify: Notify; prepare?: () => Promise<unknown> }
 type Props = Common & {
-  state: Pick<TrackerState, "members" | "role" | "ownId" | "worldId">
+  state: Pick<TrackerState, "members" | "role" | "ownId" | "worldId" | "invite">
   /** Yayın adresinin sitesi; verilmezse yayındaki site. */
   site?: string
   onConnected?: () => void
@@ -51,7 +49,7 @@ export function Coop({ state, site, onConnected, children, ...common }: Props) {
         <>
           <p className="mt-3 mb-5 text-muted md:mb-7 md:text-lg">{t("Telefonunu ya da arkadaşını listene bağla; sayılar iki tarafta da aynı anda değişir.")}</p>
           <div className="grid items-start gap-4 md:grid-cols-2 md:gap-6">
-            <Share members={state.members} {...common} />
+            <Share members={state.members} invite={state.invite} {...common} />
             <div className="grid gap-4 md:gap-6">
               <Connect onConnected={onConnected} {...common} />
               <section className="card">
@@ -67,18 +65,16 @@ export function Coop({ state, site, onConnected, children, ...common }: Props) {
   )
 }
 
-function Share({ tracker, members, ready, prepare }: Common & { members: Member[] }) {
+function Share({ tracker, members, invite, ready, prepare }: Common & { members: Member[]; invite: Invite | null }) {
   const t = useT()
-  const [invite, setInvite] = useState<Invite | null>(null)
-  const [note, setNote] = useState("")
   const { busy, error, run } = useTask()
-  const share = (role: Role) =>
+  const share = (role: Invite["role"]) =>
     run(async () => {
-      setNote("")
       await prepare?.()
-      setInvite(await tracker.share(role))
+      await tracker.openInvite(role)
     })
-  const copy = () => navigator.clipboard.writeText(invite!.code).then(() => setNote(t("Kopyalandı")), () => setNote(t("Kopyalanamadı, elle yaz")))
+  // Başka sayfaya geçilince de kod silinir.
+  useEffect(() => () => tracker.closeInvite(), [tracker])
 
   return (
     <section className="card">
@@ -86,11 +82,11 @@ function Share({ tracker, members, ready, prepare }: Common & { members: Member[
       {invite ? (
         <div className="mt-4 flex flex-col gap-4">
           <h3 className="font-semibold">{t(CODES[invite.role])}</h3>
-          <p className="-mt-3 text-muted">{t("Öteki cihazda “Kodla bağlan”a bu kodu yaz. Kod {n} dakika geçerli; kurulan bağlantı sen kaldırana kadar sürer.", { n: CODE_MINUTES })}</p>
+          <p className="-mt-3 text-muted">{t("Öteki cihazda “Kodla bağlan”a bu kodu yaz. Kod bu ekran açıkken çalışır; kapatınca silinir, bağlananlar kalır.")}</p>
           <output className="rounded-xl bg-ground py-5 text-center font-mono text-4xl tracking-[0.25em] select-all">{invite.code}</output>
           <div className="flex flex-wrap gap-3">
-            <button type="button" className="button-accent flex-1 px-4" onClick={copy}><Icon name="copy" size={16} /> <span role="status">{note || t("Kodu kopyala")}</span></button>
-            <button type="button" onClick={() => setInvite(null)} className="button-raised">{t("Yeni kod")}</button>
+            <CopyCode key={invite.code} code={invite.code} />
+            <button type="button" onClick={() => tracker.closeInvite()} className="button-raised">{t("Kapat")}</button>
           </div>
         </div>
       ) : (
@@ -118,6 +114,13 @@ function Share({ tracker, members, ready, prepare }: Common & { members: Member[
       )}
     </section>
   )
+}
+
+function CopyCode({ code }: { code: string }) {
+  const t = useT()
+  const [note, setNote] = useState("")
+  const copy = () => navigator.clipboard.writeText(code).then(() => setNote(t("Kopyalandı")), () => setNote(t("Kopyalanamadı, elle yaz")))
+  return <button type="button" className="button-accent flex-1 px-4" onClick={copy}><Icon name="copy" size={16} /> <span role="status">{note || t("Kodu kopyala")}</span></button>
 }
 
 type InviteButtonProps = { icon: IconName; title: string; detail: string; disabled: boolean; onClick: () => void }

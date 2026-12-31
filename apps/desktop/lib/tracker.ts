@@ -4,7 +4,7 @@ import {
   arrayRemove, arrayUnion, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocFromServer, getDocsFromServer,
   increment, initializeFirestore, onSnapshot, persistentLocalCache, persistentMultipleTabManager, serverTimestamp, setDoc, updateDoc, writeBatch,
 } from "firebase/firestore"
-import { TrackerStore, emulatorHost } from "@kulliyat/core"
+import { TrackerStore, createEraser, emulatorHost } from "@kulliyat/core"
 
 const config = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -15,7 +15,8 @@ const config = {
 const EMULATOR = emulatorHost(process.env.NEXT_PUBLIC_EMULATOR || process.env.NEXT_PUBLIC_USE_EMULATORS)
 
 function createTracker() {
-  const app = initializeApp(EMULATOR ? { apiKey: "demo", projectId: "demo-kulliyat" } : config)
+  const settings = EMULATOR ? { apiKey: "demo", projectId: "demo-kulliyat" } : config
+  const app = initializeApp(settings)
   const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
   // Kayıtlar diskte de durur: bağlantı yokken açılır, değişiklikler sonra gönderilir. İki pencere aynı kaydı paylaşır.
   const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) })
@@ -31,6 +32,7 @@ function createTracker() {
     },
     db,
     device: "desktop",
+    eraser: createEraser({ projectId: settings.projectId!, emulator: EMULATOR, token: () => auth.currentUser!.getIdToken() }),
     storage: {
       get: (key) => localStorage.getItem(key),
       set: (key, value) => localStorage.setItem(key, value),
@@ -58,6 +60,8 @@ function createTracker() {
   window.addEventListener("online", () => {
     if (store.getState().status === "error") store.start()
   })
+  // Program kapanırken ekrandaki davet kodu da silinir.
+  window.addEventListener("pagehide", () => store.closeInvite({ leaving: true }))
   store.start()
   return store
 }

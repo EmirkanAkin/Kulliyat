@@ -68,7 +68,7 @@ Mina the Hollower, Shadow of the Colossus.
 ## Cihazları bağlama
 1. Kayıtların durduğu cihazda **Birlikte oyna** (telefonda **Birlikte**, webde **Kodla bağlan**) bölümünü aç, **Birlikte
    sayalım** ya da **Yalnız izlesin** seç.
-2. Çıkan 6 karakterli kodu öteki cihazda **Kodla bağlan** kutusuna yaz. Kod 15 dakika geçerlidir.
+2. Çıkan 6 karakterli kodu öteki cihazda **Kodla bağlan** kutusuna yaz. Kod ekranda durdukça çalışır, kapatınca silinir.
 3. Bağlantı sen kaldırana kadar sürer. Bağlanan cihazın kendi kayıtları silinmez; ayrılınca geri gelir.
 
 Aynı bölümdeki (telefonda **Ayarlar**) **kurtarma kodu** 16 karakterlidir ve süresi dolmaz. Bir yere not al: uygulamayı silsen ya da cihaz

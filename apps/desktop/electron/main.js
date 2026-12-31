@@ -114,17 +114,24 @@ function createMainWindow() {
     icon: path.join(OUT, 'icon.png'),
   }, '');
   mainWindow.once('ready-to-show', () => (HIDDEN ? mainWindow.showInactive() : mainWindow.show()));
-  // Oyun üstündeki süre sayacı kapanmadan önce yazılsın.
   mainWindow.on('close', (event) => {
-    if (quitting || !overlayWindow) return;
+    if (quitting) return;
     event.preventDefault();
-    quitting = true;
-    closeOverlay().then(() => app.quit());
+    leave();
   });
   mainWindow.on('closed', () => {
     mainWindow = null;
     app.quit();
   });
+}
+
+/** Pencere hemen kaybolur, program biraz sonra kapanır: oyun üstündeki süre yazılsın, ekrandaki davet kodu silinsin. */
+async function leave() {
+  quitting = true;
+  mainWindow?.hide();
+  mainWindow?.loadURL('about:blank').catch(() => {}); // sayfa kapanınca kodu kendisi siler
+  await Promise.all([closeOverlay(), new Promise((resolve) => setTimeout(resolve, FLUSH_MS))]);
+  app.quit();
 }
 
 /** Oyun üstü pencere yalnız takip açıkken vardır; kapalıyken ne bellek ne de ekran kartı harcar. */
@@ -347,8 +354,7 @@ async function installUpdate() {
     await closeOverlay();
     await updater.scheduleSwap({ exe: EXE, newFile, dataDir: app.getPath('userData'), version: found.version, waitFor: process.ppid,
       keepDataDir: app.commandLine.hasSwitch('user-data-dir') });
-    quitting = true;
-    app.quit();
+    await leave();
   } catch (error) {
     console.error('Güncelleme kurulamadı:', error);
     setUpdate({ ...found, status: 'failed', message: 'Kurulamadı. Yeniden dene.' });

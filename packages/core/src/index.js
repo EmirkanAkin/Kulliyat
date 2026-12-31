@@ -1,6 +1,7 @@
 export { NOTE_LIMIT, readBackup } from "./backup.js";
 export * from "./catalog.js";
 export * from "./emulator.js";
+export * from "./eraser.js";
 export * from "./games.js";
 export { historyDays } from "./history.js";
 export * from "./language.js";

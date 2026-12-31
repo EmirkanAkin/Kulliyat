@@ -5,7 +5,7 @@ import { buildLibrary, t, type Notice, type TrackerState } from "@kulliyat/core"
 import { tracker } from "./tracker"
 
 const INITIAL: TrackerState = {
-  status: "loading", error: null, uid: null, ownId: null, worldId: null, role: "owner", offline: false, remindRecovery: false,
+  status: "loading", error: null, uid: null, ownId: null, worldId: null, role: "owner", offline: false, remindRecovery: false, invite: null,
   bosses: [], past: [], games: [], activeGame: null, tracked: null, members: [],
 }
 const noop = () => () => {}

@@ -1,9 +1,9 @@
 import { TrackerStore } from "@kulliyat/core";
-import { db, fs, removeAccount, signIn } from "./firebase";
+import { db, eraser, fs, removeAccount, signIn } from "./firebase";
 
 function createTracker() {
   const store = new TrackerStore({
-    fs, db, signIn, signOut: removeAccount,
+    fs, db, eraser, signIn, signOut: removeAccount,
     device: "web",
     storage: {
       get: (key) => localStorage.getItem(key),
@@ -20,6 +20,8 @@ function createTracker() {
   });
   // İnternet geri gelince sıradaki deneme beklenmez.
   window.addEventListener("online", () => store.getState().status === "error" && store.start());
+  // Sekme kapanırsa ekrandaki davet kodu da silinir.
+  window.addEventListener("pagehide", () => store.closeInvite({ leaving: true }));
   return store;
 }
 
