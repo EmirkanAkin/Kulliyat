@@ -8,6 +8,7 @@ import { GameStrip } from '@/components/game-strip';
 import { Gate } from '@/components/gate';
 import { Icon } from '@/components/icon';
 import { Notes } from '@/components/notes';
+import { StayAwake } from '@/components/stay-awake';
 import { Body, Button, IconButton, Title } from '@/components/ui';
 import { die, slay } from '@/lib/actions';
 import { refOf, useList, useTheme } from '@/lib/hooks';
@@ -30,6 +31,7 @@ function Now({ game }: { game: LibraryGame }) {
   const others = [...met, ...waiting].filter((item) => !item.slain && item.id !== boss?.id).slice(0, height < TALL ? 2 : 3);
   return (
     <ScrollView contentContainerStyle={styles.page}>
+      <StayAwake activity={`${boss?.id}-${game.allDeaths}-${game.allSlain}`} />
       <Backdrop game={game} height={Math.round(Math.min(620, height * 0.66))} fade="now" />
       <GameStrip />
       <Notes />

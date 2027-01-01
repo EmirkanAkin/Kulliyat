@@ -24,6 +24,7 @@
 
 **Telefon**
 - İstatistikler için yeni sekme.
+- “Şu an” sekmesi açıkken ekran kararmaz; bir saat hiçbir şey saymazsan yine kararır.
 - Turlar açılan bir listeden seçilir; boss eklerken arama her zaman üsttedir.
 
 **Düzeltmeler**
