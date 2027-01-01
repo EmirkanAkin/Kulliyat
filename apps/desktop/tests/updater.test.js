@@ -8,7 +8,7 @@ const { ASSET, download, findUpdate, isNewer, readNotes, scheduleSwap, takeResul
 
 const content = Buffer.from('yeni sürüm');
 const sha256 = createHash('sha256').update(content).digest('hex');
-const URL_BASE = 'https://github.com/EmirkanAkin/enhanced-boss-tracker/releases/download';
+const URL_BASE = 'https://github.com/EmirkanAkin/Kulliyat/releases/download';
 const release = (asset = {}) => ({
   tag_name: 'v2.1.0', body: '## 2.1.0\n\n- **Yeni** [özellik](https://a.b)\n\n## 2.0.0\n\n- Eski',
   assets: [{ name: ASSET, size: content.length, digest: `sha256:${sha256}`, browser_download_url: `${URL_BASE}/v2.1.0/${ASSET}`, ...asset }],
@@ -31,7 +31,9 @@ test('notlar yalnız son sürümden ve düz yazı olarak okunur', () => {
 test('yeni sürümü bulur; özeti olmayan ya da başka yerden gelen dosyayı kabul etmez', async () => {
   assert.equal((await findUpdate('2.0.0', { fetch: answer(release()) })).version, '2.1.0');
   assert.equal(await findUpdate('2.1.0', { fetch: answer(release()) }), null);
-  for (const bad of [{ digest: null }, { browser_download_url: 'https://example.com/a.exe' }, { size: 0 }, { name: 'baska.exe' }]) {
+  // Deponun adı değişince kurulu uygulamalar güncellenebilmeli.
+  assert.ok(await findUpdate('2.0.0', { fetch: answer(release({ browser_download_url: `https://github.com/EmirkanAkin/baska-ad/releases/download/v2.1.0/${ASSET}` })) }));
+  for (const bad of [{ digest: null }, { browser_download_url: 'https://example.com/a.exe' }, { browser_download_url: `https://github.com/baskasi/Kulliyat/releases/download/v2.1.0/${ASSET}` }, { size: 0 }, { name: 'baska.exe' }]) {
     await assert.rejects(findUpdate('2.0.0', { fetch: answer(release(bad)) }));
   }
 });

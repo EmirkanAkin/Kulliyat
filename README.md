@@ -7,8 +7,8 @@
 **Soulslike oyunlarda boss ve ölüm takibi: tarayıcıda, oyunun üstünde ve cebinde.**
 
 ![Web, Windows ve Android](https://img.shields.io/badge/Web-Windows%20%7C%20Android-f2bb62)
-[![Son sürüm](https://img.shields.io/github/v/release/EmirkanAkin/enhanced-boss-tracker?label=son%20s%C3%BCr%C3%BCm&color=f2bb62)](https://github.com/EmirkanAkin/enhanced-boss-tracker/releases/latest)
-[![Testler](https://github.com/EmirkanAkin/enhanced-boss-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/EmirkanAkin/enhanced-boss-tracker/actions/workflows/ci.yml)
+[![Son sürüm](https://img.shields.io/github/v/release/EmirkanAkin/Kulliyat?label=son%20s%C3%BCr%C3%BCm&color=f2bb62)](https://github.com/EmirkanAkin/Kulliyat/releases/latest)
+[![Testler](https://github.com/EmirkanAkin/Kulliyat/actions/workflows/ci.yml/badge.svg)](https://github.com/EmirkanAkin/Kulliyat/actions/workflows/ci.yml)
 
 <img src="docs/media/web.webp" width="860" alt="Web sürümünde Elden Ring bossları ve ölüm sayıları">
 
@@ -19,6 +19,8 @@
 ## Neler yapar?
 - **Ölümünü sayar:** Bir düğme ya da kısayolla. 52 oyunun 1000'den fazla bossu hazır gelir; listede olmayanı sen
   eklersin.
+- **Yolda ölenleri de sayar:** Düşmeler, sıradan düşmanlar ve tuzaklar "Yolda" sayacına yazılır, boss ilerlemesini bozmaz.
+- **Oturumlarını gösterir:** Her oturumda kaç kere öldüğünü listeler; resmini kaydeder ya da paylaşırsın.
 - **Yanlış yazsan da bulur:** "malenya" yazınca Malenia'yı, "sword saint" yazınca Isshin'i önerir.
 - **Oyununun rengine girer:** Her oyunun kendi görseli ve renkleri vardır. Eklediğin oyunun görseli Steam'den gelir.
 - **Oyunun üstünde çalışır:** Masaüstü sürümü küçük bir panel açar; oyundan çıkmadan ölüm eklersin, savaş süresi de
@@ -38,18 +40,20 @@
 | Sürüm | Nasıl başlanır? |
 | --- | --- |
 | **Web** | [enhanced-boss-tracker.vercel.app/liste](https://enhanced-boss-tracker.vercel.app/liste) adresini aç |
-| **Windows** | [Kulliyat-Portable.exe](https://github.com/EmirkanAkin/enhanced-boss-tracker/releases/latest/download/Kulliyat-Portable.exe) dosyasını indir ve çalıştır, kurulum gerekmez |
-| **Android** | [Kulliyat.apk](https://github.com/EmirkanAkin/enhanced-boss-tracker/releases/latest/download/Kulliyat.apk) dosyasını indir ve aç; "bilinmeyen kaynak" izni ister |
+| **Windows** | [Kulliyat-Portable.exe](https://github.com/EmirkanAkin/Kulliyat/releases/latest/download/Kulliyat-Portable.exe) dosyasını indir ve çalıştır, kurulum gerekmez |
+| **Android** | [Kulliyat.apk](https://github.com/EmirkanAkin/Kulliyat/releases/latest/download/Kulliyat.apk) dosyasını indir ve aç; "bilinmeyen kaynak" izni ister |
 
 Güncellemeler uygulamanın içinden gelir; **Ayarlar** bölümünden elle de denetlenir. Windows paketi henüz kod imzalı değil; SmartScreen uyarısında
 **Ek bilgi → Yine de çalıştır** de.
+
+**iPhone:** Siteyi Safari'de aç, **Paylaş → Ana Ekrana Ekle** de; uygulama gibi açılır. Listeni oraya kurtarma kodunla taşırsın.
 
 ## Görünüm
 | Masaüstü | Oyun üstü panel |
 | --- | --- |
 | <img src="docs/media/desktop.webp" alt="Masaüstünde Malenia, 87 ölüm ve boss listesi"> | <img src="docs/media/overlay.webp" alt="Oyunun üstünde ölüm sayacı, süre, boss notu ve kısayollar"> |
 | **İstatistikler** | **Telefon** |
-| <img src="docs/media/stats.webp" alt="Toplamlar ve oyun başına ölüm"> | <img src="docs/media/mobile.webp" alt="Savaşılan boss, boss listesi, başka bir oyunun renkleri ve davet kodu"> |
+| <img src="docs/media/stats.webp" alt="Toplamlar ve oyun başına ölüm"> | <img src="docs/media/mobile.webp" alt="Savaşılan boss, boss listesi, oturumlar ve başka bir oyunun renkleri"> |
 
 <details>
 <summary>Hazır gelen 52 oyun</summary>
@@ -66,12 +70,12 @@ Mina the Hollower, Shadow of the Colossus.
 </details>
 
 ## Cihazları bağlama
-1. Kayıtların durduğu cihazda **Birlikte oyna** (telefonda **Birlikte**, webde **Kodla bağlan**) bölümünü aç, **Birlikte
+1. Kayıtların durduğu cihazda **Birlikte oyna** (telefonda **Birlikte**) bölümünü aç, **Birlikte
    sayalım** ya da **Yalnız izlesin** seç.
 2. Çıkan 6 karakterli kodu öteki cihazda **Kodla bağlan** kutusuna yaz. Kod ekranda durdukça çalışır, kapatınca silinir.
 3. Bağlantı sen kaldırana kadar sürer. Bağlanan cihazın kendi kayıtları silinmez; ayrılınca geri gelir.
 
-Aynı bölümdeki (telefonda **Ayarlar**) **kurtarma kodu** 16 karakterlidir ve süresi dolmaz. Bir yere not al: uygulamayı silsen ya da cihaz
+**Ayarlar**'daki **kurtarma kodu** 16 karakterlidir ve süresi dolmaz. Bir yere not al: uygulamayı silsen ya da cihaz
 değiştirsen de listen bu kodla geri gelir.
 
 ## Oyun içi kısayollar
@@ -86,7 +90,7 @@ kenarlıksız pencereye al.
 ve Windows'un tanıdığı öteki kollar okunur; tuşlar oyuna da gider, bu yüzden oyunun kullanmadığı bir ikili seç.
 
 ## Yayın ekranı
-1. **Birlikte oyna** (webde **Kodla bağlan**, telefonda **Birlikte**) bölümünden yayın adresini al.
+1. **Birlikte oyna** (telefonda **Birlikte**) bölümünden yayın adresini al.
 2. OBS'te kaynak olarak **Tarayıcı** ekle, adresi yapıştır, boyutu 640 × 220 yap.
 3. Hangi cihazdan sayarsan say, yayındaki sayı birkaç saniye içinde değişir.
 
@@ -97,7 +101,7 @@ Adresi bilen listeni izleyebilir ama değiştiremez. Adres yayında göründüys
 - Boss adları, sayılar, tarihler ve cihaz türü saklanır. Ad, e-posta ya da konum istenmez.
 - Kurtarma kodunu kimseyle paylaşma; kodu giren kişi listenin sahibi olur.
 - İstatistikler'deki resim ve yedek dosyası cihazında hazırlanır, bir yere gönderilmez.
-- **Bütün kayıtlarımı sil** (webde **Kodla bağlan**, telefonda ve masaüstünde **Ayarlar** içinde) listeni,
+- **Bütün kayıtlarımı sil** (**Ayarlar** içinde) listeni,
   kurtarma kodunu ve bağlı cihazları sunucudan siler.
 
 ## Geliştirme
@@ -105,8 +109,8 @@ Next.js 16, Electron ve Expo; üçü de [`packages/core`](packages/core) çekird
 emülatörle çalışır (Node.js 24+, Java 25+).
 
 ```bash
-git clone https://github.com/EmirkanAkin/enhanced-boss-tracker.git
-cd enhanced-boss-tracker
+git clone https://github.com/EmirkanAkin/Kulliyat.git
+cd Kulliyat
 npm install
 npm test                            # çekirdek testleri
 npm run emulators                   # yerel Firebase

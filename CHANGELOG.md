@@ -42,6 +42,7 @@
 - Turlar açılan bir listeden seçilir; boss eklerken arama her zaman üsttedir.
 
 **Düzeltmeler**
+- Masaüstü güncellemesi, projenin GitHub'daki adı değişince de çalışır.
 - Sildiğin boss geri gelmez, "Kestim" ve savaş süresi kaybolmaz.
 - Eski turun süresi yeni tura yazılmaz.
 - Listenden kaldırdığın cihaz eski davet koduyla geri giremez.

@@ -4,7 +4,10 @@ const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const REPO = 'EmirkanAkin/enhanced-boss-tracker';
+const OWNER = 'EmirkanAkin';
+const REPO = `${OWNER}/Kulliyat`;
+/** Deponun adı değişebilir, sahibi değişmez; GitHub eski addan yenisine yönlendirir. */
+const OUR_RELEASES = new RegExp(`^https://github\\.com/${OWNER}/[\\w.-]+/releases/download/`);
 const ASSET = 'Kulliyat-Portable.exe';
 const MAX_SIZE = 400 * 1024 * 1024;
 
@@ -35,8 +38,8 @@ async function findUpdate(current, { fetch, testServer } = {}) {
   if (!isNewer(release.tag_name, current)) return null;
   const asset = release.assets?.find(({ name }) => name === ASSET);
   const sha256 = /^sha256:([0-9a-f]{64})$/i.exec(asset?.digest ?? '')?.[1]?.toLowerCase();
-  const downloads = testServer ?? `https://github.com/${REPO}/releases/download`;
-  if (!sha256 || !asset.browser_download_url.startsWith(`${downloads}/`) || !(asset.size > 0 && asset.size <= MAX_SIZE)) throw new Error('Yayındaki dosya kabul edilmedi');
+  const ours = testServer ? asset?.browser_download_url.startsWith(`${testServer}/`) : OUR_RELEASES.test(asset?.browser_download_url);
+  if (!sha256 || !ours || !(asset.size > 0 && asset.size <= MAX_SIZE)) throw new Error('Yayındaki dosya kabul edilmedi');
   return { version: release.tag_name.replace(/^v/, ''), notes: readNotes(release.body), url: asset.browser_download_url, size: asset.size, sha256 };
 }
 
