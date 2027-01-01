@@ -3,6 +3,16 @@
 **Yeni logo**
 - Yere saplı dört kılıç ve üstlerinden geçen kor kesik: çetele. Sitede, masaüstünde ve telefonda aynı.
 
+**Yolda ölenler**
+- Her oyunun listesinin başında "Yolda" durur: düşmeler, sıradan düşmanlar, tuzaklar. Toplama girer, boss ilerlemesini bozmaz.
+- Oyundaki panelde boss seçili değilken ölüm tuşu Yolda'ya yazar.
+
+**Ölüm sayısını yazma**
+- Kalem düğmesiyle sayıyı elle yazabilirsin; Külliyat'tan önceki ölümlerin de sayılır.
+
+**Geçmiş oturumlar**
+- İstatistiklerde bütün oturumların listelenir; birine basınca ayrıntısı açılır, web ve masaüstünde görselini de kaydedebilirsin.
+
 **Boss ekranı**
 - Web, masaüstü ve telefon artık aynı düzende. Kestiğin boss ekranda kalır; yanlış bastıysan "Kesilmedi yap", devam edeceksen "Sıradaki" düğmesi hemen altındadır.
 - Ana boss, yan boss ve ek paket ilerlemesi ayrı çubuklarda görünür.

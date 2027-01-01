@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, useState, type ReactNode } from "react"
-import { KIND_TITLES, bossId, byKind, fold, formatDate, gameInfo, isCatalogBoss, isKnownGame, kindNote, resolveBoss, searchBosses, splitBosses, splitName, type LibraryBoss, type LibraryGame } from "../../core/src/index.js"
+import { KIND_TITLES, bossId, byKind, fold, formatDate, gameInfo, isCatalogBoss, isKnownGame, isRoad, kindNote, resolveBoss, searchBosses, roadId, splitBosses, titleOf, type LibraryBoss, type LibraryGame } from "../../core/src/index.js"
 import { ConfirmDialog, type Confirmation } from "./confirm-dialog"
 import { minutes, refOf, useRunQuestion, type BossActions } from "./fight"
 import { Icon } from "./icon"
@@ -43,13 +43,15 @@ export function BossList({ game, met, waiting, selected, canEdit, actions, prefe
   const searching = typed.length >= 2
   // Arama, listede görünmeyen küçük bossları da bulur; onlar seçilince eklenir.
   const found = searching ? searchBosses(typed, { game: game.id, limit: 24 }).map(({ name }) => ({ name, boss: game.bosses.find((boss) => boss.id === bossId(game.id, name)) ?? null })) : []
-  const own = searching ? game.bosses.filter((boss) => !isCatalogBoss(boss.game, boss.name) && fold(boss.name).includes(fold(typed)) && !found.some((item) => item.boss?.id === boss.id)) : []
+  const own = searching ? game.bosses.filter((boss) => !isCatalogBoss(boss.game, boss.name) && !isRoad(boss) && fold(boss.name).includes(fold(typed)) && !found.some((item) => item.boss?.id === boss.id)) : []
   const rows = searching
     ? [...own.map((boss) => ({ name: boss.name, boss })), ...found]
     : (run ? splitBosses(run.bosses, null).met : met).filter((boss) => filter === "all" || boss.slain === (filter === "slain")).map((boss) => ({ name: boss.name, boss }))
   const elsewhere = canEdit && searching && !rows.length && isKnownGame(game.id) ? searchBosses(typed, { prefer, limit: 6 }) : []
   const rest = searching || run || filter === "slain" ? [] : waiting
-  const canCreate = canEdit && searching && !rows.some((row) => fold(row.name) === fold(typed))
+  const road = (run ?? game).bosses.find(isRoad)!
+  const roadShown = searching ? fold(t("Yolda")).includes(fold(typed)) : filter === "all"
+  const canCreate = canEdit && searching && bossId(game.id, typed) !== roadId(game.id) && !rows.some((row) => fold(row.name) === fold(typed))
 
   const add = (name: string, target?: string) => {
     onAdd(name, target)
@@ -114,6 +116,7 @@ export function BossList({ game, met, waiting, selected, canEdit, actions, prefe
         <RunSelect runs={game.runs} value={run?.number ?? null} onChange={(number) => { setChosen(number); setQuery("") }} />
       </div>
 
+      {roadShown && <RoadCard boss={road} selected={!run && isRoad(selected)} onOpen={run ? null : () => choose({ name: road.name, boss: road })} />}
       <ul className={GRID}>
         {rows.map((row) => (row.boss ? card(row.boss, run ? null : () => choose(row)) : canEdit && <AddCard key={row.name} onClick={() => choose(row)}><span lang="en" className="truncate">{row.name}</span></AddCard>))}
         {elsewhere.map((boss) => (
@@ -137,7 +140,7 @@ export function BossList({ game, met, waiting, selected, canEdit, actions, prefe
           ))}
         </>
       )}
-      {!rows.length && !rest.length && !canCreate && empty && <p className="py-6 text-muted">{t(empty)}</p>}
+      {!rows.length && !rest.length && !canCreate && !(searching && roadShown) && empty && <p className="py-6 text-muted">{t(empty)}</p>}
       {editable && (
         <div className="mt-7 flex flex-wrap gap-3 empty:hidden">
           {game.bosses.some((boss) => boss.deaths || boss.slain) && <button type="button" onClick={question.ask} className="button-raised min-h-11 px-5">{t(game.progress === 100 ? "Ana bosslar bitti, yeni tura başla" : "Yeni tur başlat")}</button>}
@@ -158,11 +161,23 @@ const AddCard = ({ children, onClick }: { children: ReactNode; onClick: () => vo
   </li>
 )
 
+/** Boss dışındaki ölümler: listenin en üstünde tek satır. Kesilecek bir şey olmadığı için işaret kutusu yoktur. */
+function RoadCard({ boss, selected, onOpen }: { boss: LibraryBoss; selected: boolean; onOpen: (() => void) | null }) {
+  const t = useT()
+  return (
+    <button type="button" disabled={!onOpen} aria-pressed={selected} onClick={() => onOpen?.()} className={`mb-2 flex h-15 w-full items-center rounded-[14px] border pr-4 text-left transition-colors md:pr-5 ${selected ? "border-accent bg-panel" : "border-edge/60 bg-panel/70 hover:border-edge"}`}>
+      <span className="grid w-13 shrink-0 place-items-center text-muted"><Icon name="skull" size={24} /></span>
+      <span className="min-w-0 flex-1 leading-tight"><span className="block font-semibold">{t("Yolda")}</span><span className="block truncate text-sm text-muted">{t("Boss dışındaki ölümler")}</span></span>
+      <span aria-label={t("{n} ölüm", { n: boss.deaths })} className={`title text-[34px] leading-none ${boss.deaths ? "" : "text-muted/50"}`}>{boss.deaths}</span>
+    </button>
+  )
+}
+
 type CardProps = { boss: LibraryBoss; game: LibraryGame; selected: boolean; canEdit: boolean; actions: BossActions; onOpen: (() => void) | null }
 
 function BossCard({ boss, game, selected, canEdit, actions, onOpen }: CardProps) {
   const t = useT()
-  const { title, epithet } = splitName(boss.name)
+  const { title, epithet } = titleOf(boss)
   const time = minutes(boss.seconds)
   const known = boss.slain || boss.deaths || boss.added
   const note = [known && kindNote(boss), !epithet && (time ? t("{time} savaştın", { time }) : boss.slainAt && formatDate(boss.slainAt))].filter(Boolean).join(", ")

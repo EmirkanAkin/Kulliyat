@@ -4,7 +4,7 @@ import { after, beforeEach, test } from "node:test";
 import { deleteApp, initializeApp } from "firebase/app";
 import { connectAuthEmulator, deleteUser, getAuth, signInAnonymously, updateCurrentUser } from "firebase/auth";
 import * as fs from "firebase/firestore";
-import { BOSS_LIMIT, TrackerStore, bossId, createEraser, readBackup, splitBosses, watchStream } from "../../packages/core/src/index.js";
+import { BOSS_LIMIT, ROAD, TrackerStore, bossId, createEraser, isRoad, readBackup, roadId, splitBosses, watchStream } from "../../packages/core/src/index.js";
 
 const PROJECT = "demo-kulliyat";
 const HOST = "http://127.0.0.1:8080";
@@ -820,6 +820,42 @@ test("yayın ekranı: telefondan sayılan ölüm görünür, adres değişince e
   const again = await watch(next);
   await eventually(() => again.seen.world?.bosses.length === 1);
   again.stop();
+});
+
+test("elle yazılan ölüm sayısı: öteki cihazın o sırada saydığı ölüm kaybolmaz", async () => {
+  const phone = await client("mobile", undefined, { offline: true });
+  const desktop = await client("desktop");
+  await desktop.store.connect((await phone.store.share("editor")).code);
+  const owl = phone.store.addBoss("Owl", "Sekiro");
+  phone.store.addDeath(owl); phone.store.addDeath(owl);
+  await until(desktop.store, (state) => boss(state, "Owl")?.deaths === 2);
+
+  // Masaüstü bağlantısızken bir ölüm sayar; telefon o arada sayıyı 30 yapar. İkisi de kalır.
+  await fs.disableNetwork(desktop.db);
+  desktop.store.addDeath(owl);
+  phone.store.setDeaths(owl, 30);
+  assert.equal(boss(phone.store.getState(), "Owl").deaths, 30);
+  await fs.enableNetwork(desktop.db);
+  for (const { store } of [phone, desktop]) await until(store, (state) => boss(state, "Owl").deaths === 31 && boss(state, "Owl").history.length === 3);
+
+  // Küçülünce geçmişte sayıdan çok ölüm kalmaz; en eskisi durur.
+  const [first] = boss(phone.store.getState(), "Owl").history;
+  phone.store.setDeaths(owl, 1);
+  for (const { store } of [phone, desktop]) await until(store, (state) => boss(state, "Owl").deaths === 1 && boss(state, "Owl").history.length === 1);
+  assert.deepEqual(boss(desktop.store.getState(), "Owl").history, [first]);
+
+  // Kaydı olmayan boss ve "Yolda" ilk yazılan sayıyla açılır.
+  const genichiro = { id: bossId("sekiro", "Genichiro Ashina"), name: "Genichiro Ashina", game: "sekiro" };
+  const road = { id: roadId("sekiro"), name: ROAD, game: "sekiro" };
+  desktop.store.setDeaths(genichiro, 12);
+  desktop.store.addDeath(road);
+  await until(phone.store, (state) => boss(state, "Genichiro Ashina")?.deaths === 12 && state.bosses.find(isRoad)?.deaths === 1);
+  desktop.store.setDeaths(genichiro, 12); desktop.store.setDeaths(genichiro, Number("x"));
+  desktop.store.setDeaths(genichiro, 0);
+  await until(phone.store, (state) => boss(state, "Genichiro Ashina").deaths === 0);
+  await wait(600);
+  assert.equal(await phone.storage.get("outbox"), "[]");
+  assert.deepEqual([phone.notices, desktop.notices], [[], []]);
 });
 
 test("boss notu öteki cihaza geçer, silinince boşalır", async () => {

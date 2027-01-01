@@ -1,4 +1,4 @@
-import { progressText, splitName, type Boss, type LibraryGame } from "../../core/src/index.js"
+import { progressText, titleOf, type Boss, type LibraryGame } from "../../core/src/index.js"
 import { useT } from "./language"
 import { nameLang, paletteStyle } from "./look"
 
@@ -8,7 +8,7 @@ import { nameLang, paletteStyle } from "./look"
  */
 export function StreamCard({ game, boss, plain }: { game: LibraryGame; boss: Boss | null; plain: boolean }) {
   const t = useT()
-  const { title, epithet } = boss ? splitName(boss.name) : { title: game.title, epithet: "" }
+  const { title, epithet } = boss ? titleOf(boss) : { title: game.title, epithet: "" }
   const deaths = boss ? boss.deaths : game.deaths
   const note = boss ? `${game.title}, ${t("toplam {n} ölüm", { n: game.deaths })}` : progressText(game)
   return (

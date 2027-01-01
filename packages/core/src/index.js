@@ -7,6 +7,7 @@ export { historyDays } from "./history.js";
 export * from "./language.js";
 export * from "./pairing.js";
 export * from "./palette.js";
+export * from "./road.js";
 export * from "./selection.js";
 export * from "./session.js";
 export * from "./stats.js";

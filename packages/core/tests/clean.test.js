@@ -38,6 +38,6 @@ test("adı JavaScript'in kendi sözcüğü olan oyun da açılır", () => {
   for (const id of ["constructor", "__proto__", "toString"]) {
     assert.deepEqual(bossesOf(id), []);
     assert.match(gamePalette({ id, title: id }).accent, /^#/);
-    assert.equal(buildLibrary([readGame(id, { title: id })], [cleanBoss(`${id}__x`, { name: "X", game: id })])[0].bosses.length, 1);
+    assert.equal(buildLibrary([readGame(id, { title: id })], [cleanBoss(`${id}__x`, { name: "X", game: id })])[0].bosses[0].name, "X");
   }
 });

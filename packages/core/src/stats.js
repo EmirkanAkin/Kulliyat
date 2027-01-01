@@ -1,6 +1,7 @@
 import { bossesOf, bossId, kindOf } from "./catalog.js";
 import { gameInfo, isKnownGame } from "./games.js";
 import { t } from "./language.js";
+import { ROAD, isRoad, roadId } from "./road.js";
 
 const sum = (list, pick) => list.reduce((total, item) => total + pick(item), 0);
 
@@ -11,7 +12,8 @@ export const isActive = (boss, tracked) => !boss.slain && (boss.deaths > 0 || bo
  * Oyunun boss listesi: oynananlar en çok öldürenden başlar, kesilenler aralarında durur. Henüz denenmeyenler ayrı
  * verilir ki uzun oyunlarda listeyi sıfırlarla doldurmasın. `first`, seçim yapılmadıysa açılacak bosstur.
  */
-export function splitBosses(bosses, tracked) {
+export function splitBosses(all, tracked) {
+  const bosses = all.filter((boss) => !isRoad(boss));
   const isMet = (boss) => boss.slain || isActive(boss, tracked);
   const met = bosses.filter(isMet).sort((a, b) => b.deaths - a.deaths || (b.createdAt ?? 0) - (a.createdAt ?? 0));
   const waiting = bosses.filter((boss) => !isMet(boss));
@@ -50,7 +52,7 @@ export const byKind = (bosses) => KIND_ORDER.map((kind) => ({ kind, bosses: boss
 
 /** Boss listesinin toplamları. Yüzde yalnız ana bosslardan çıkar; hikâye bitince 100 olur. */
 function tally(bosses) {
-  const groups = byKind(bosses).map(({ kind, bosses: list }) => ({ kind, total: list.length, slain: list.filter((boss) => boss.slain).length }));
+  const groups = byKind(bosses.filter((boss) => !isRoad(boss))).map(({ kind, bosses: list }) => ({ kind, total: list.length, slain: list.filter((boss) => boss.slain).length }));
   const goal = groups[0] ?? { slain: 0, total: 0 };
   return {
     groups, slain: sum(groups, (group) => group.slain), deaths: sum(bosses, (boss) => boss.deaths),
@@ -77,15 +79,17 @@ export function progressText(tally) {
 
 const EMPTY_BOSS = { deaths: 0, slain: false, slainAt: null, seconds: 0, added: false, note: "", history: [], recorded: false };
 
-/** Bilinen bossların tam listesi, kaydı olanlar kendi kaydıyla. */
+/** Bilinen bossların tam listesi, kaydı olanlar kendi kaydıyla; sonunda her zaman "Yolda" durur. */
 function fullList(id, records) {
   const list = bossesOf(id).map((name) => ({ ...EMPTY_BOSS, id: bossId(id, name), name, game: id }));
   const places = new Map(list.map((boss, index) => [boss.id, index]));
+  const road = roadId(id);
   for (const record of records) {
-    const entry = { ...record, recorded: true };
+    const entry = { ...record, recorded: true, ...(record.id === road && { name: ROAD }) };
     if (places.has(record.id)) list[places.get(record.id)] = entry;
     else list.push(entry);
   }
+  if (!list.some(isRoad)) list.push({ ...EMPTY_BOSS, id: road, name: ROAD, game: id });
   return list;
 }
 
@@ -125,7 +129,7 @@ export function buildLibrary(games, bosses, past = []) {
 /** İstatistik sayfasının toplamları; biten turlar da sayılır. `played` en çok ölünen oyundan başlar. */
 export function totals(library) {
   const records = library.flatMap((game) => [game, ...game.runs].flatMap((run) => run.bosses)).filter((boss) => boss.recorded);
-  const kills = records.filter((boss) => boss.slain);
+  const kills = records.filter((boss) => boss.slain && !isRoad(boss));
   return {
     records, played: library.filter((game) => game.allDeaths || game.allSlain).sort((a, b) => b.allDeaths - a.allDeaths),
     deaths: sum(records, (boss) => boss.deaths), seconds: sum(records, (boss) => boss.seconds),
@@ -136,7 +140,7 @@ export function totals(library) {
 /** En çok öldüren bosslar. Baştan oynanan oyunda her tur ayrı satırdır ve `run` turun numarasını verir. */
 export const hardestBosses = (library, limit) => library
   .flatMap((game) => [{ number: game.runs.length + 1, bosses: game.bosses }, ...game.runs]
-    .flatMap(({ number, bosses }) => bosses.filter((boss) => boss.deaths > 0).map((boss) => ({ boss, game, run: game.runs.length ? number : null }))))
+    .flatMap(({ number, bosses }) => bosses.filter((boss) => boss.deaths > 0 && !isRoad(boss)).map((boss) => ({ boss, game, run: game.runs.length ? number : null }))))
   .sort((a, b) => b.boss.deaths - a.boss.deaths)
   .slice(0, limit);
 

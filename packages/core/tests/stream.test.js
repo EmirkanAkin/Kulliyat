@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bossId, bossOnStream, lastSession, readBackup, readStreamHash, sessionTime, streamUrl, watchStream } from "../src/index.js";
+import { ROAD, bossId, bossOnStream, lastSession, readBackup, readStreamHash, sessionLead, sessionTime, sessions, streamUrl, watchStream } from "../src/index.js";
 import { makeBackup } from "../src/backup.js";
 import { applyOp } from "../src/ops.js";
 
@@ -19,6 +19,17 @@ test("son oturum: üç saatten uzun ara verilince yenisi başlar", () => {
   assert.deepEqual(session.bosses.map(({ name, deaths, slain }) => [name, deaths, slain]), [["Isshin", 2, false], ["Owl", 1, true]]);
   assert.match(sessionTime(session), /^\d+ Aralık, \d\d\.\d\d - \d\d\.\d\d$/);
   assert.equal(lastSession([boss("Owl")]), null);
+});
+
+test("oturumlar: en yenisi başta, sayılar yalnız o oturumun", () => {
+  const hour = 3_600_000;
+  const died = (...at) => at.map((time) => ({ kind: "died", at: time * hour }));
+  const record = (name, history, slainAt = null) => ({ id: `sekiro__${name}`, name, game: "sekiro", deaths: 50, slain: slainAt !== null, slainAt, history });
+  const list = sessions([record("Owl", [...died(1, 2, 30), { kind: "slain", at: 31 * hour }], 31 * hour), record(ROAD, died(3, 30.5))]);
+  assert.deepEqual(list.map(({ start, deaths, slain, bosses }) => [start / hour, deaths, slain, bosses.length]), [[30, 2, 1, 2], [1, 3, 0, 2]]);
+  assert.deepEqual(list.map(sessionLead).map(({ boss: lead, others }) => [lead.name, others]), [["Owl", 0], ["Owl", 0]]);
+  assert.equal(sessionLead(sessions([record(ROAD, died(3))])[0]).boss.name, ROAD);
+  assert.deepEqual(sessions([]), []);
 });
 
 test("yayın adresi: anahtar okunur, bozuk adres reddedilir", () => {

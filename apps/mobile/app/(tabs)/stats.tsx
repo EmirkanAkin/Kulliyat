@@ -1,11 +1,12 @@
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { deathsTitle, formatDuration, hardestBosses, lastSession, sessionTime, splitName, totals, type LibraryBoss, type LibraryGame, type Session } from '@kulliyat/core';
+import { deathsTitle, formatDate, formatDuration, hardestBosses, sessionLead, sessions, sessionTime, titleOf, totals, type LibraryBoss, type LibraryGame, type Session } from '@kulliyat/core';
 import { Banner, Cover } from '@/components/art';
 import { Gate } from '@/components/gate';
 import { StoryBar } from '@/components/progress';
-import { Body, Panel, Title } from '@/components/ui';
+import { Body, Button, Panel, Title } from '@/components/ui';
 import { GameTheme, useList, useTheme } from '@/lib/hooks';
 import { useT } from '@/lib/language';
 import { GUTTER, LIST_END } from '@/lib/theme';
@@ -25,8 +26,11 @@ function Stats() {
   const insets = useSafeAreaInsets();
   const { library, select } = useList();
   const all = totals(library);
-  const session = lastSession(all.records);
-  const sessionGame = session && library.find((game) => game.id === session.bosses[0].game);
+  const list = sessions(all.records);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [open, setOpen] = useState(false);
+  const session = list.find(({ start }) => start === picked) ?? list[0];
+  const sessionGame = session && library.find((game) => game.id === sessionLead(session).boss.game);
   const hardest = hardestBosses(library, TOP);
   const time = minutes(all.seconds);
   return (
@@ -44,7 +48,17 @@ function Stats() {
               {t('{n} boss kestin', { n: all.kills })}{all.flawless > 0 && `, ${t('{n} tanesini hiç ölmeden', { n: all.flawless })}`}{time !== '' && `. ${t('{time} savaştın', { time })}`}.
             </Body>
           </View>
-          {session && sessionGame && <GameTheme game={sessionGame}><SessionCard session={session} /></GameTheme>}
+          {session && sessionGame && <GameTheme game={sessionGame}><SessionCard session={session} last={session === list[0]} /></GameTheme>}
+          {list.length > 1 && (
+            <View>
+              <Title accessibilityRole="header" size={24} style={styles.section}>{t('Oturumların')}</Title>
+              {list.slice(0, open ? undefined : 4).map((item) => {
+                const game = library.find(({ id }) => id === sessionLead(item).boss.game)!;
+                return <GameTheme key={item.start} game={game}><Past session={item} game={game} chosen={item === session} onPress={() => setPicked(item.start)} /></GameTheme>;
+              })}
+              {list.length > 4 && !open && <Button label={t('Hepsini göster')} onPress={() => setOpen(true)} style={{ marginTop: 8 }} />}
+            </View>
+          )}
           <View style={styles.games}>
             {all.played.map((game) => (
               <GameTheme key={game.id} game={game}>
@@ -80,22 +94,38 @@ function Stats() {
   );
 }
 
-function SessionCard({ session }: { session: Session }) {
+function Past({ session, game, chosen, onPress }: { session: Session; game: LibraryGame; chosen: boolean; onPress: () => void }) {
+  const t = useT();
+  const colors = useTheme();
+  const { boss, others } = sessionLead(session);
+  return (
+    <Pressable accessibilityRole="button" aria-selected={chosen} onPress={onPress} style={({ pressed }) => [styles.past, { backgroundColor: chosen ? colors.panel : 'transparent', opacity: pressed ? 0.7 : 1 }]}>
+      <Cover game={game} width={26} height={38} radius={5} />
+      <View style={styles.fill}>
+        <Body weight="bold" numberOfLines={1} style={styles.tight}>{sessionTime(session)}</Body>
+        <Body size={13} tone="muted" numberOfLines={1} style={styles.tight}>{titleOf(boss).title}{others > 0 && ` ${t('ve {n} boss daha', { n: others })}`}</Body>
+      </View>
+      <Title size={26} style={{ color: colors.accent }}>{session.deaths}</Title>
+    </Pressable>
+  );
+}
+
+function SessionCard({ session, last }: { session: Session; last: boolean }) {
   const t = useT();
   const colors = useTheme();
   const length = minutes((session.end - session.start) / 1000);
-  const rest = session.bosses.length - 1;
+  const { boss, others } = sessionLead(session);
   return (
     <Panel style={styles.session}>
       <View style={styles.sessionHead}>
-        <Title accessibilityRole="header" size={22}>{t('Son oturum')}</Title>
-        <Body size={13} tone="muted" style={styles.when}>{sessionTime(session)}</Body>
+        <Title accessibilityRole="header" size={22}>{last ? t('Son oturum') : formatDate(session.start, 'date')}</Title>
+        <Body size={13} tone="muted" style={styles.when}>{last ? sessionTime(session) : sessionTime(session).split(', ').at(-1)}</Body>
       </View>
       <View style={styles.sessionSum}>
         <Title size={62} style={[styles.sessionNumber, { color: colors.accent }]}>{session.deaths}</Title>
         <View style={styles.fill}>
           <Body style={styles.tight}>
-            <Body weight="bold">{t('ölüm', { n: session.deaths })}</Body>, {splitName(session.bosses[0].name).title}{rest > 0 && ` ${t('ve {n} boss daha', { n: rest })}`}
+            <Body weight="bold">{t('ölüm', { n: session.deaths })}</Body>, {titleOf(boss).title}{others > 0 && ` ${t('ve {n} boss daha', { n: others })}`}
           </Body>
           {length !== '' && <Body tone="muted" style={styles.tight}>{t('{time} içinde', { time: length })}</Body>}
         </View>
@@ -126,7 +156,7 @@ function GameCard({ game, onPress }: { game: LibraryGame; onPress: () => void })
 function Hard({ boss, game, run, most, onPress }: { boss: LibraryBoss; game: LibraryGame; run: number | null; most: number; onPress: () => void }) {
   const t = useT();
   const colors = useTheme();
-  const { title } = splitName(boss.name);
+  const { title } = titleOf(boss);
   const lap = run ? t('{n}. tur', { n: run }) : '';
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={[title, game.title, lap, t('{n} ölüm', { n: boss.deaths })].filter(Boolean).join(', ')} onPress={onPress} style={({ pressed }) => [styles.hard, { opacity: pressed ? 0.7 : 1 }]}>
@@ -159,6 +189,7 @@ const styles = StyleSheet.create({
   gameName: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   gameNumber: { lineHeight: 42, marginTop: 2, marginBottom: 6 },
   section: { marginTop: 8, marginBottom: 4 },
+  past: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, paddingHorizontal: 8, marginHorizontal: -8 },
   hard: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12 },
   hardName: { width: 116 },
   track: { flex: 1 },

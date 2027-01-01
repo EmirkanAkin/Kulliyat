@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { KIND_TITLES, bossId, byKind, fold, gameInfo, isKnownGame, searchBosses, splitName } from '@kulliyat/core';
+import { KIND_TITLES, bossId, byKind, fold, gameInfo, isKnownGame, isRoad, roadId, searchBosses, titleOf } from '@kulliyat/core';
 import { Icon } from '@/components/icon';
 import { Body, Field, ScreenHeader } from '@/components/ui';
 import { messageOf } from '@/lib/actions';
@@ -26,10 +26,10 @@ export default function AddBossScreen() {
   const typed = query.trim();
   const searching = typed.length >= 2;
 
-  const own = !game || !searching ? [] : game.bosses.filter((boss) => fold(boss.name).includes(fold(typed)));
+  const own = !game || !searching ? [] : game.bosses.filter((boss) => !isRoad(boss) && fold(boss.name).includes(fold(typed)));
   const known = searching ? searchBosses(typed, { prefer: game ? [game.id] : [], limit: SHOWN }) : [];
   const rows: Row[] = [...new Map([...known, ...own].map(({ name, game: id }) => [bossId(id, name), { name, game: id }])).values()];
-  const canCreate = game && searching && !rows.some((row) => row.game === game.id && fold(row.name) === fold(typed));
+  const canCreate = game && searching && bossId(game.id, typed) !== roadId(game.id) && !rows.some((row) => row.game === game.id && fold(row.name) === fold(typed));
   const groups = searching ? [] : byKind(waiting);
   const items: (Row | string)[] = searching ? rows : groups.flatMap(({ kind, bosses }) => [...(groups.length > 1 ? [KIND_TITLES[kind]] : []), ...bosses]);
 
@@ -75,7 +75,7 @@ export default function AddBossScreen() {
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 32 }]}
         renderItem={({ item }) => {
           if (typeof item === 'string') return <Body accessibilityRole="header" size={16} weight="bold" tone="accent" style={styles.kind}>{t(item)}</Body>;
-          const { title, epithet } = splitName(item.name);
+          const { title, epithet } = titleOf(item);
           return <Choice title={title} note={item.game === game?.id ? epithet : gameInfo(item.game).title} plus={!searching} onPress={() => choose(item)} />;
         }}
         ListEmptyComponent={searching ? undefined : <Body tone="muted" style={styles.hint}>{t('Adın birkaç harfi yeter, yanlış yazsan da bulunur.')}</Body>}

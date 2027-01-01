@@ -75,6 +75,7 @@ export function DesktopClient() {
     undo: (target) => tracker.undoDeath(target),
     slay: (target) => { keep(); tracker.slay(target) },
     restore: (target) => { keep(); tracker.restore(target) },
+    count: (target, deaths) => tracker.setDeaths(target, deaths),
     note: (target, text) => tracker.setNote(target, text),
     remove: (id) => tracker.removeBoss(id),
     startRun,

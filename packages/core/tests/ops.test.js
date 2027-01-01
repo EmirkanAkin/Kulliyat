@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { emulatorHost } from "../src/emulator.js";
-import { applyOp, applyWorldOp } from "../src/ops.js";
+import { applyOp, applyWorldOp, isTraceable } from "../src/ops.js";
 
 const boss = { id: "sekiro__owl", name: "Owl", game: "sekiro", gameTitle: null };
 const run = (ops, list = []) => ops.reduce(applyOp, list);
@@ -16,6 +16,18 @@ test("işlemler sırayla uygulanır", () => {
   const [back] = run([{ type: "restore", boss, at: 5 }], [owl]);
   assert.deepEqual([back.slain, back.slainAt], [false, null]);
   assert.deepEqual(run([{ type: "remove", boss, at: 6 }], [owl]), []);
+});
+
+test("elle yazılan sayı fark olarak eklenir; küçülünce fazla ölümler geçmişten çıkar", () => {
+  const count = (by, gone = []) => ({ type: "count", boss, by, gone, at: 9, silent: true });
+  const died = [{ kind: "died", at: 2 }, { kind: "died", at: 3 }];
+  const list = run([{ type: "death", boss, at: 2 }, { type: "death", boss, at: 3 }, count(28)]);
+  assert.deepEqual([list[0].deaths, list[0].history], [30, died]);
+  const [less] = applyOp(list, count(-29, [died[1]]));
+  assert.deepEqual([less.deaths, less.history], [1, [died[0]]]);
+  assert.equal(applyOp([], count(12))[0].deaths, 12);
+  assert.deepEqual(applyOp([], count(-3)), []); // o arada silinmiş boss geri gelmez
+  assert.equal(isTraceable(count(1)), false); // telefon gönderdiğini ikinci kez göndermez
 });
 
 test("aynı işlem ikinci kez uygulanınca liste değişmez", () => {

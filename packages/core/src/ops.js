@@ -2,6 +2,7 @@
 // İnternet yokken işlemler telefonda sırada bekler. Uygulama gönderimin tam ortasında kapanmış olabilir;
 // bu yüzden aynı işlem iki kez uygulanırsa ikincisi hiçbir şeyi değiştirmez.
 // Oyun listesi ve seçim de aynı sıraya girer: game-add { game }, game-remove { id }, select { id }, track { boss }. Not: note { boss, note }.
+// Sayıyı elle yazma: count { boss, by, gone }. `by` eklenecek fark, `gone` sayı küçülünce geçmişten çıkacak ölümlerdir.
 // Yeni tur: run { id: oyun, at }. O ana kadarki kayıtlar `past` listesine geçer, oyun baştan başlar.
 import { isCatalogBoss } from "./catalog.js";
 import { cleanLook, moment } from "./clean.js";
@@ -31,6 +32,7 @@ function change(boss, op) {
   switch (op.type) {
     case "add": return boss.added ? boss : { ...boss, added: true };
     case "death": return { ...boss, deaths: boss.deaths + 1, history };
+    case "count": return { ...boss, deaths: Math.max(0, boss.deaths + op.by), history: boss.history.filter((item) => !op.gone.some(({ kind, at }) => item.kind === kind && item.at === at)) };
     case "slay": return { ...boss, slain: true, slainAt: op.at, history };
     case "restore": return { ...boss, slain: false, slainAt: null, added: keepsPlace(boss), history };
     case "note": return (boss.note ?? "") === op.note ? boss : { ...boss, note: op.note };
@@ -64,7 +66,7 @@ export const freshBoss = (boss) =>
 export function applyOp(bosses, op) {
   const index = bosses.findIndex((boss) => boss.id === op.boss.id);
   if (op.type === "remove") return index < 0 ? bosses : bosses.filter((boss) => boss.id !== op.boss.id);
-  if (index < 0) return op.type === "undo" || op.type === "time" ? bosses : [...bosses, change({ ...NEW_BOSS, ...op.boss, createdAt: op.at }, op)];
+  if (index < 0) return op.type === "undo" || op.type === "time" || op.by < 0 ? bosses : [...bosses, change({ ...NEW_BOSS, ...op.boss, createdAt: op.at }, op)];
   const next = change(bosses[index], op);
   return next === bosses[index] ? bosses : bosses.map((boss, i) => (i === index ? next : boss));
 }

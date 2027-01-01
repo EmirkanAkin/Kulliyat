@@ -2,13 +2,14 @@ import { useCallback, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { KIND_TITLES, byKind, splitBosses, type BossRef, type LibraryBoss, type LibraryGame } from '@kulliyat/core';
+import { KIND_TITLES, byKind, isRoad, splitBosses, type BossRef, type LibraryBoss, type LibraryGame } from '@kulliyat/core';
 import { Backdrop } from '@/components/art';
 import { BossRow } from '@/components/boss-row';
 import { confirmGame, confirmRun } from '@/components/confirm';
 import { GameStrip } from '@/components/game-strip';
 import { Gate } from '@/components/gate';
 import { ProgressBars } from '@/components/progress';
+import { Icon } from '@/components/icon';
 import { RunPicker } from '@/components/run-picker';
 import { Body, Button, Title } from '@/components/ui';
 import { slay } from '@/lib/actions';
@@ -88,6 +89,7 @@ function Bosses({ game }: { game: LibraryGame }) {
               </View>
               {game.runs.length > 0 && <RunPicker value={run?.number ?? game.runs.length + 1} count={game.runs.length + 1} onChange={(number) => setChosen({ game: game.id, number })} />}
             </View>
+            {filter === 'all' && <Road boss={(run ?? game).bosses.find(isRoad)!} selected={!run && isRoad(selected)} onOpen={run ? undefined : open} />}
           </>
         }
         ListEmptyComponent={rest.length ? undefined : <Body tone="muted" style={styles.empty}>{t(run && filter === 'all' ? 'Bu turda kayıt yok.' : EMPTY[filter])}</Body>}
@@ -105,6 +107,22 @@ function Bosses({ game }: { game: LibraryGame }) {
   );
 }
 
+/** Boss dışındaki ölümler: listenin en üstünde tek satır. */
+function Road({ boss, selected, onOpen }: { boss: LibraryBoss; selected: boolean; onOpen?: (boss: LibraryBoss) => void }) {
+  const t = useT();
+  const colors = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${t('Yolda')}, ${t('{n} ölüm', { n: boss.deaths })}`} disabled={!onOpen} onPress={() => onOpen?.(boss)} style={[styles.road, { borderColor: selected ? colors.accent : `${colors.edge}99`, backgroundColor: colors.panel }]}>
+      <View style={styles.roadIcon}><Icon name="skull" size={24} color={colors.muted} /></View>
+      <View style={styles.fill}>
+        <Body size={16} weight="bold" style={styles.tight}>{t('Yolda')}</Body>
+        <Body size={14} tone="muted" numberOfLines={1} style={styles.tight}>{t('Boss dışındaki ölümler')}</Body>
+      </View>
+      <Title size={34} style={{ opacity: boss.deaths ? 1 : 0.35 }}>{boss.deaths}</Title>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   list: { gap: 7, paddingHorizontal: GUTTER, paddingTop: 28, paddingBottom: LIST_END },
@@ -115,5 +133,8 @@ const styles = StyleSheet.create({
   filters: { flex: 1, flexDirection: 'row', borderRadius: 12, borderWidth: 1, padding: 4 },
   filter: { flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
   empty: { paddingVertical: 20 },
+  road: { minHeight: 60, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 14, paddingRight: 20, marginTop: 7 },
+  roadIcon: { width: 53, alignItems: 'center' },
+  tight: { lineHeight: 20 },
   foot: { gap: 8, marginTop: 4 },
 });

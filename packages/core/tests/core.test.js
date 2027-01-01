@@ -6,8 +6,8 @@ import { ENGLISH } from "../src/data/english.js";
 import { KINDS } from "../src/data/kinds.js";
 import { MINOR_BOSSES } from "../src/data/minor-bosses.js";
 import {
-  ACCENTS, GAMES, NO_CHOICE, bossId, buildLibrary, bossesOf, cleanCode, convertLegacy, contrast, createCode, currentView, deathsTitle, fold, followTracked, formatDuration, gameArt, gameId, gameInfo, gamePalette, hardestBosses, heroPosition, historyDays, initials,
-  formatDate, getLanguage, isCompleteCode, kindOf, needsRecovery, normalizeRole, onLanguage, pickLanguage, setLanguage, t, translator, paletteFromPixels, progressBars, progressText, resolveBoss, searchBosses, searchGames, searchSteam, slug, splitBosses, splitName, summary, totals,
+  ACCENTS, GAMES, NO_CHOICE, ROAD, bossId, buildLibrary, bossesOf, cleanCode, convertLegacy, contrast, createCode, currentView, deathsTitle, fold, followTracked, formatDuration, gameArt, gameId, gameInfo, gamePalette, hardestBosses, heroPosition, historyDays, initials,
+  formatDate, getLanguage, isCompleteCode, isRoad, kindOf, needsRecovery, normalizeRole, onLanguage, pickLanguage, setLanguage, t, translator, paletteFromPixels, progressBars, progressText, resolveBoss, roadId, searchBosses, searchGames, searchSteam, slug, splitBosses, splitName, summary, titleOf, totals,
 } from "../src/index.js";
 
 test("oyun adları tek kimliğe iner", () => {
@@ -170,7 +170,7 @@ test("kütüphane bütün bossları gösterir, kaydı olanı işler", () => {
   const record = { id: bossId("dark-souls-ii", "Pursuer"), name: "Pursuer", game: "dark-souls-ii", gameTitle: null, deaths: 3, slain: true, slainAt: 5, seconds: 9, added: false, history: [] };
   const [game] = buildLibrary([{ id: "dark-souls-ii", title: "Dark Souls II", cover: null, addedAt: 0 }], [record]);
   assert.equal(game.fullTitle, "Dark Souls II");
-  assert.equal(game.bosses.length, bossesOf("dark-souls-ii").length);
+  assert.equal(game.bosses.filter((boss) => !isRoad(boss)).length, bossesOf("dark-souls-ii").length);
   assert.deepEqual([game.slain, game.deaths, game.progress], [1, 3, 0]);
   assert.deepEqual(game.runs, []);
   assert.deepEqual(summary([record]), { total: 1, slain: 1, deaths: 3, seconds: 9 });
@@ -199,7 +199,7 @@ test("biten turlar oyunun altında sırayla durur, toplamlar hepsini sayar", () 
   const [game] = buildLibrary([], [owl(2, false)], [{ ...owl(9, true), endedAt: 20 }, { ...owl(30, true), endedAt: 10 }]);
   assert.deepEqual(game.runs.map(({ number, endedAt, deaths }) => [number, endedAt, deaths]), [[1, 10, 30], [2, 20, 9]]);
   assert.deepEqual([game.deaths, game.allDeaths, game.slain, game.allSlain], [2, 41, 0, 2]);
-  assert.equal(game.runs[0].bosses.length, bossesOf("sekiro").length);
+  assert.equal(game.runs[0].bosses.filter((boss) => !isRoad(boss)).length, bossesOf("sekiro").length);
   // Yeni turda henüz bir şey sayılmasa da oyun listede kalır.
   assert.equal(buildLibrary([], [], [{ ...owl(9, true), endedAt: 20 }])[0].runs.length, 1);
   // Kurtarma kodu hatırlatması eski turun ölümlerini de sayar.
@@ -341,6 +341,25 @@ test("istatistik: her tur ayrı satır, toplamlar hepsini sayar", () => {
   assert.equal(hardestBosses(library, 1).length, 1);
   assert.equal(deathsTitle(all, t), "İki oyunda 14 kere öldün");
   assert.equal(deathsTitle({ ...all, played: all.played.slice(0, 1) }, t), "Bir oyunda 14 kere öldün");
+});
+
+test("yolda: her oyunda bir tanedir; ölümü toplama girer, ilerlemeye ve boss listelerine girmez", () => {
+  const road = { id: roadId("sekiro"), name: ROAD, game: "sekiro", gameTitle: null, deaths: 40, slain: false, slainAt: null, seconds: 0, added: false, note: "", history: [] };
+  const [empty] = buildLibrary([{ id: "sekiro" }], []);
+  const [game] = buildLibrary([{ id: "sekiro" }], [road], [{ ...road, deaths: 7, endedAt: 5 }]);
+  assert.equal(empty.bosses.filter(isRoad).length, 1);
+  assert.equal(game.bosses.filter(isRoad).length, 1);
+  assert.deepEqual([game.deaths, game.allDeaths, game.progress], [40, 47, 0]);
+  assert.deepEqual(game.groups, empty.groups);
+  const { met, waiting, first } = splitBosses(game.bosses, road.id);
+  assert.equal([...met, ...waiting, first].some(isRoad), false);
+  assert.deepEqual(hardestBosses([game], 5), []);
+  assert.equal(totals([game]).deaths, 47);
+  // Oyunda başka boss yoksa ekranda boş oyun görünür; eskiden küçük harfle eklenmiş "yolda" da aynı sayaçtır.
+  const [custom] = buildLibrary([{ id: "ozel", title: "Özel" }], [{ ...road, id: roadId("ozel"), name: "yolda", game: "ozel" }]);
+  assert.equal(custom.bosses.length, 1);
+  assert.equal(splitBosses(custom.bosses, null).first, null);
+  assert.equal(titleOf(custom.bosses[0]).title, "Yolda");
 });
 
 test("geçmiş günlere bölünür, anı bilinmeyen kayıtlar sonda kalır", () => {

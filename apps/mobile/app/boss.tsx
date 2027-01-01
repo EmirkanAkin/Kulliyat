@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { NOTE_LIMIT, formatDuration, historyDays, kindNote, splitName, type HistoryDay, type LibraryBoss } from '@kulliyat/core';
+import { DEATH_LIMIT, NOTE_LIMIT, formatDuration, historyDays, isRoad, kindNote, titleOf, type HistoryDay, type LibraryBoss, type LibraryGame } from '@kulliyat/core';
 import { confirmRemove } from '@/components/confirm';
 import { Icon } from '@/components/icon';
-import { Body, Button, Field, ScreenHeader, Title, useGoBack } from '@/components/ui';
-import { useList, useTheme } from '@/lib/hooks';
+import { Body, Button, Field, IconButton, ScreenHeader, Title, useGoBack } from '@/components/ui';
+import { refOf, useList, useTheme } from '@/lib/hooks';
 import { useT } from '@/lib/language';
 import { GUTTER } from '@/lib/theme';
 import { tracker } from '@/lib/tracker';
@@ -19,6 +19,7 @@ export default function BossScreen() {
   const back = useGoBack();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { library, canEdit, status } = useList();
+  const [counting, setCounting] = useState(false);
   const game = library.find(({ bosses }) => bosses.some((item) => item.id === id));
   const boss = game?.bosses.find((item) => item.id === id);
 
@@ -31,37 +32,58 @@ export default function BossScreen() {
     );
   }
 
+  const road = isRoad(boss);
   const days = historyDays(boss);
   const earlier = game?.runs.at(-1);
   const before = earlier?.bosses.find((item) => item.id === id)?.deaths;
   const details = [
-    boss.slain ? t('Kesildi') : t('Hâlâ yaşıyor'),
+    road ? t('Boss dışındaki ölümler') : boss.slain ? t('Kesildi') : t('Hâlâ yaşıyor'),
     kindNote(boss),
     boss.seconds > 0 && t('{time} savaştın', { time: formatDuration(boss.seconds) }),
     before && t('{run}. turda {n} ölüm', { run: earlier!.number, n: before }),
   ].filter(Boolean).join(', ');
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-      <ScreenHeader title={splitName(boss.name).title} />
+      <ScreenHeader title={titleOf(boss).title} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
-        <View style={styles.sum}>
-          <Title size={48} style={{ color: colors.accent, lineHeight: 46 }}>{boss.deaths}</Title>
-          <View style={styles.fill}>
-            <Body weight="bold">{t('ölüm', { n: boss.deaths })}</Body>
-            <Body tone="muted">{details}</Body>
+        {counting ? <Count boss={boss} game={game!} onDone={() => setCounting(false)} /> : (
+          <View style={styles.sum}>
+            <Title size={48} style={{ color: colors.accent, lineHeight: 46 }}>{boss.deaths}</Title>
+            <View style={styles.fill}>
+              <Body weight="bold">{t('ölüm', { n: boss.deaths })}</Body>
+              <Body tone="muted">{details}</Body>
+            </View>
+            {canEdit && !boss.slain && <IconButton icon="pencil" label={t('Ölüm sayısını yaz')} onPress={() => setCounting(true)} />}
           </View>
-        </View>
+        )}
 
-        <Note key={boss.id} boss={boss} canEdit={canEdit} />
+        {!road && <Note key={boss.id} boss={boss} canEdit={canEdit} />}
 
         <View>
           {days.length === 0 && <Body tone="muted">{t('Henüz bir şey olmadı.')}</Body>}
           {days.map((day, index) => <Day key={day.at} day={day} first={index === 0} />)}
         </View>
 
-        {canEdit && boss.recorded && <Button label={t('Bu kaydı sil')} icon="trash-2" onPress={() => confirmRemove(boss, back)} />}
+        {canEdit && boss.recorded && !road && <Button label={t('Bu kaydı sil')} icon="trash-2" onPress={() => confirmRemove(boss, back)} />}
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+/** Ölüm sayısını elle yazma. */
+function Count({ boss, game, onDone }: { boss: LibraryBoss; game: LibraryGame; onDone: () => void }) {
+  const t = useT();
+  const colors = useTheme();
+  const [value, setValue] = useState(String(boss.deaths));
+  return (
+    <View style={{ gap: 10 }}>
+      <Body tone="muted">{t("Külliyat'tan önceki ölümlerini de buraya yazabilirsin.")}</Body>
+      <Field accessibilityLabel={t('Ölüm sayısı')} autoFocus selectTextOnFocus keyboardType="number-pad" maxLength={String(DEATH_LIMIT).length} value={value} onChangeText={(text) => setValue(text.replace(/\D/g, ''))} style={{ height: 76, fontSize: 48, fontFamily: 'BarlowCondensed', textAlign: 'center', color: colors.accent, borderColor: colors.accent, backgroundColor: colors.panel }} />
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Button label={t('Vazgeç')} size="large" onPress={onDone} style={{ flex: 1 }} />
+        <Button label={t('Kaydet')} size="large" variant="accent" disabled={!value} onPress={() => { tracker.setDeaths(refOf(boss, game), Number(value)); onDone(); }} style={{ flex: 1 }} />
+      </View>
+    </View>
   );
 }
 

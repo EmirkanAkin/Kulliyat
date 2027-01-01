@@ -149,7 +149,11 @@ export function formatDuration(seconds: number): string;
 
 /** Son oturum: aralarında üç saatten uzun boşluk olmayan son ölümler ve kesmeler. */
 export type Session = { start: number; end: number; deaths: number; slain: number; bosses: { id: string; name: string; game: string; deaths: number; slain: boolean }[] };
+/** Bütün oturumlar, en yenisi başta. */
+export function sessions(bosses: Boss[]): Session[];
 export function lastSession(bosses: Boss[]): Session | null;
+/** Oturumu tek satırda anlatan boss ve ondan başka kaç boss olduğu. */
+export function sessionLead(session: Session): { boss: Session["bosses"][number]; others: number };
 export function sessionTime(session: Pick<Session, "start" | "end">): string;
 
 export const NOTE_LIMIT: number;
@@ -170,6 +174,12 @@ export function watchStream(options: { fs: object; db: object; uid: string; key:
 export function fold(value: unknown): string;
 export function slug(value: unknown): string;
 export function splitName(name: string): { title: string; epithet: string };
+/** Boss dışındaki ölümlerin sayacı; her oyunun listesinde bir tane vardır, ilerlemeye girmez. */
+export const ROAD: string;
+export function roadId(game: string): string;
+export function isRoad(boss: Pick<Boss, "name"> | null | undefined): boolean;
+/** Ekranda görünecek ad ve unvan; "Yolda" çevrilir. */
+export function titleOf(boss: Pick<Boss, "name">): { title: string; epithet: string };
 export function convertLegacy(data: object, now: number): {
   bosses: (Boss & { createdAt: number })[];
   games: Record<string, { title: string | null; cover: string | null; addedAt: number }>;
@@ -179,6 +189,8 @@ export function convertLegacy(data: object, now: number): {
 
 /** Bir listede durabilecek en çok boss. */
 export const BOSS_LIMIT: number;
+/** Elle yazılabilecek en büyük ölüm sayısı. */
+export const DEATH_LIMIT: number;
 
 export class TrackerError extends Error {
   constructor(code: string, message: string);
@@ -241,6 +253,8 @@ export class TrackerStore {
   addBoss: (name: string, game?: string | null, options?: { exact?: boolean }) => BossRef;
   addDeath: (boss: BossRef) => void;
   undoDeath: (boss: BossRef) => void;
+  /** Ölüm sayısını elle yazar; fark olarak gönderilir. */
+  setDeaths: (boss: BossRef, deaths: number) => void;
   slay: (boss: BossRef) => void;
   restore: (boss: BossRef) => void;
   /** Bossun notunu yazar; boş metin notu siler. */

@@ -1,8 +1,9 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { formatDate, formatDuration, isCatalogBoss, splitName, type BossRef, type LibraryBoss, type LibraryGame } from "../../core/src/index.js"
+import { formatDate, formatDuration, isCatalogBoss, isRoad, titleOf, type BossRef, type LibraryBoss, type LibraryGame } from "../../core/src/index.js"
 import { ConfirmDialog, type Confirmation } from "./confirm-dialog"
+import { CountDialog } from "./count-dialog"
 import { HistoryButton } from "./history-button"
 import { Icon } from "./icon"
 import { useT } from "./language"
@@ -18,6 +19,7 @@ export type BossActions = {
   slay: (boss: BossRef) => void
   restore: (boss: BossRef) => void
   note: (boss: BossRef, text: string) => void
+  count: (boss: BossRef, deaths: number) => void
   remove: (id: string) => void
   startRun: (game: LibraryGame) => void
 }
@@ -47,7 +49,9 @@ export function Fight({ boss, next, game, canEdit, actions, onSelect }: Props) {
   const t = useT()
   const run = useRunQuestion(game, actions.startRun)
   const target = refOf(boss, game)
-  const { title, epithet } = splitName(boss.name)
+  const road = isRoad(boss)
+  const [counting, setCounting] = useState(false)
+  const { title, epithet } = titleOf(boss)
   const time = minutes(boss.seconds)
   const earlier = game.runs.at(-1)
   const before = earlier?.bosses.find((item) => item.id === boss.id)?.deaths
@@ -63,7 +67,7 @@ export function Fight({ boss, next, game, canEdit, actions, onSelect }: Props) {
       <div className="flex items-end justify-between gap-4 md:block">
         <div className="min-w-0">
           <h1 lang={nameLang(game, boss)} className={`title max-w-[820px] text-balance break-words text-shadow-[0_2px_28px_var(--ground)] ${size}`}>{title}</h1>
-          {epithet && <p lang="en" className="mt-1.5 font-display text-lg font-semibold text-muted md:text-2xl">{epithet}</p>}
+          {(epithet || road) && <p lang={road ? undefined : "en"} className="mt-1.5 font-display text-lg font-semibold text-muted md:text-2xl">{road ? t("Boss dışındaki ölümler") : epithet}</p>}
           {boss.slain && (
             <p role="status" className="mt-2.5 flex items-center gap-2 text-accent md:mt-4 md:gap-3">
               <span className="grid size-6 place-items-center rounded-full bg-accent text-on-accent md:size-[34px]"><Icon name="check" weight={3} className="size-3.5 md:size-5" /></span>
@@ -86,28 +90,30 @@ export function Fight({ boss, next, game, canEdit, actions, onSelect }: Props) {
         {!canEdit ? null : boss.slain ? (
           <>
             {next
-              ? <button type="button" onClick={() => onSelect(next.id)} className="button-accent min-w-0 text-[17px] max-md:w-full md:min-h-14 md:max-w-[420px] md:px-8 md:text-lg"><span className="truncate">{t("Sıradaki: {name}", { name: splitName(next.name).title })}</span></button>
+              ? <button type="button" onClick={() => onSelect(next.id)} className="button-accent min-w-0 text-[17px] max-md:w-full md:min-h-14 md:max-w-[420px] md:px-8 md:text-lg"><span className="truncate">{t("Sıradaki: {name}", { name: titleOf(next).title })}</span></button>
               : <button type="button" onClick={run.ask} className="button-accent text-[17px] max-md:w-full md:min-h-14 md:px-8 md:text-lg">{t("Yeni tur başlat")}</button>}
             <button type="button" onClick={() => actions.restore(target)} className="button-raised max-md:flex-1 md:min-h-14 md:text-[17px]"><Icon name="undo" /> {t("Kesilmedi yap")}</button>
           </>
         ) : (
           <>
             <button type="button" onClick={() => actions.die(target)} className="button-accent px-3 text-lg max-md:flex-3 md:min-h-14 md:px-11">{t("Öldüm")}</button>
-            <button type="button" onClick={() => actions.slay(target)} className="button-ink px-3 text-lg max-md:flex-2 md:min-h-14 md:px-8">{t("Kestim")}</button>
+            {!road && <button type="button" onClick={() => actions.slay(target)} className="button-ink px-3 text-lg max-md:flex-2 md:min-h-14 md:px-8">{t("Kestim")}</button>}
             <button type="button" disabled={!boss.deaths} onClick={() => actions.undo(target)} aria-label={t("Son ölümü geri al")} title={t("Son ölümü geri al")} className="icon-raised size-12 md:size-14"><Icon name="undo" /></button>
           </>
         )}
+        {canEdit && !boss.slain && <button type="button" onClick={() => setCounting(true)} aria-label={t("Ölüm sayısını yaz")} title={t("Ölüm sayısını yaz")} className="icon-raised size-12 md:size-14"><Icon name="pencil" /></button>}
         {history}
-        {canEdit && boss.recorded && <RemoveBoss key={boss.id} boss={boss} onRemove={actions.remove} className="max-md:hidden md:min-h-14 [@media(hover:hover)]:opacity-0 group-hover/hero:opacity-100 focus-visible:opacity-100" />}
+        {canEdit && boss.recorded && !road && <RemoveBoss key={boss.id} boss={boss} onRemove={actions.remove} className="max-md:hidden md:min-h-14 [@media(hover:hover)]:opacity-0 group-hover/hero:opacity-100 focus-visible:opacity-100" />}
       </div>
       {/* Kesilen bossta yalnız yazılmış not görünür; not eklemeye çağırmaz. */}
-      {(!boss.slain || boss.note) && (
+      {!road && (!boss.slain || boss.note) && (
         <div className="mt-3 flex items-start justify-between gap-3 text-shadow-[0_1px_12px_var(--ground)] md:mt-4 md:max-w-[620px]">
           <div className="flex min-w-0 flex-1 flex-col"><NoteField key={boss.id} value={boss.note} canEdit={canEdit} onSave={(text) => actions.note(target, text)} /></div>
           {canEdit && boss.recorded && <RemoveBoss key={boss.id} boss={boss} onRemove={actions.remove} className="md:hidden" />}
         </div>
       )}
       {run.dialog}
+      {counting && <CountDialog name={title} deaths={boss.deaths} onSave={(deaths) => actions.count(target, deaths)} onClose={() => setCounting(false)} />}
     </section>
   )
 }

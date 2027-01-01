@@ -1,4 +1,4 @@
-import { gamePalette, sessionTime, splitName, t, type LibraryGame, type Session } from "../../core/src/index.js"
+import { gamePalette, isRoad, sessionTime, t, titleOf, type LibraryGame, type Session } from "../../core/src/index.js"
 import { artOf } from "./look"
 
 const [WIDTH, HEIGHT, EDGE] = [1200, 675, 64]
@@ -63,11 +63,12 @@ export async function drawSession(session: Session, game: LibraryGame): Promise<
   names.forEach((boss, index) => {
     const y = 440 + index * 42
     write(String(boss.deaths), EDGE, y, `600 38px ${display}`, accent)
-    const name = fit(splitName(boss.name).title, `500 27px ${body}`, 520)
+    const name = fit(titleOf(boss).title, `500 27px ${body}`, 520)
     const width = write(name, EDGE + 66, y - 2, `500 27px ${body}`, text)
     if (boss.slain) write(t("kesildi"), EDGE + 66 + width + 16, y - 2, `500 22px ${body}`, muted)
   })
-  if (session.bosses.length > ROWS) write(t("ve {n} boss daha", { n: session.bosses.length - ROWS }), WIDTH - EDGE, HEIGHT - EDGE + 16, `500 24px ${body}`, muted, "right")
+  const rest = session.bosses.slice(ROWS).filter((boss) => !isRoad(boss)).length
+  if (rest) write(t("ve {n} boss daha", { n: rest }), WIDTH - EDGE, HEIGHT - EDGE + 16, `500 24px ${body}`, muted, "right")
 
   return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error(t("Resim oluşturulamadı.")))), "image/png"))
 }

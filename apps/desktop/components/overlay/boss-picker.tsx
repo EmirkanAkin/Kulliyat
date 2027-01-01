@@ -1,8 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { Plus, Search, Undo2 } from "lucide-react"
-import { bossId, fold, isCatalogBoss, isKnownGame, searchBosses, splitBosses, splitName, type Boss, type LibraryGame } from "@kulliyat/core"
+import { Plus, Search, Skull, Undo2 } from "lucide-react"
+import { bossId, fold, isCatalogBoss, isKnownGame, isRoad, searchBosses, splitBosses, titleOf, type Boss, type LibraryGame } from "@kulliyat/core"
 import { nameLang, refOf, useT } from "@kulliyat/ui"
 import { tracker } from "@/lib/tracker"
 import { PanelFrame } from "./panel-frame"
@@ -23,6 +23,7 @@ export function BossPicker({ game, canEdit, loading, undoable, onUndo }: Props) 
   }
 
   const typed = query.trim()
+  const road = game.bosses.find(isRoad)!
   const { met, waiting } = splitBosses(game.bosses, null)
   const alive = [...met.filter((boss) => !boss.slain), ...waiting]
   const matching = new Set(searchBosses(typed, { game: game.id, limit: 30 }).map(({ name }) => bossId(game.id, name)))
@@ -38,7 +39,7 @@ export function BossPicker({ game, canEdit, loading, undoable, onUndo }: Props) 
         <h1 className="title text-[30px]">{t("Hangi bosstasın?")}</h1>
         {undoable && (
           <button type="button" onClick={onUndo} className="button-raised min-h-11 w-full px-3">
-            <Undo2 className="size-4 shrink-0" aria-hidden /> <span className="truncate">{t("{name} kesilmedi", { name: splitName(undoable.name).title })}</span>
+            <Undo2 className="size-4 shrink-0" aria-hidden /> <span className="truncate">{t("{name} kesilmedi", { name: titleOf(undoable).title })}</span>
           </button>
         )}
         <label className="flex h-11 items-center gap-2.5 rounded-xl border border-edge bg-panel px-3.5 text-muted focus-within:border-accent">
@@ -47,6 +48,14 @@ export function BossPicker({ game, canEdit, loading, undoable, onUndo }: Props) 
         </label>
       </div>
       <ul className="cursor-default overflow-y-auto p-2">
+        {(typed.length < 2 || fold(t("Yolda")).includes(folded)) && (
+          <li className="mb-2 border-b pb-2">
+            <button type="button" onClick={() => tracker.track(refOf(road, game))} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left font-medium hover:bg-line">
+              <Skull className="size-5 shrink-0 text-muted" aria-hidden /> <span className="flex-1 leading-tight">{t("Yolda")}<span className="block text-sm font-normal text-muted">{t("Boss dışındaki ölümler")}</span></span>
+              {road.deaths > 0 && <span className="title text-2xl text-accent">{road.deaths}</span>}
+            </button>
+          </li>
+        )}
         {found.map((boss) => (
           <li key={boss.id}>
             <button type="button" onClick={() => tracker.track(refOf(boss, game))} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left font-medium hover:bg-line">

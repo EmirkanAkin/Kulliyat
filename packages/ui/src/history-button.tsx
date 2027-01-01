@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { historyDays, splitName, type Boss } from "../../core/src/index.js"
+import { historyDays, titleOf, type Boss } from "../../core/src/index.js"
 import { Icon } from "./icon"
 import { nameLang } from "./look"
 import { useT } from "./language"
@@ -13,7 +13,7 @@ export function HistoryButton({ boss, className }: { boss: Boss; className: stri
   if (!boss.history.length) return null
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label={t("{title}: geçmiş", { title: splitName(boss.name).title })} title={t("Geçmiş")} className={className}><Icon name="history" /></button>
+      <button type="button" onClick={() => setOpen(true)} aria-label={t("{title}: geçmiş", { title: titleOf(boss).title })} title={t("Geçmiş")} className={className}><Icon name="history" /></button>
       {open && <HistoryDialog boss={boss} onClose={() => setOpen(false)} />}
     </>
   )
@@ -33,7 +33,7 @@ function HistoryDialog({ boss, onClose }: { boss: Boss; onClose: () => void }) {
       <div className="flex max-h-[70vh] flex-col">
         <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4">
           <div className="min-w-0">
-            <h2 id="history-title" lang={nameLang(boss, boss)} className="title text-3xl text-balance">{splitName(boss.name).title}</h2>
+            <h2 id="history-title" lang={nameLang(boss, boss)} className="title text-3xl text-balance">{titleOf(boss).title}</h2>
             <p className="mt-1.5 text-muted">{t("{n} ölüm", { n: boss.deaths })}</p>
           </div>
           <button type="button" onClick={() => dialog.current?.close()} aria-label={t("Kapat")} title={t("Kapat")} className="icon-raised size-11 shrink-0"><Icon name="x" /></button>

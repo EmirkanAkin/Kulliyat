@@ -6,6 +6,7 @@ import { t } from "./language.js";
 import { convertLegacy } from "./legacy.js";
 import { applyWorldOp, diedEvent, endingRun, freshBoss, isTraceable, keepsPlace, readGame } from "./ops.js";
 import { CODE_MINUTES, RECOVERY_LENGTH, cleanCode, createCode, isCompleteCode, normalizeRole } from "./pairing.js";
+import { ROAD, roadId } from "./road.js";
 import { ownGames } from "./stats.js";
 import { STREAM_LENGTH, readBoss } from "./stream.js";
 
@@ -35,6 +36,8 @@ export const BOSS_LIMIT = 3000;
 /** Paylaşma ekranı açıkken kodun süresi bu sıklıkla denetlenir ve bitmesine bu kadar kala yenisi alınır. */
 const INVITE_CHECK_MS = 5000;
 const INVITE_EARLY_MS = 60_000;
+/** Elle yazılabilecek en büyük ölüm sayısı. */
+export const DEATH_LIMIT = 99_999;
 const REMIND_MS = 7 * 86_400_000;
 /** Bir seferde yazılan geçmiş kaydı; istek boyutu sınırına dayanmasın. */
 const BATCH_EVENTS = 20_000;
@@ -760,10 +763,11 @@ export class TrackerStore {
   addBoss = (typed, game, { exact = false } = {}) => {
     const wantedGame = game ? gameId(game) : null;
     const known = exact ? null : resolveBoss(typed, wantedGame ?? undefined, { prefer: ownGames(this.#state) });
-    const name = known?.name ?? String(typed).trim().slice(0, 120);
-    if (!name) throw new TrackerError("empty", t("Boss adını yaz."));
+    const wanted = known?.name ?? String(typed).trim().slice(0, 120);
+    if (!wanted) throw new TrackerError("empty", t("Boss adını yaz."));
     const target = wantedGame ?? known?.game ?? gameId("");
-    const id = bossId(target, name);
+    const id = bossId(target, wanted);
+    const name = id === roadId(target) ? ROAD : wanted;
     const gameTitle = isKnownGame(target) ? null : String(game || "Diğer").trim().slice(0, 80);
     const existing = this.#find(id);
     if (existing && (existing.added || existing.deaths > 0 || existing.slain)) {
@@ -786,6 +790,20 @@ export class TrackerStore {
     const current = this.#find(boss.id);
     if (!current?.deaths) return;
     this.#do("undo", boss, current.history.findLast((event) => event.kind === "died")?.at ?? null);
+  };
+
+  /**
+   * Ölüm sayısını elle yazar. Sayının kendisi değil aradaki fark gönderilir; o sırada başka cihazda sayılan ölüm kaybolmaz.
+   * Sayı küçülünce geçmişteki fazla ölümler de gider, en yenisinden başlayarak.
+   */
+  setDeaths = (boss, deaths) => {
+    const current = this.#find(boss.id);
+    const by = Math.min(DEATH_LIMIT, Math.max(0, Math.floor(deaths))) - (current?.deaths ?? 0);
+    if (!by) return; // sayı değişmedi ya da yazılan bir sayı değil
+    const died = by < 0 ? current.history.filter((event) => event.kind === "died") : [];
+    const { id, name, game, gameTitle = null } = boss;
+    // Geçmişe yazılmaz (`silent`): uygulanıp uygulanmadığı sonradan anlaşılamaz, o yüzden ikinci kez gönderilmez.
+    this.#apply({ type: "count", boss: { id, name, game, gameTitle }, by, gone: died.slice(current ? current.deaths + by : 0), at: this.#eventTime(), silent: true });
   };
 
   slay = (boss) => {
@@ -913,6 +931,7 @@ export class TrackerStore {
         const last = current && diedEvent(current, op.at);
         return { deaths: increment(-1), ...(last && { history: arrayRemove(last) }) };
       },
+      count: () => ({ deaths: increment(Math.max(op.by, -(current?.deaths ?? 0))), ...(op.gone.length && { history: arrayRemove(...op.gone) }) }),
       slay: () => ({ slain: true, slainAt: op.at, ...event("slain") }),
       restore: () => ({ slain: false, slainAt: null, added: keepsPlace(op.boss), ...event("restored") }),
     }[op.type]?.();
