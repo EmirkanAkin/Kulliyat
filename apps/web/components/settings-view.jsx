@@ -38,6 +38,8 @@ const Row = ({ title, note, action, error, children }) => (
     <p role="alert" className="mt-3 text-[15px] text-accent empty:hidden">{error}</p>
   </div>
 );
+/** iPhone ya da iPad'de tarayıcıdan mı açıldı? `standalone` yalnız Safari'de vardır, ana ekrandan açılınca `true` olur. */
+const inMobileSafari = () => navigator.standalone === false && navigator.maxTouchPoints > 1;
 const Heading = ({ children }) => <h2 className="title mb-4 text-[30px]">{children}</h2>;
 const codeField = "h-13 w-full min-w-0 rounded-xl bg-ground px-3 text-center font-mono md:text-lg";
 
@@ -73,9 +75,9 @@ function SavedCode({ ask }) {
   );
 }
 
-function Recover({ count, ask, onRecovered }) {
+function Recover({ count, startOpen, ask, onRecovered }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [code, setCode] = useState("");
   const { busy, error, run } = useTask();
   const recover = () => run(async () => {
@@ -130,7 +132,8 @@ function Sound({ sound }) {
   );
 }
 
-export default function SettingsView({ state, sound, notify, onRecovered }) {
+/** `recovering`: kurtarma kodunu yazma yeri açık gelir. */
+export default function SettingsView({ state, sound, notify, recovering, onRecovered }) {
   const t = useT();
   const language = useLanguage();
   const [confirmation, setConfirmation] = useState(null);
@@ -158,8 +161,9 @@ export default function SettingsView({ state, sound, notify, onRecovered }) {
           ) : (
             <>
               <SavedCode ask={setConfirmation} />
-              <Recover count={count} ask={setConfirmation} onRecovered={onRecovered} />
+              <Recover count={count} startOpen={recovering} ask={setConfirmation} onRecovered={onRecovered} />
               <Backup canEdit={state.canEdit} count={count} notify={notify} />
+              {inMobileSafari() && <Row title={t("Ana ekrana ekle")} note={t("Safari'de Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye bas. Külliyat uygulama gibi açılır. Listen oraya kurtarma kodunla taşınır.")} />}
             </>
           )}
         </section>

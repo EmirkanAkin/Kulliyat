@@ -1,4 +1,4 @@
-## Sıradaki sürüm
+## 3.1.0
 
 **Yeni logo**
 - Yere saplı dört kılıç ve üstlerinden geçen kor kesik: çetele. Sitede, masaüstünde ve telefonda aynı.
@@ -11,7 +11,8 @@
 - Kalem düğmesiyle sayıyı elle yazabilirsin; Külliyat'tan önceki ölümlerin de sayılır.
 
 **Geçmiş oturumlar**
-- İstatistiklerde bütün oturumların listelenir; birine basınca ayrıntısı açılır, web ve masaüstünde görselini de kaydedebilirsin.
+- İstatistiklerde bütün oturumların listelenir; birine basınca ayrıntısı açılır.
+- Oturumun resmini telefonda da paylaşabilir ya da galeriye kaydedebilirsin.
 
 **Boss ekranı**
 - Web, masaüstü ve telefon artık aynı düzende. Kestiğin boss ekranda kalır; yanlış bastıysan "Kesilmedi yap", devam edeceksen "Sıradaki" düğmesi hemen altındadır.
@@ -27,6 +28,9 @@
 **Web**
 - Ayarlar kendi sayfasında: kurtarma kodu, yedek dosyası, dil, ses ve kayıtları silme.
 - Telefonun tarayıcısında sekmeler altta durur.
+- iPhone'da siteyi ana ekrana ekleyince uygulama gibi açılır; listeni oraya kurtarma kodunla taşırsın.
+- Bağlantıyı paylaşınca Külliyat'ın kendi resmi çıkar.
+- Tanıtım sayfası yayın sayacını da anlatır.
 - Ekrandaki alev düğmesi kalktı.
 
 **Masaüstü**

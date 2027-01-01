@@ -46,6 +46,14 @@ Web'de `/` tanıtım sayfası, `/liste` listedir; İngilizceleri `/en` ve `/en/l
 Yeni tur başlayınca eski turun bossları listenin `past` bölümüne geçer ve bir daha değişmez. Bunun izni güvenlik kurallarındadır;
 kurallar uygulamalardan önce gönderilmezse yeni tur başlatılamaz.
 
+## Oturum resmi
+Web ve masaüstünde [`session-image.ts`](../packages/ui/src/session-image.ts), telefonda [`session-image.tsx`](../apps/mobile/components/session-image.tsx) çizer.
+Görünüm değişirse ikisini birlikte değiştir.
+
+## Ana ekrana eklenen site
+iPhone ana ekrandaki siteye Safari'den ayrı bir depo verir; liste orada boş başlar ve kurtarma koduyla taşınır.
+Adı, simgesi ve açılış sayfası `apps/web/app/manifest.js` içindedir.
+
 ## Kendiliğinden sayma
 Ölüm yazısını [`death-screen.ts`](../apps/desktop/lib/death-screen.ts) tanır. Ekran nerede ölündüğünü söylemez:
 boss seçiliyse ölüm o bossa, değilse "Yolda" sayacına yazılır. Şimdilik kapalıdır (`AVAILABLE = false`), ayarlarda görünmez. Açmadan

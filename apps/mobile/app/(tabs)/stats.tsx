@@ -6,6 +6,7 @@ import { deathsTitle, formatDate, formatDuration, hardestBosses, sessionLead, se
 import { Banner, Cover } from '@/components/art';
 import { Gate } from '@/components/gate';
 import { StoryBar } from '@/components/progress';
+import { SessionImage } from '@/components/session-image';
 import { Body, Button, Panel, Title } from '@/components/ui';
 import { GameTheme, useList, useTheme } from '@/lib/hooks';
 import { useT } from '@/lib/language';
@@ -48,7 +49,7 @@ function Stats() {
               {t('{n} boss kestin', { n: all.kills })}{all.flawless > 0 && `, ${t('{n} tanesini hiç ölmeden', { n: all.flawless })}`}{time !== '' && `. ${t('{time} savaştın', { time })}`}.
             </Body>
           </View>
-          {session && sessionGame && <GameTheme game={sessionGame}><SessionCard session={session} last={session === list[0]} /></GameTheme>}
+          {session && sessionGame && <GameTheme game={sessionGame}><SessionCard key={session.start} session={session} game={sessionGame} last={session === list[0]} /></GameTheme>}
           {list.length > 1 && (
             <View>
               <Title accessibilityRole="header" size={24} style={styles.section}>{t('Oturumların')}</Title>
@@ -110,7 +111,7 @@ function Past({ session, game, chosen, onPress }: { session: Session; game: Libr
   );
 }
 
-function SessionCard({ session, last }: { session: Session; last: boolean }) {
+function SessionCard({ session, game, last }: { session: Session; game: LibraryGame; last: boolean }) {
   const t = useT();
   const colors = useTheme();
   const length = minutes((session.end - session.start) / 1000);
@@ -130,6 +131,7 @@ function SessionCard({ session, last }: { session: Session; last: boolean }) {
           {length !== '' && <Body tone="muted" style={styles.tight}>{t('{time} içinde', { time: length })}</Body>}
         </View>
       </View>
+      <SessionImage session={session} game={game} />
     </Panel>
   );
 }

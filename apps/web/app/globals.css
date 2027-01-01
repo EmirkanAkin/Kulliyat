@@ -6,6 +6,10 @@
   :root {
     background: #081619;
   }
+  /* Yan tutulan telefonda çentik yazıların üstüne gelmesin. */
+  body {
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
   summary {
     cursor: pointer;
   }

@@ -1,11 +1,12 @@
 import { Barlow, Barlow_Condensed } from "next/font/google";
-import { GAMES, SITE, gameArt, translator } from "@kulliyat/core";
+import { GAMES, SITE, translator } from "@kulliyat/core";
 import { PreparedLanguage } from "@kulliyat/ui";
 import "@/app/globals.css";
 
 const barlow = Barlow({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600"], variable: "--font-barlow" });
 const condensed = Barlow_Condensed({ subsets: ["latin", "latin-ext"], weight: ["600", "700"], variable: "--font-condensed" });
 
+/** Bağlantı paylaşılınca çıkan resim her dilin kendi klasöründeki `opengraph-image.jpg` dosyasıdır. */
 export function metadataFor(language) {
   const t = translator(language);
   return {
@@ -14,15 +15,17 @@ export function metadataFor(language) {
     alternates: { canonical: language === "en" ? "/en" : "/", languages: { tr: "/", en: "/en", "x-default": "/en" } },
     openGraph: {
       title: t("Kaç kere öldün?"), description: t("Boss ve ölüm sayacı. Hesap açman gerekmez."),
-      locale: language === "en" ? "en_GB" : "tr_TR", type: "website", images: [gameArt({ id: "elden-ring" }).hero],
+      locale: language === "en" ? "en_GB" : "tr_TR", type: "website",
     },
+    twitter: { card: "summary_large_image" },
+    appleWebApp: { capable: true, title: "Külliyat", statusBarStyle: "black" },
   };
 }
 
 /** Liste kişiye özeldir; aramalarda tanıtım sayfası çıkar. */
 export const listMetadata = { alternates: null, robots: { index: false } };
 
-export const viewport = { themeColor: "#081619", colorScheme: "dark" };
+export const viewport = { themeColor: "#081619", colorScheme: "dark", viewportFit: "cover" };
 
 // Sayfa çizilmeden önce çalışır: listesi olan boş liste ekranını, dili başka olan da öteki dildeki metni bir an görmesin.
 const hideFirstPaint = (language) =>

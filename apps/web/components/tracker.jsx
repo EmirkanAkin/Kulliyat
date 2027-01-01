@@ -30,7 +30,7 @@ export default function Tracker() {
   const sound = useSound();
   const [toast, showToast] = useToast();
   const { select, ...view } = useSelection(state, SELECTION_KEY);
-  const [page, setPage] = useState("bosses"); // "bosses" | "stats" | "coop" | "settings"
+  const [page, setPage] = useState("bosses"); // "bosses" | "stats" | "coop" | "settings" | "recover": kod yeri açık ayarlar
   const [adding, setAdding] = useState(false);
 
   useEffect(followLanguage, []);
@@ -39,6 +39,7 @@ export default function Tracker() {
   const { game, boss } = view;
   const opening = mounted && isReturning() && status !== "ready";
   const empty = !game && !connected && !opening;
+  const tab = page === "recover" ? "settings" : page;
 
   const show = (next) => {
     setPage(next);
@@ -100,7 +101,7 @@ export default function Tracker() {
     <div style={paletteStyle(game ?? GAMES[0])} className={`relative min-h-dvh overflow-x-clip bg-ground text-ink transition-colors duration-300 ${mounted ? "" : "first-paint"}`}>
       <title>{t("Külliyat: boss ve ölüm sayacı")}</title>
       {game && page === "bosses" && <Backdrop game={game} className="absolute inset-x-0 top-0 h-[470px] md:top-[73px] md:h-[480px]" />}
-      <Header view={page} onView={show} note={connected && status === "ready" ? t(ROLE_TEXT[state.role]) : ""} sound={sound} />
+      <Header view={tab} onView={show} note={connected && status === "ready" ? t(ROLE_TEXT[state.role]) : ""} sound={sound} />
 
       {page !== "bosses" ? (
         <main className="relative mx-auto max-w-[1288px] px-[18px] pt-6 pb-24 md:px-6 md:pt-10 md:pb-14">
@@ -108,7 +109,7 @@ export default function Tracker() {
             : page === "coop" ? <Coop tracker={tracker} state={state} ready={mounted} prepare={whenReady} site={mounted ? location.origin : undefined} notify={showToast} onConnected={() => { setPending(null); show("bosses"); }} />
               : (
                 <SettingsView
-                  state={state} sound={sound} notify={showToast}
+                  state={state} sound={sound} notify={showToast} recovering={page === "recover"}
                   onRecovered={() => {
                     showToast("info", t("Listen bu cihaza taşındı."));
                     show("bosses");
@@ -117,7 +118,7 @@ export default function Tracker() {
               )}
         </main>
       ) : empty ? (
-        <Welcome onPick={(title) => addGame(title)} onAdd={() => setAdding(true)} />
+        <Welcome onPick={(title) => addGame(title)} onAdd={() => setAdding(true)} onRecover={() => show("recover")} />
       ) : !game ? (
         <main className="relative mx-auto max-w-[1288px] px-[18px] pt-16 md:px-6">
           {status === "error" ? (
@@ -136,7 +137,7 @@ export default function Tracker() {
           }}
         />
       )}
-      <BottomBar view={page} onView={show} />
+      <BottomBar view={tab} onView={show} />
 
       {adding && <AddGame library={library} search={searchSteam} onAdd={addGame} onClose={() => setAdding(false)} />}
       <Toast toast={toast} />

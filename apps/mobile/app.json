@@ -2,7 +2,7 @@
   "expo": {
     "name": "Külliyat",
     "slug": "kulliyat",
-    "version": "3.0.0",
+    "version": "3.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "icon": "./assets/images/icon.png",
@@ -18,8 +18,9 @@
         "backgroundColor": "#0B0A08"
       },
       "package": "com.emirkulliyat.bosstracker",
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"],
-      "versionCode": 4
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO", "android.permission.READ_MEDIA_AUDIO", "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"],
+      "versionCode": 5
     },
     "web": {
       "favicon": "./assets/images/icon.png",
@@ -42,7 +43,7 @@
         "projectId": "2ad2aeb1-c5b4-45b0-830d-11953c18da52"
       }
     },
-    "runtimeVersion": "2",
+    "runtimeVersion": "3",
     "updates": {
       "url": "https://u.expo.dev/2ad2aeb1-c5b4-45b0-830d-11953c18da52",
       "checkAutomatically": "ON_LOAD",

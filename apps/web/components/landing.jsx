@@ -14,7 +14,7 @@ const REPO = "https://github.com/EmirkanAkin/enhanced-boss-tracker";
 const DOWNLOAD = `${REPO}/releases/latest/download`;
 const WINDOWS = `${DOWNLOAD}/Kulliyat-Portable.exe`;
 const ANDROID = `${DOWNLOAD}/Kulliyat.apk`;
-const [SEKIRO, LIES_OF_P] = ["sekiro", "lies-of-p"].map((id) => GAMES.find((game) => game.id === id));
+const [SEKIRO, LIES_OF_P, BLOODBORNE] = ["sekiro", "lies-of-p", "bloodborne"].map((id) => GAMES.find((game) => game.id === id));
 
 const Key = ({ name, children }) => (
   <span className="flex items-center gap-1.5"><kbd className="rounded-md bg-line px-1.5 py-0.5 font-sans font-semibold text-ink">{name}</kbd>{children}</span>
@@ -34,7 +34,8 @@ export default function Landing() {
       <header className="relative z-10 mx-auto flex max-w-[1200px] items-center gap-1 px-5 py-3.5 md:px-6">
         <span className="title mr-auto text-[30px] font-bold">{t("Külliyat")}</span>
         <a href="#masaustu" className="hidden min-h-11 items-center px-3.5 font-semibold hover:underline md:flex">{t("Masaüstü")}</a>
-        <a href="#telefon" className="mr-2 hidden min-h-11 items-center px-3.5 font-semibold hover:underline md:flex">{t("Telefon")}</a>
+        <a href="#telefon" className="hidden min-h-11 items-center px-3.5 font-semibold hover:underline md:flex">{t("Telefon")}</a>
+        <a href="#yayin" className="mr-2 hidden min-h-11 items-center px-3.5 font-semibold hover:underline md:flex">{t("Yayın")}</a>
         <Link href={list} className="button-ink min-h-11 px-4.5">{t("Webde kullan")}</Link>
       </header>
 
@@ -78,6 +79,26 @@ export default function Landing() {
             <h2 className="title text-[clamp(44px,4.4vw,54px)]">{t("Telefonun sayaç olsun")}</h2>
             <p className="mt-4 text-[17px] text-muted">{t("Bir kodla bağla, konsolda oynarken telefondan bas. İki cihazda da aynı sayı görünür. Kodu arkadaşına verirsen birlikte sayarsınız.")}</p>
             <a href={ANDROID} className="button-accent mt-7 min-h-13 self-start text-[17px]"><DownloadIcon /> {t("Android'e indir")}</a>
+            <p className="mt-5 text-[17px] text-muted">{t("iPhone'da siteyi ana ekrana ekle, uygulama gibi açılır.")}</p>
+          </div>
+        </section>
+
+        <section id="yayin" style={paletteStyle(BLOODBORNE)} className="grid bg-panel text-ink md:grid-cols-[1fr_1.35fr]">
+          <div className="flex flex-col justify-center px-5 py-14 md:pr-10 md:pl-[max(1.5rem,calc((100vw-1200px)/2+1.5rem))]">
+            <h2 className="title text-[clamp(44px,4.4vw,54px)]">{t("Yayında da say")}</h2>
+            <p className="mt-4 text-[17px] text-muted">{t("Listendeki adresi OBS'e yapıştır, sayaç yayınına gelsin. Hangi cihazdan sayarsan say, izleyenler birkaç saniye içinde görür.")}</p>
+            <Link href={list} className="button-accent mt-7 min-h-13 self-start text-[17px]">{t("Webde kullan")}</Link>
+          </div>
+          <div className="relative min-h-[300px] overflow-hidden md:min-h-[480px]">
+            {loaded && <img loading="lazy" src={gameArt(BLOODBORNE).hero} alt="" className="absolute inset-0 size-full object-cover object-[62%_50%]" />}
+            <div role="img" aria-label={t("Yayının üstünde duran ölüm sayacı")} className="absolute bottom-6 left-5 flex w-[min(400px,calc(100%-2.5rem))] items-center justify-between gap-5 rounded-[18px] border bg-ground/92 px-5 py-4 shadow-2xl md:bottom-8 md:left-8">
+              <span className="min-w-0">
+                <span lang="en" className="title block text-[34px]">Ludwig</span>
+                <span lang="en" className="mt-1 block text-muted">the Accursed</span>
+                <span className="mt-2 block text-sm text-muted">Bloodborne, {t("toplam {n} ölüm", { n: 168 })}</span>
+              </span>
+              <span className="title text-[84px] leading-[0.8] text-accent">57</span>
+            </div>
           </div>
         </section>
 

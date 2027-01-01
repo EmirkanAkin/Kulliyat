@@ -34,7 +34,7 @@ export function Banner({ game, height }: { game: Look; height: number }) {
 }
 
 /** Mağazaların geniş görselleri hep aynı orandadır; oyuncunun kendi görselinin oranı bilinmez, ortadan kırpılır. */
-const heroRatio = (url: string) => (/\/library_hero[^/]*$/.test(url) ? 1920 / 620 : url.startsWith('https://image.api.playstation.com/') ? 16 / 9 : null);
+export const heroRatio = (url: string) => (/\/library_hero[^/]*$/.test(url) ? 1920 / 620 : url.startsWith('https://image.api.playstation.com/') ? 16 / 9 : null);
 
 /** `now`: ekranı dolduran görsel, `list`: başlığın arkasındaki şerit. Her durak: yer, zeminin yoğunluğu. */
 const FADES = {
@@ -43,7 +43,7 @@ const FADES = {
 };
 
 /** Android'de çizim yüzeyi yarım piksel eksik kalabilir; görsel o aralıktan çizgi gibi görünmesin diye örtü taşırılır. */
-const SPILL = 2;
+export const SPILL = 2;
 
 /** Ekranın üstündeki oyun görseli: yoksa kapağın bulanık hâli, o da yoksa büyük baş harfler. */
 export function Backdrop({ game, height, fade }: { game: Look; height: number; fade: keyof typeof FADES }) {

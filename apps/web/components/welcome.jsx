@@ -2,7 +2,7 @@ import { GAMES } from "@kulliyat/core";
 import { Backdrop, Cover, paletteStyle, useT } from "@kulliyat/ui";
 
 /** Listesi boş olan kişinin gördüğü ekran: oyununu seçer ve saymaya başlar. */
-export default function Welcome({ onPick, onAdd }) {
+export default function Welcome({ onPick, onAdd, onRecover }) {
   const t = useT();
   return (
     <>
@@ -20,6 +20,9 @@ export default function Welcome({ onPick, onAdd }) {
         </ul>
         <p className="mt-6 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-muted">
           {t("Oyunun burada yok mu?")} <button type="button" onClick={onAdd} className="button-raised min-h-11 px-4.5">{t("Başka oyun ekle")}</button>
+        </p>
+        <p className="mt-3 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-muted">
+          {t("Listen zaten var mı?")} <button type="button" onClick={onRecover} className="button-raised min-h-11 px-4.5">{t("Kodunla aç")}</button>
         </p>
       </main>
     </>
