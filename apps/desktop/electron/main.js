@@ -111,7 +111,7 @@ function createMainWindow() {
     minWidth: 1080,
     minHeight: 640,
     backgroundColor: '#081619',
-    icon: path.join(OUT, 'icon.png'),
+    icon: path.join(OUT, 'icon.ico'),
   }, '');
   mainWindow.once('ready-to-show', () => (HIDDEN ? mainWindow.showInactive() : mainWindow.show()));
   mainWindow.on('close', (event) => {

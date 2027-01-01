@@ -1,5 +1,8 @@
 ## Sıradaki sürüm
 
+**Yeni logo**
+- Yere saplı dört kılıç ve üstlerinden geçen kor kesik: çetele. Sitede, masaüstünde ve telefonda aynı.
+
 **Boss ekranı**
 - Web, masaüstü ve telefon artık aynı düzende. Kestiğin boss ekranda kalır; yanlış bastıysan "Kesilmedi yap", devam edeceksen "Sıradaki" düğmesi hemen altındadır.
 - Ana boss, yan boss ve ek paket ilerlemesi ayrı çubuklarda görünür.

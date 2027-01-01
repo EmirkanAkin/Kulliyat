@@ -64,7 +64,7 @@
     ],
     "win": {
       "target": "portable",
-      "icon": "build/icon.ico"
+      "icon": "public/icon.ico"
     },
     "portable": {
       "artifactName": "Kulliyat-Portable.exe",

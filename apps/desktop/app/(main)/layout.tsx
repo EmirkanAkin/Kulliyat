@@ -3,7 +3,7 @@ import { fonts } from "@/lib/fonts"
 import { HIDE_FIRST_PAINT } from "@/lib/language"
 import "../globals.css"
 
-export const metadata: Metadata = { title: "Külliyat", icons: "/icon.png" }
+export const metadata: Metadata = { title: "Külliyat", icons: "/icon.ico" }
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   return (

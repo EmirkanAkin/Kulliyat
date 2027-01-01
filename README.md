@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="apps/desktop/public/icon.png" width="96" alt="Külliyat simgesi">
+<img src="docs/media/icon.png" width="96" alt="Külliyat simgesi">
 
 # Düşenlerin Külliyatı
 
